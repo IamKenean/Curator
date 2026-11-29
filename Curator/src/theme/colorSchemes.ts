@@ -3,8 +3,12 @@ export type ColorScheme = {
   card: string;
   accent: string;
   star: string;
+  /** Primary copy — titles, names, headings. */
   text: string;
+  /** Secondary copy — descriptions, dates, supporting labels. */
   muted: string;
+  /** Tertiary copy — metadata, placeholders, supplementary labels. */
+  subtle: string;
   border: string;
   success: string;
 };
@@ -14,11 +18,23 @@ export const defaultColors: ColorScheme = {
   card: "#1A1A1A",
   accent: "#E63946",
   star: "#E50914",
-  text: "#F5F5F5",
-  muted: "#A7A7A7",
+  text: "#FFFFFF",
+  muted: "#B0B0B0",
+  subtle: "#858585",
   border: "#2A2A2A",
   success: "#51CF66"
 };
+
+/** Fill missing text roles on stored palettes without rewriting their surfaces. */
+export function ensureColorScheme(palette: ColorScheme): ColorScheme {
+  return {
+    ...defaultColors,
+    ...palette,
+    text: palette.text || defaultColors.text,
+    muted: palette.muted || defaultColors.muted,
+    subtle: palette.subtle || defaultColors.subtle
+  };
+}
 
 export type ThemeMode = "default" | "app" | "poster";
 
@@ -30,11 +46,11 @@ export function colorsForMode(
   options?: { posterPalette?: ColorScheme | null; appPalette?: ColorScheme | null }
 ): ColorScheme {
   if (mode === "poster" && options?.posterPalette) {
-    return options.posterPalette;
+    return ensureColorScheme(options.posterPalette);
   }
 
   if (mode === "app" && options?.appPalette) {
-    return options.appPalette;
+    return ensureColorScheme(options.appPalette);
   }
 
   return defaultColors;

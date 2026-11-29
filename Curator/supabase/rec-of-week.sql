@@ -9,6 +9,7 @@ create table if not exists public.rec_of_week_submissions (
   tmdb_id integer not null,
   media_type text not null check (media_type in ('movie', 'tv')),
   pitch text check (pitch is null or char_length(pitch) <= 150),
+  backdrop_path text,
   week_start date not null,
   created_at timestamptz not null default now(),
   constraint rec_of_week_submissions_one_per_week unique (user_id, week_start)

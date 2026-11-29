@@ -1,4 +1,5 @@
 import { env } from "./env";
+import { backdropBaseUrl, posterBaseUrl } from "../theme";
 import type { MediaType, TmdbSearchResult, TmdbTitleDetail } from "../types";
 
 const baseUrl = "https://api.themoviedb.org/3";
@@ -21,16 +22,38 @@ type RawTmdbResult = {
 
 type RawCredits = {
   crew?: { job: string; name: string }[];
+  cast?: { name: string; order?: number }[];
 };
 
 type RawVideos = {
   results?: { site: string; type: string; key: string }[];
 };
 
+type RawGenre = {
+  name: string;
+};
+
+type RawReleaseCountry = {
+  iso_3166_1: string;
+  release_dates?: {
+    certification?: string;
+    release_date?: string;
+    type?: number;
+  }[];
+};
+
+type RawContentRating = {
+  iso_3166_1: string;
+  rating?: string;
+};
+
 type RawDetailResponse = RawTmdbResult & {
+  genres?: RawGenre[];
   credits?: RawCredits;
   videos?: RawVideos;
   created_by?: { name: string }[];
+  release_dates?: { results?: RawReleaseCountry[] };
+  content_ratings?: { results?: RawContentRating[] };
 };
 
 function normalizeResult(item: RawTmdbResult): TmdbSearchResult | null {
@@ -86,9 +109,17 @@ export async function searchTmdb(query: string): Promise<TmdbSearchResult[]> {
   return data.results.map(normalizeResult).filter((item): item is TmdbSearchResult => Boolean(item)).slice(0, 20);
 }
 
+const titleCache = new Map<string, TmdbSearchResult>();
+
 export async function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<TmdbSearchResult> {
+  const cacheKey = `${mediaType}-${tmdbId}`;
+  const cached = titleCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const item = await tmdbFetch<RawTmdbResult>(`/${mediaType}/${tmdbId}`);
-  return (
+  const title =
     normalizeResult({ ...item, media_type: mediaType }) ?? {
       id: tmdbId,
       media_type: mediaType,
@@ -96,8 +127,10 @@ export async function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promis
       year: "Unknown",
       poster_path: null,
       overview: null
-    }
-  );
+    };
+
+  titleCache.set(cacheKey, title);
+  return title;
 }
 
 function directorFromDetail(item: RawDetailResponse, mediaType: MediaType): string | null {
@@ -111,6 +144,14 @@ function directorFromDetail(item: RawDetailResponse, mediaType: MediaType): stri
   }
 
   return null;
+}
+
+function starringFromDetail(item: RawDetailResponse): string[] {
+  return [...(item.credits?.cast ?? [])]
+    .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
+    .map((person) => person.name)
+    .filter(Boolean)
+    .slice(0, 3);
 }
 
 function runtimeFromDetail(item: RawDetailResponse, mediaType: MediaType): number | null {
@@ -129,9 +170,95 @@ function trailerKeyFromDetail(item: RawDetailResponse): string | null {
   return trailer?.key ?? null;
 }
 
+function usRelease(item: RawDetailResponse) {
+  const us = item.release_dates?.results?.find((country) => country.iso_3166_1 === "US");
+  const dated = [...(us?.release_dates ?? [])].sort((a, b) => (a.type === 3 ? -1 : b.type === 3 ? 1 : 0));
+  return dated.find((entry) => entry.certification || entry.release_date) ?? dated[0] ?? null;
+}
+
+function certificationFromDetail(item: RawDetailResponse, mediaType: MediaType): string | null {
+  if (mediaType === "tv") {
+    const rating = item.content_ratings?.results?.find((entry) => entry.iso_3166_1 === "US")?.rating?.trim();
+    return rating || null;
+  }
+
+  const certification = usRelease(item)?.certification?.trim();
+  return certification || null;
+}
+
+function releaseDateFromDetail(item: RawDetailResponse, mediaType: MediaType): string | null {
+  const usDate = usRelease(item)?.release_date?.slice(0, 10);
+  if (usDate) {
+    return usDate;
+  }
+
+  const fallback = mediaType === "movie" ? item.release_date : item.first_air_date;
+  return fallback?.slice(0, 10) || null;
+}
+
+function genresFromDetail(item: RawDetailResponse): string[] {
+  return (item.genres ?? []).map((genre) => genre.name).filter(Boolean).slice(0, 3);
+}
+
+type RawTmdbImage = {
+  file_path: string;
+  iso_639_1?: string | null;
+};
+
+const backdropListCache = new Map<string, string[]>();
+const backdropStillCache = new Map<string, string | null>();
+
+async function fetchTmdbBackdropPaths(tmdbId: number, mediaType: MediaType): Promise<string[]> {
+  const cacheKey = `${mediaType}-${tmdbId}`;
+  if (backdropListCache.has(cacheKey)) {
+    return backdropListCache.get(cacheKey) ?? [];
+  }
+
+  const data = await tmdbFetch<{ backdrops?: RawTmdbImage[] }>(`/${mediaType}/${tmdbId}/images`, {
+    include_image_language: "en,null"
+  });
+  const paths = [...new Set((data.backdrops ?? []).map((item) => item.file_path).filter(Boolean))];
+  backdropListCache.set(cacheKey, paths);
+  return paths;
+}
+
+export async function listTmdbBackdrops(tmdbId: number, mediaType: MediaType): Promise<string[]> {
+  try {
+    return await fetchTmdbBackdropPaths(tmdbId, mediaType);
+  } catch {
+    return [];
+  }
+}
+
+export async function getTmdbPrimaryBackdrop(tmdbId: number, mediaType: MediaType): Promise<string | null> {
+  try {
+    const item = await tmdbFetch<RawTmdbResult>(`/${mediaType}/${tmdbId}`);
+    return item.backdrop_path ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function getTmdbBackdropStill(tmdbId: number, mediaType: MediaType): Promise<string | null> {
+  const cacheKey = `${mediaType}-${tmdbId}`;
+  if (backdropStillCache.has(cacheKey)) {
+    return backdropStillCache.get(cacheKey) ?? null;
+  }
+
+  try {
+    const backdrops = await fetchTmdbBackdropPaths(tmdbId, mediaType);
+    const path = backdrops[1] ?? backdrops[0] ?? null;
+    backdropStillCache.set(cacheKey, path);
+    return path;
+  } catch {
+    backdropStillCache.set(cacheKey, null);
+    return null;
+  }
+}
+
 export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): Promise<TmdbTitleDetail> {
   const item = await tmdbFetch<RawDetailResponse>(`/${mediaType}/${tmdbId}`, {
-    append_to_response: "credits,videos"
+    append_to_response: "credits,videos,release_dates,content_ratings"
   });
 
   const base =
@@ -150,8 +277,12 @@ export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): 
     runtime_minutes: runtimeFromDetail(item, mediaType),
     tagline: item.tagline ?? null,
     director: directorFromDetail(item, mediaType),
+    starring: starringFromDetail(item),
     vote_average: item.vote_average ?? null,
-    trailer_key: trailerKeyFromDetail(item)
+    trailer_key: trailerKeyFromDetail(item),
+    certification: certificationFromDetail(item, mediaType),
+    releaseDate: releaseDateFromDetail(item, mediaType),
+    genres: genresFromDetail(item)
   };
 }
 
@@ -171,12 +302,49 @@ export async function getPopularMovies(): Promise<TmdbSearchResult[]> {
     .slice(0, 20);
 }
 
+/** Most-voted movies on TMDB: the films the most people have actually seen. */
+export async function getMostWatchedMovies(pages = 2): Promise<TmdbSearchResult[]> {
+  const responses = await Promise.all(
+    Array.from({ length: pages }, (_, index) =>
+      tmdbFetch<{ results: RawTmdbResult[] }>("/discover/movie", {
+        sort_by: "vote_count.desc",
+        include_adult: "false",
+        page: String(index + 1)
+      })
+    )
+  );
+
+  return responses
+    .flatMap((data) => data.results)
+    .map((item) => normalizeResult({ ...item, media_type: "movie" }))
+    .filter((item): item is TmdbSearchResult => Boolean(item));
+}
+
 export async function getPopularTv(): Promise<TmdbSearchResult[]> {
   const data = await tmdbFetch<{ results: RawTmdbResult[] }>("/tv/popular");
   return data.results
     .map((item) => normalizeResult({ ...item, media_type: "tv" }))
     .filter((item): item is TmdbSearchResult => Boolean(item))
     .slice(0, 20);
+}
+
+export async function getDiscoveryBackdropUris(): Promise<string[]> {
+  const [trending, movies] = await Promise.all([
+    tmdbFetch<{ results: RawTmdbResult[] }>("/trending/all/week"),
+    tmdbFetch<{ results: RawTmdbResult[] }>("/movie/popular")
+  ]);
+
+  const uris: string[] = [];
+  const seen = new Set<string>();
+  for (const item of [...(trending.results ?? []), ...(movies.results ?? [])]) {
+    const path = item.backdrop_path || item.poster_path;
+    if (!path || seen.has(path)) {
+      continue;
+    }
+    seen.add(path);
+    uris.push(`${item.backdrop_path ? backdropBaseUrl : posterBaseUrl}${path}`);
+  }
+  return uris.slice(0, 16);
 }
 
 export async function getDiscoveryTitlePool(): Promise<TmdbSearchResult[]> {

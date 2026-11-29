@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Image, StyleSheet, Text, TouchableOpacity, View } from "react-native";
+import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { posterBaseUrl, spacing } from "../theme";
+import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { TmdbSearchResult } from "../types";
 
 type PosterCardProps = {
@@ -67,13 +68,13 @@ function createStyles(colors: ColorScheme) {
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 10,
-      height: 126,
-      width: 84
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(POSTER_CARD_WIDTH),
+      width: POSTER_CARD_WIDTH
     },
     posterCompact: {
-      borderRadius: 8,
-      height: 72,
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(48),
       width: 48
     },
     posterFallback: {

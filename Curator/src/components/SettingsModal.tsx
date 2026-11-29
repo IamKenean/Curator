@@ -1,17 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
+import * as ImagePicker from "expo-image-picker";
+import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Image,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View
-} from "react-native";
+import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import { Text } from "./AppText";
+import { updateUserProfile, uploadProfileAvatar } from "../lib/profile";
+import { importLetterboxdRatings, type LetterboxdImportSummary } from "../lib/letterboxdImport";
 import {
   getPutMeOnRequestNotificationsEnabled,
   setPutMeOnRequestNotificationsEnabled
@@ -24,13 +20,14 @@ import {
 } from "../lib/posterPalette";
 import { getFeaturedAppThemes, getPremadeAppTheme, swatchesForAppTheme } from "../lib/premadeAppThemes";
 import { getFeaturedPremadeThemes, premadeAsSearchResult } from "../lib/premadePosterThemes";
+import { requestSplashReplay } from "../lib/splashReplay";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { spacing, type } from "../theme";
 import type { TmdbSearchResult } from "../types";
-import { Button } from "./Button";
 import { MovieSearchPanel } from "./MovieSearchModal";
+import { SplashCustomizeSettings } from "./SplashCustomizeSettings";
 
 type SettingsModalProps = {
   visible: boolean;
@@ -38,10 +35,35 @@ type SettingsModalProps = {
   onSignOut: () => void;
 };
 
+const SETTINGS_TABS = ["Account", "Theme", "Splash", "Data"] as const;
+type SettingsTab = (typeof SETTINGS_TABS)[number];
+
 const ROLE_KEYS = Object.keys(COLOR_ROLE_LABELS) as (keyof ColorScheme)[];
 
+type ProfileDraft = {
+  username: string;
+  bio: string;
+  avatarUrl: string;
+  favoriteFilm: TmdbSearchResult | null;
+};
+
+function favoriteFilmFromProfile(profile: ReturnType<typeof useAuth>["profile"]): TmdbSearchResult | null {
+  if (!profile?.favorite_film_tmdb_id || !profile.favorite_film_media_type || !profile.favorite_film_title) {
+    return null;
+  }
+
+  return {
+    id: profile.favorite_film_tmdb_id,
+    media_type: profile.favorite_film_media_type,
+    title: profile.favorite_film_title,
+    year: profile.favorite_film_year ?? "Unknown",
+    poster_path: profile.favorite_film_poster_path ?? null,
+    overview: null
+  };
+}
+
 export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProps) {
-  const { user } = useAuth();
+  const { user, profile, refreshProfile } = useAuth();
   const {
     colors,
     mode,
@@ -55,9 +77,22 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
     resetToDefaultTheme
   } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const [activeTab, setActiveTab] = useState<SettingsTab>("Account");
   const [putMeOnNotifs, setPutMeOnNotifs] = useState(true);
-  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchMode, setSearchMode] = useState<"theme" | "favorite" | null>(null);
   const [applyingTheme, setApplyingTheme] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [importingLetterboxd, setImportingLetterboxd] = useState(false);
+  const [letterboxdCsv, setLetterboxdCsv] = useState("");
+  const [letterboxdFileName, setLetterboxdFileName] = useState<string | null>(null);
+  const [letterboxdSummary, setLetterboxdSummary] = useState<LetterboxdImportSummary | null>(null);
+  const [profileDraft, setProfileDraft] = useState<ProfileDraft>({
+    username: "",
+    bio: "",
+    avatarUrl: "",
+    favoriteFilm: null
+  });
 
   useEffect(() => {
     if (!visible || !user) {
@@ -69,9 +104,23 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
 
   useEffect(() => {
     if (!visible) {
-      setSearchOpen(false);
+      setSearchMode(null);
+      setActiveTab("Account");
     }
   }, [visible]);
+
+  useEffect(() => {
+    if (!visible) {
+      return;
+    }
+
+    setProfileDraft({
+      username: profile?.username ?? "",
+      bio: profile?.bio ?? "",
+      avatarUrl: profile?.avatar_url ?? "",
+      favoriteFilm: favoriteFilmFromProfile(profile)
+    });
+  }, [profile, visible]);
 
   async function togglePutMeOnNotifs(next: boolean) {
     if (!user) {
@@ -87,11 +136,163 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
     try {
       const theme = await createPosterThemeFromTitle(item);
       await applyPosterTheme(theme);
+      setSearchMode(null);
     } catch (error) {
       Alert.alert("Could not build theme", (error as Error).message);
     } finally {
       setApplyingTheme(false);
     }
+  }
+
+  async function saveProfileDraft(next: ProfileDraft, options?: { quiet?: boolean }) {
+    if (!user) {
+      return;
+    }
+
+    setSavingProfile(true);
+    try {
+      await updateUserProfile(user.id, next);
+      await refreshProfile();
+      if (!options?.quiet) {
+        Alert.alert("Profile updated", "Your account details are ready for beta.");
+      }
+    } catch (error) {
+      Alert.alert("Could not update profile", (error as Error).message);
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
+  async function handleFavoritePick(item: TmdbSearchResult) {
+    const next = { ...profileDraft, favoriteFilm: item };
+    setProfileDraft(next);
+    setSearchMode(null);
+    await saveProfileDraft(next, { quiet: true });
+  }
+
+  const profileDirty = useMemo(() => {
+    const savedFavorite = favoriteFilmFromProfile(profile);
+    return (
+      profileDraft.username.trim() !== (profile?.username ?? "").trim() ||
+      profileDraft.bio.trim() !== (profile?.bio ?? "").trim() ||
+      profileDraft.avatarUrl !== (profile?.avatar_url ?? "") ||
+      (profileDraft.favoriteFilm?.id ?? null) !== (savedFavorite?.id ?? null) ||
+      (profileDraft.favoriteFilm?.media_type ?? null) !== (savedFavorite?.media_type ?? null)
+    );
+  }, [profile, profileDraft]);
+
+  async function handleSaveProfile(options?: { quiet?: boolean }) {
+    await saveProfileDraft(profileDraft, options);
+  }
+
+  function persistProfileIfDirty() {
+    if (profileDirty && !savingProfile) {
+      void handleSaveProfile({ quiet: true });
+    }
+  }
+
+  function selectTab(tab: SettingsTab) {
+    if (tab === activeTab) {
+      return;
+    }
+    if (activeTab === "Account") {
+      persistProfileIfDirty();
+    }
+    setActiveTab(tab);
+  }
+
+  function handleRequestClose() {
+    if (searchMode) {
+      setSearchMode(null);
+      return;
+    }
+    persistProfileIfDirty();
+    onClose();
+  }
+
+  async function handlePickAvatar() {
+    if (!user) {
+      return;
+    }
+
+    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert("Photo access needed", "Allow photo library access to choose a profile picture.");
+      return;
+    }
+
+    const result = await ImagePicker.launchImageLibraryAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      mediaTypes: ["images"],
+      quality: 0.85
+    });
+
+    if (result.canceled || result.assets.length === 0) {
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const avatarUrl = await uploadProfileAvatar(user.id, result.assets[0].uri);
+      setProfileDraft((current) => ({ ...current, avatarUrl }));
+      await updateUserProfile(user.id, { ...profileDraft, avatarUrl });
+      await refreshProfile();
+    } catch (error) {
+      Alert.alert("Could not update profile picture", (error as Error).message);
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
+
+  async function runLetterboxdImport(csv: string) {
+    if (!user) {
+      return;
+    }
+
+    setImportingLetterboxd(true);
+    setLetterboxdSummary(null);
+    try {
+      const summary = await importLetterboxdRatings(user.id, csv);
+      setLetterboxdSummary(summary);
+      Alert.alert(
+        "Letterboxd import finished",
+        `${summary.imported} ratings imported. ${summary.skipped} rows were skipped.`
+      );
+    } catch (error) {
+      Alert.alert("Could not import Letterboxd ratings", (error as Error).message);
+    } finally {
+      setImportingLetterboxd(false);
+    }
+  }
+
+  async function handlePickLetterboxdFile() {
+    const result = await DocumentPicker.getDocumentAsync({
+      copyToCacheDirectory: true,
+      type: ["text/csv", "text/plain", "application/vnd.ms-excel"]
+    });
+
+    if (result.canceled || result.assets.length === 0) {
+      return;
+    }
+
+    const asset = result.assets[0];
+    try {
+      const csv = await new File(asset.uri).text();
+      setLetterboxdCsv(csv);
+      setLetterboxdFileName(asset.name ?? "ratings.csv");
+      setLetterboxdSummary(null);
+      await runLetterboxdImport(csv);
+    } catch (error) {
+      Alert.alert("Could not read CSV", (error as Error).message);
+    }
+  }
+
+  function showLetterboxdInstructions() {
+    Alert.alert(
+      "Letterboxd import",
+      "On Letterboxd, export your account data from Settings. Unzip the export, then choose the ratings.csv file here. Curator imports the Rating column and matches titles through TMDB."
+    );
   }
 
   async function handleAppThemePick(themeId: string | null) {
@@ -115,200 +316,395 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
   const activeAppTheme = featuredAppThemes.find((entry) => entry.id === appThemeId) ?? null;
   const paletteSourceLabel =
     posterTheme?.source === "curated" ? "Curated palette" : "Generated from poster";
+  const customTheme = Boolean(posterTheme || isAppTheme);
+  const themeSwatches =
+    isPosterTheme && posterTheme?.swatches.length
+      ? posterTheme.swatches.slice(0, 6)
+      : activeAppTheme
+        ? swatchesForAppTheme(activeAppTheme)
+        : [];
+
+  const accountTab = (
+    <View style={styles.section}>
+      <TextInput
+        autoCapitalize="none"
+        placeholder="Username"
+        placeholderTextColor={colors.subtle}
+        value={profileDraft.username}
+        onChangeText={(username) => setProfileDraft((current) => ({ ...current, username }))}
+        style={styles.input}
+      />
+      <TextInput
+        multiline
+        maxLength={160}
+        placeholder="Bio"
+        placeholderTextColor={colors.subtle}
+        value={profileDraft.bio}
+        onChangeText={(bio) => setProfileDraft((current) => ({ ...current, bio }))}
+        style={[styles.input, styles.bioInput]}
+      />
+      <View style={styles.avatarPickerRow}>
+        {profileDraft.avatarUrl ? (
+          <Image source={{ uri: profileDraft.avatarUrl }} style={styles.avatarPreview} />
+        ) : (
+          <View style={[styles.avatarPreview, styles.avatarFallback]}>
+            <Ionicons name="person" size={22} color={colors.muted} />
+          </View>
+        )}
+        <View style={styles.posterCopy}>
+          <Text style={styles.posterTitle}>Picture</Text>
+          <Text style={styles.posterMeta}>Square crop from your library.</Text>
+        </View>
+        <Pressable disabled={uploadingAvatar} onPress={() => void handlePickAvatar()} style={styles.smallButton}>
+          {uploadingAvatar ? (
+            <ActivityIndicator color={colors.accent} size="small" />
+          ) : (
+            <Text style={styles.smallButtonText}>Choose</Text>
+          )}
+        </Pressable>
+      </View>
+
+      <View style={styles.favoriteRow}>
+        {profileDraft.favoriteFilm?.poster_path ? (
+          <Image
+            source={{ uri: posterUri(profileDraft.favoriteFilm.poster_path) ?? undefined }}
+            style={styles.favoritePoster}
+          />
+        ) : (
+          <View style={[styles.favoritePoster, styles.favoriteFallback]}>
+            <Ionicons name="film-outline" size={18} color={colors.muted} />
+          </View>
+        )}
+        <View style={styles.posterCopy}>
+          <Text style={styles.posterTitle} numberOfLines={1}>
+            {profileDraft.favoriteFilm?.title ?? "Favorite film"}
+          </Text>
+          <Text style={styles.posterMeta}>
+            {profileDraft.favoriteFilm ? `${profileDraft.favoriteFilm.year} · pinned on your profile` : "Pinned on your profile."}
+          </Text>
+        </View>
+        {profileDraft.favoriteFilm ? (
+          <Pressable
+            onPress={() => {
+              const next = { ...profileDraft, favoriteFilm: null };
+              setProfileDraft(next);
+              void saveProfileDraft(next, { quiet: true });
+            }}
+            style={styles.smallButton}
+          >
+            <Text style={styles.smallButtonText}>Clear</Text>
+          </Pressable>
+        ) : (
+          <Pressable onPress={() => setSearchMode("favorite")} style={styles.smallButton}>
+            <Text style={styles.smallButtonText}>Pick</Text>
+          </Pressable>
+        )}
+      </View>
+      {profileDraft.favoriteFilm ? (
+        <Pressable onPress={() => setSearchMode("favorite")} style={styles.inlineLink}>
+          <Text style={styles.resetButtonText}>Change film</Text>
+        </Pressable>
+      ) : null}
+
+      {profileDirty ? (
+        <Pressable
+          disabled={savingProfile}
+          onPress={() => void handleSaveProfile()}
+          style={[styles.chooseButton, styles.chooseButtonDirty]}
+        >
+          {savingProfile ? (
+            <ActivityIndicator color="#fff" size="small" />
+          ) : (
+            <>
+              <Ionicons name="save-outline" size={16} color="#fff" />
+              <Text style={[styles.chooseButtonText, styles.chooseButtonTextDirty]}>Save changes</Text>
+            </>
+          )}
+        </Pressable>
+      ) : null}
+
+      <Pressable onPress={onSignOut} style={styles.signOutRow}>
+        <Ionicons name="log-out-outline" size={18} color={colors.accent} />
+        <Text style={styles.signOutText}>Sign Out</Text>
+      </Pressable>
+    </View>
+  );
+
+  const themeTab = (
+    <View style={styles.section}>
+      <Text style={styles.sectionLabel}>Built-in</Text>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredRow}>
+        <Pressable
+          onPress={() => void handleAppThemePick(null)}
+          style={[styles.featuredChip, mode === "default" && styles.featuredChipSelected]}
+        >
+          <Text style={[styles.featuredChipText, mode === "default" && styles.featuredChipTextSelected]}>Default</Text>
+        </Pressable>
+        {featuredAppThemes.map((entry) => {
+          const selected = mode === "app" && appThemeId === entry.id;
+          return (
+            <Pressable
+              key={entry.id}
+              onPress={() => void handleAppThemePick(entry.id)}
+              style={[styles.featuredChip, selected && styles.featuredChipSelected]}
+            >
+              <Text style={[styles.featuredChipText, selected && styles.featuredChipTextSelected]}>{entry.label}</Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      <Text style={styles.sectionLabel}>From a poster</Text>
+      {posterTheme ? (
+        <View style={styles.row}>
+          <View style={styles.posterPreview}>
+            {previewPoster ? (
+              <Image source={{ uri: previewPoster }} style={styles.posterImage} />
+            ) : (
+              <View style={[styles.posterImage, styles.posterFallback]}>
+                <Ionicons name="film-outline" size={18} color={colors.muted} />
+              </View>
+            )}
+            <View style={styles.posterCopy}>
+              <Text style={styles.posterTitle} numberOfLines={2}>
+                {posterTheme.title}
+              </Text>
+              <Text style={styles.posterMeta}>{paletteSourceLabel}</Text>
+            </View>
+          </View>
+          <Switch
+            value={isPosterTheme}
+            disabled={applyingTheme}
+            onValueChange={(enabled) => setMode(enabled ? "poster" : appThemeId ? "app" : "default")}
+            trackColor={{ false: colors.border, true: colors.accent }}
+            thumbColor={colors.text}
+          />
+        </View>
+      ) : null}
+
+      {featuredThemes.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredRow}>
+          {featuredThemes.map((entry) => (
+            <Pressable
+              key={`${entry.mediaType}-${entry.tmdbId}`}
+              disabled={applyingTheme}
+              onPress={() => void handlePosterPick(premadeAsSearchResult(entry))}
+              style={styles.featuredChip}
+            >
+              <Text style={styles.featuredChipText}>{entry.label}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      ) : null}
+
+      <Pressable disabled={applyingTheme} onPress={() => setSearchMode("theme")} style={styles.chooseButton}>
+        {applyingTheme ? (
+          <ActivityIndicator color={colors.accent} size="small" />
+        ) : (
+          <>
+            <Ionicons name="color-palette-outline" size={16} color={colors.accent} />
+            <Text style={styles.chooseButtonText}>{posterTheme ? "Choose another movie" : "Choose a movie"}</Text>
+          </>
+        )}
+      </Pressable>
+
+      {themeSwatches.length > 0 ? (
+        <View style={styles.extractedRow}>
+          {themeSwatches.map((swatch) => (
+            <View key={swatch} style={[styles.extractedSwatch, { backgroundColor: swatch }]} />
+          ))}
+        </View>
+      ) : null}
+
+      {customTheme ? (
+        <View style={styles.roleGrid}>
+          {ROLE_KEYS.map((role) => (
+            <View key={role} style={styles.roleItem}>
+              <View style={styles.roleCompare}>
+                <View style={[styles.roleSwatch, { backgroundColor: DEFAULT_ROLE_COLORS[role] }]} />
+                <Ionicons name="arrow-forward" size={10} color={colors.muted} />
+                <View style={[styles.roleSwatch, { backgroundColor: activePalette[role] }]} />
+              </View>
+              <Text style={styles.roleLabel}>{COLOR_ROLE_LABELS[role]}</Text>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
+      {customTheme ? (
+        <Pressable onPress={() => void resetToDefaultTheme()} style={styles.resetButton}>
+          <Text style={styles.resetButtonText}>Reset to default</Text>
+        </Pressable>
+      ) : null}
+    </View>
+  );
+
+  const dataTab = (
+    <>
+      <View style={styles.section}>
+        <View style={styles.row}>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Favorite three</Text>
+            <Text style={styles.rowHint}>Redo onboarding. Your new picks are used in future film swaps.</Text>
+          </View>
+          <Pressable
+            onPress={() => {
+              onClose();
+              router.push("/onboarding" as Href);
+            }}
+            style={styles.smallButton}
+          >
+            <Text style={styles.smallButtonText}>Redo</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.row}>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Put Me On requests</Text>
+            <Text style={styles.rowHint}>Alert when a friend asks you for a rec.</Text>
+          </View>
+          <Switch
+            value={putMeOnNotifs}
+            onValueChange={(value) => void togglePutMeOnNotifs(value)}
+            trackColor={{ false: colors.border, true: colors.accent }}
+            thumbColor={colors.text}
+          />
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <View style={styles.row}>
+          <View style={styles.rowCopy}>
+            <Text style={styles.rowTitle}>Letterboxd ratings</Text>
+            <Text style={styles.rowHint}>Pick `ratings.csv` from your export. Import starts right away.</Text>
+          </View>
+          <Pressable hitSlop={8} onPress={showLetterboxdInstructions} style={styles.helpButton}>
+            <Text style={styles.helpButtonText}>?</Text>
+          </Pressable>
+        </View>
+
+        <View style={styles.filePickerRow}>
+          <Ionicons name="document-text-outline" size={22} color={colors.accent} />
+          <View style={styles.posterCopy}>
+            <Text style={styles.posterTitle} numberOfLines={1}>
+              {letterboxdFileName ?? "No CSV selected"}
+            </Text>
+            <Text style={styles.posterMeta}>
+              {importingLetterboxd ? "Importing…" : "Unzip the Letterboxd export first."}
+            </Text>
+          </View>
+          <Pressable disabled={importingLetterboxd} onPress={() => void handlePickLetterboxdFile()} style={styles.smallButton}>
+            {importingLetterboxd ? (
+              <ActivityIndicator color={colors.accent} size="small" />
+            ) : (
+              <Text style={styles.smallButtonText}>{letterboxdFileName ? "Replace" : "Choose"}</Text>
+            )}
+          </Pressable>
+        </View>
+
+        {letterboxdSummary ? (
+          <Text style={styles.rowHint}>
+            Imported {letterboxdSummary.imported} of {letterboxdSummary.parsed} ratings.
+            {letterboxdSummary.unmatched.length > 0
+              ? ` ${letterboxdSummary.unmatched.length} could not be matched automatically.`
+              : ""}
+          </Text>
+        ) : null}
+
+        {letterboxdCsv.trim().length > 0 && !importingLetterboxd ? (
+          <Pressable onPress={() => void runLetterboxdImport(letterboxdCsv)} style={styles.chooseButton}>
+            <Ionicons name="cloud-upload-outline" size={16} color={colors.accent} />
+            <Text style={styles.chooseButtonText}>Import again</Text>
+          </Pressable>
+        ) : null}
+      </View>
+    </>
+  );
 
   return (
     <>
-      <Modal animationType="slide" transparent visible={visible} onRequestClose={onClose}>
+      <Modal animationType="slide" transparent visible={visible} onRequestClose={handleRequestClose}>
         <View style={styles.overlay}>
-          <Pressable style={styles.backdrop} onPress={onClose} />
-          <View style={[styles.sheet, searchOpen && styles.sheetSearch]}>
-            {searchOpen ? (
+          <Pressable style={styles.backdrop} onPress={handleRequestClose} />
+          <View style={[styles.sheet, searchMode && styles.sheetSearch]}>
+            {searchMode ? (
               <View style={styles.searchContainer}>
                 <View style={styles.searchHeader}>
-                  <Pressable onPress={() => setSearchOpen(false)}>
+                  <Pressable onPress={() => setSearchMode(null)}>
                     <Text style={styles.close}>Back</Text>
                   </Pressable>
-                  <Text style={styles.searchTitle}>Choose a movie</Text>
+                  <Text style={styles.searchTitle}>
+                    {searchMode === "favorite" ? "Favorite film" : "Choose a movie"}
+                  </Text>
                   <View style={styles.searchHeaderSpacer} />
                 </View>
                 <MovieSearchPanel
-                  onClose={() => setSearchOpen(false)}
-                  subtitle="Pick a poster to tint the whole app."
-                  onSelect={(item) => void handlePosterPick(item)}
+                  onClose={() => setSearchMode(null)}
+                  subtitle={
+                    searchMode === "favorite"
+                      ? "Pick the movie that should anchor your profile."
+                      : "Pick a poster to tint the whole app."
+                  }
+                  onSelect={(item) => {
+                    if (searchMode === "favorite") {
+                      void handleFavoritePick(item);
+                    } else {
+                      void handlePosterPick(item);
+                    }
+                  }}
                 />
               </View>
             ) : (
-            <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.content}>
-              <View style={styles.header}>
-                <Text style={styles.title}>Settings</Text>
-                <Pressable onPress={onClose}>
-                  <Text style={styles.close}>Close</Text>
-                </Pressable>
-              </View>
-
-              <View style={styles.section}>
-                <View style={styles.rowCopy}>
-                  <Text style={styles.rowTitle}>App theme</Text>
-                  <Text style={styles.rowHint}>Built-in palettes — true black, grey surfaces, and bright red accents.</Text>
+              <View style={styles.sheetBody}>
+                <View style={styles.header}>
+                  <Text style={styles.title}>Settings</Text>
+                  <Pressable onPress={handleRequestClose}>
+                    <Text style={styles.close}>Close</Text>
+                  </Pressable>
                 </View>
 
-                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredRow}>
-                  <Pressable
-                    onPress={() => void handleAppThemePick(null)}
-                    style={[styles.featuredChip, mode === "default" && styles.featuredChipSelected]}
-                  >
-                    <Text style={[styles.featuredChipText, mode === "default" && styles.featuredChipTextSelected]}>
-                      Default
-                    </Text>
-                  </Pressable>
-                  {featuredAppThemes.map((entry) => {
-                    const selected = mode === "app" && appThemeId === entry.id;
+                <View style={styles.tabRow}>
+                  {SETTINGS_TABS.map((tab) => {
+                    const selected = activeTab === tab;
                     return (
                       <Pressable
-                        key={entry.id}
-                        onPress={() => void handleAppThemePick(entry.id)}
-                        style={[styles.featuredChip, selected && styles.featuredChipSelected]}
+                        key={tab}
+                        onPress={() => selectTab(tab)}
+                        style={[styles.tab, selected && styles.tabSelected]}
                       >
-                        <Text style={[styles.featuredChipText, selected && styles.featuredChipTextSelected]}>
-                          {entry.label}
-                        </Text>
+                        <Text style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{tab}</Text>
                       </Pressable>
                     );
                   })}
-                </ScrollView>
-
-                {activeAppTheme ? (
-                  <View style={styles.extractedRow}>
-                    {swatchesForAppTheme(activeAppTheme).map((swatch) => (
-                      <View key={swatch} style={[styles.extractedSwatch, { backgroundColor: swatch }]} />
-                    ))}
-                  </View>
-                ) : null}
-              </View>
-
-              <View style={styles.section}>
-                <View style={styles.row}>
-                  <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle}>Poster theme</Text>
-                    <Text style={styles.rowHint}>
-                      Pick a movie poster — curated palettes are used when available, otherwise we generate from the
-                      poster.
-                    </Text>
-                  </View>
-                  <Switch
-                    value={isPosterTheme}
-                    disabled={!posterTheme || applyingTheme}
-                    onValueChange={(enabled) => setMode(enabled ? "poster" : appThemeId ? "app" : "default")}
-                    trackColor={{ false: colors.border, true: colors.accent }}
-                    thumbColor={colors.text}
-                  />
                 </View>
 
-                {posterTheme ? (
-                  <View style={styles.posterPreview}>
-                    {previewPoster ? (
-                      <Image source={{ uri: previewPoster }} style={styles.posterImage} />
-                    ) : (
-                      <View style={[styles.posterImage, styles.posterFallback]}>
-                        <Ionicons name="film-outline" size={18} color={colors.muted} />
-                      </View>
-                    )}
-                    <View style={styles.posterCopy}>
-                      <Text style={styles.posterTitle} numberOfLines={2}>
-                        {posterTheme.title}
-                      </Text>
-                      <Text style={styles.posterMeta}>{paletteSourceLabel}</Text>
-                    </View>
-                  </View>
-                ) : null}
-
-                {featuredThemes.length > 0 ? (
-                  <View style={styles.featuredSection}>
-                    <Text style={styles.featuredLabel}>Popular palettes</Text>
-                    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredRow}>
-                      {featuredThemes.map((entry) => (
-                        <Pressable
-                          key={`${entry.mediaType}-${entry.tmdbId}`}
-                          disabled={applyingTheme}
-                          onPress={() => void handlePosterPick(premadeAsSearchResult(entry))}
-                          style={styles.featuredChip}
-                        >
-                          <Text style={styles.featuredChipText}>{entry.label}</Text>
-                        </Pressable>
-                      ))}
-                    </ScrollView>
-                  </View>
-                ) : null}
-
-                <Pressable
-                  disabled={applyingTheme}
-                  onPress={() => setSearchOpen(true)}
-                  style={styles.chooseButton}
+                <ScrollView
+                  showsVerticalScrollIndicator={false}
+                  contentContainerStyle={styles.content}
+                  keyboardShouldPersistTaps="handled"
                 >
-                  {applyingTheme ? (
-                    <ActivityIndicator color={colors.accent} size="small" />
-                  ) : (
-                    <>
-                      <Ionicons name="color-palette-outline" size={16} color={colors.accent} />
-                      <Text style={styles.chooseButtonText}>
-                        {posterTheme ? "Choose another movie" : "Choose a movie"}
-                      </Text>
-                    </>
-                  )}
-                </Pressable>
-
-                {posterTheme?.swatches.length ? (
-                  <View style={styles.extractedRow}>
-                    {posterTheme.swatches.slice(0, 6).map((swatch) => (
-                      <View key={swatch} style={[styles.extractedSwatch, { backgroundColor: swatch }]} />
-                    ))}
-                  </View>
-                ) : null}
-
-                <View style={styles.roleGrid}>
-                  {ROLE_KEYS.map((role) => (
-                    <View key={role} style={styles.roleItem}>
-                      <View style={styles.roleCompare}>
-                        <View style={[styles.roleSwatch, { backgroundColor: DEFAULT_ROLE_COLORS[role] }]} />
-                        <Ionicons name="arrow-forward" size={10} color={colors.muted} />
-                        <View style={[styles.roleSwatch, { backgroundColor: activePalette[role] }]} />
-                      </View>
-                      <Text style={styles.roleLabel}>{COLOR_ROLE_LABELS[role]}</Text>
+                  {activeTab === "Account" ? accountTab : null}
+                  {activeTab === "Theme" ? themeTab : null}
+                  {activeTab === "Splash" ? (
+                    <View style={styles.section}>
+                      <SplashCustomizeSettings
+                        hideHeading
+                        onPlaySplash={() => {
+                          handleRequestClose();
+                          setTimeout(() => requestSplashReplay(), 320);
+                        }}
+                        onPlayQuote={(quote) => {
+                          handleRequestClose();
+                          setTimeout(() => requestSplashReplay({ quote }), 320);
+                        }}
+                      />
                     </View>
-                  ))}
-                </View>
-
-                {posterTheme || isAppTheme ? (
-                  <Pressable onPress={() => void resetToDefaultTheme()} style={styles.resetButton}>
-                    <Text style={styles.resetButtonText}>Reset to default theme</Text>
-                  </Pressable>
-                ) : null}
+                  ) : null}
+                  {activeTab === "Data" ? dataTab : null}
+                </ScrollView>
               </View>
-
-              <View style={styles.section}>
-                <View style={styles.row}>
-                  <View style={styles.rowCopy}>
-                    <Text style={styles.rowTitle}>Put Me On requests</Text>
-                    <Text style={styles.rowHint}>Alerts when friends ask you for recommendations.</Text>
-                  </View>
-                  <Switch
-                    value={putMeOnNotifs}
-                    onValueChange={(value) => void togglePutMeOnNotifs(value)}
-                    trackColor={{ false: colors.border, true: colors.accent }}
-                    thumbColor={colors.text}
-                  />
-                </View>
-              </View>
-
-              <View style={styles.section}>
-                <Pressable onPress={onSignOut} style={styles.signOutRow}>
-                  <Ionicons name="log-out-outline" size={18} color={colors.accent} />
-                  <Text style={styles.signOutText}>Sign Out</Text>
-                </Pressable>
-              </View>
-
-              <Button title="Done" variant="secondary" onPress={onClose} />
-            </ScrollView>
             )}
           </View>
         </View>
@@ -324,18 +720,24 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       justifyContent: "flex-end"
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.72)"
     },
     sheet: {
       backgroundColor: colors.background,
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
-      maxHeight: "85%"
+      height: "88%",
+      maxHeight: "88%"
     },
     sheetSearch: {
-      height: "85%",
-      maxHeight: "85%"
+      height: "88%",
+      maxHeight: "88%"
+    },
+    sheetBody: {
+      flex: 1,
+      minHeight: 0,
+      paddingTop: spacing.lg
     },
     searchContainer: {
       flex: 1,
@@ -358,14 +760,16 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       width: 40
     },
     content: {
-      gap: spacing.lg,
-      padding: spacing.lg,
-      paddingBottom: spacing.xl * 2
+      gap: spacing.md,
+      paddingHorizontal: spacing.lg,
+      paddingBottom: spacing.xl * 2,
+      paddingTop: spacing.md
     },
     header: {
       alignItems: "center",
       flexDirection: "row",
-      justifyContent: "space-between"
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.lg
     },
     title: {
       color: colors.text,
@@ -377,6 +781,34 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       fontSize: 15,
       fontWeight: "700"
     },
+    tabRow: {
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+      borderRadius: 999,
+      borderWidth: 1,
+      flexDirection: "row",
+      gap: 2,
+      marginHorizontal: spacing.lg,
+      marginTop: spacing.md,
+      padding: 3
+    },
+    tab: {
+      alignItems: "center",
+      borderRadius: 999,
+      flex: 1,
+      paddingVertical: spacing.sm
+    },
+    tabSelected: {
+      backgroundColor: `${colors.accent}2E`
+    },
+    tabLabel: {
+      color: colors.muted,
+      fontSize: 12,
+      fontWeight: "800"
+    },
+    tabLabelSelected: {
+      color: colors.accent
+    },
     section: {
       backgroundColor: colors.card,
       borderColor: colors.border,
@@ -384,6 +816,13 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       borderWidth: 1,
       gap: spacing.md,
       padding: spacing.md
+    },
+    sectionLabel: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: "700",
+      letterSpacing: 0.6,
+      textTransform: "uppercase"
     },
     row: {
       alignItems: "center",
@@ -405,10 +844,99 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       fontSize: 12,
       lineHeight: 16
     },
-    posterPreview: {
+    input: {
+      ...type.ui,
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      color: colors.text,
+      fontSize: 14,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm + 2
+    },
+    bioInput: {
+      minHeight: 78,
+      textAlignVertical: "top"
+    },
+    helpButton: {
+      alignItems: "center",
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: 999,
+      borderWidth: 1,
+      height: 28,
+      justifyContent: "center",
+      width: 28
+    },
+    helpButtonText: {
+      color: colors.accent,
+      fontSize: 15,
+      fontWeight: "900"
+    },
+    filePickerRow: {
+      alignItems: "center",
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      flexDirection: "row",
+      gap: spacing.sm,
+      padding: spacing.md
+    },
+    avatarPickerRow: {
       alignItems: "center",
       flexDirection: "row",
       gap: spacing.sm
+    },
+    avatarPreview: {
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: 999,
+      borderWidth: 1,
+      height: 56,
+      width: 56
+    },
+    avatarFallback: {
+      alignItems: "center",
+      justifyContent: "center"
+    },
+    favoriteRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.sm
+    },
+    favoritePoster: {
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: 8,
+      borderWidth: 1,
+      height: 66,
+      width: 44
+    },
+    favoriteFallback: {
+      alignItems: "center",
+      justifyContent: "center"
+    },
+    smallButton: {
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: 999,
+      borderWidth: 1,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs
+    },
+    smallButtonText: {
+      color: colors.accent,
+      fontSize: 12,
+      fontWeight: "800"
+    },
+    posterPreview: {
+      alignItems: "center",
+      flex: 1,
+      flexDirection: "row",
+      gap: spacing.sm,
+      minWidth: 0
     },
     posterImage: {
       backgroundColor: colors.background,
@@ -448,20 +976,17 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       minHeight: 42,
       paddingHorizontal: spacing.md
     },
+    chooseButtonDirty: {
+      backgroundColor: colors.accent,
+      borderColor: colors.accent
+    },
     chooseButtonText: {
       color: colors.accent,
       fontSize: 14,
       fontWeight: "800"
     },
-    featuredSection: {
-      gap: spacing.xs
-    },
-    featuredLabel: {
-      color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
+    chooseButtonTextDirty: {
+      color: "#fff"
     },
     featuredRow: {
       gap: spacing.sm,
@@ -531,6 +1056,9 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     resetButton: {
       alignItems: "center",
       paddingVertical: spacing.xs
+    },
+    inlineLink: {
+      alignSelf: "flex-start"
     },
     resetButtonText: {
       color: colors.muted,

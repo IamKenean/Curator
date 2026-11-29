@@ -1,41 +1,38 @@
 import { Ionicons } from "@expo/vector-icons";
-import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Alert,
+  Dimensions,
+  Image,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from "react-native";
+import { Text } from "../AppText";
 import type { RecOfWeekBoard, RecOfWeekEntry } from "../../lib/recOfWeek";
-import { formatRecOfWeekCountdown, REC_OF_WEEK_PREVIEW_COUNT } from "../../lib/recOfWeek";
+import { formatRecOfWeekCountdown, REC_OF_WEEK_PREVIEW_COUNT, setRecOfWeekStill } from "../../lib/recOfWeek";
 import { getTmdbTitleDetail } from "../../lib/tmdb";
+import { getTitleStill } from "../../lib/titleStills";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { backdropBaseUrl, posterBaseUrl, spacing } from "../../theme";
+import { backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { TmdbSearchResult, TmdbTitleDetail } from "../../types";
 import { UserAvatar } from "../UserAvatar";
+import { BackdropStillSheet } from "../BackdropStillSheet";
 
 function isRecOfWeekLeader(entry: RecOfWeekEntry): boolean {
   return entry.rank === 1;
 }
 
-const REC_OF_WEEK_LEADER_HERO_HEIGHT = 118;
+const REC_OF_WEEK_CARD_WIDTH = Dimensions.get("window").width - spacing.sm * 2;
+const REC_OF_WEEK_LEADER_HERO_HEIGHT = Math.round((REC_OF_WEEK_CARD_WIDTH * 9) / 16);
 const REC_OF_WEEK_POSTER_OVERHANG = 32;
 const REC_OF_WEEK_POSTER_WIDTH = 72;
-const REC_OF_WEEK_POSTER_HEIGHT = 108;
-
-function HeroFade({ backgroundColor }: { backgroundColor: string }) {
-  return (
-    <LinearGradient
-      colors={["transparent", backgroundColor]}
-      locations={[0.2, 1]}
-      pointerEvents="none"
-      style={{
-        bottom: 0,
-        height: REC_OF_WEEK_LEADER_HERO_HEIGHT * 0.9,
-        left: 0,
-        position: "absolute",
-        right: 0
-      }}
-    />
-  );
-}
+const REC_OF_WEEK_POSTER_HEIGHT = posterHeight(REC_OF_WEEK_POSTER_WIDTH);
+const REC_OF_WEEK_ROW_POSTER_WIDTH = 32;
 
 type RecOfWeekLeaderboardProps = {
   board: RecOfWeekBoard | null;
@@ -102,7 +99,9 @@ export function RecOfWeekLeaderboard({
         <View style={styles.header}>
           <View style={styles.headerCopy}>
             <Text style={styles.sectionLabel}>Rec of the week</Text>
-            <Text style={styles.countdown}>Ends in {countdown || board.countdownLabel}</Text>
+            <Text style={styles.countdown}>
+              {board.usingDailyDefaults ? "Resets in" : "Ends in"} {countdown || board.countdownLabel}
+            </Text>
           </View>
           <View style={styles.headerActions}>
             {hasMore ? (
@@ -121,11 +120,9 @@ export function RecOfWeekLeaderboard({
 
         {board.entries.length === 0 ? (
           <View style={styles.emptyCard}>
-            <Ionicons name="trophy-outline" size={22} color={colors.muted} />
-            <Text style={styles.emptyTitle}>Post a movie you'd want friends to see</Text>
+            <Text style={styles.emptyTitle}>Nothing on the bill yet</Text>
             <Text style={styles.emptyBody}>
-              Everyone gets one pick per week. Friends vote on the best submission — top {REC_OF_WEEK_PREVIEW_COUNT} show here
-              (max 10 on the board).
+              One pick a week. Friends vote. The top {REC_OF_WEEK_PREVIEW_COUNT} sit here.
             </Text>
             {board.canSubmit ? (
               <Pressable onPress={handlePostPress} style={styles.emptyPostButton}>
@@ -199,6 +196,11 @@ function RecOfWeekLeaderCard({
   colors: ColorScheme;
 }) {
   const [detail, setDetail] = useState<TmdbTitleDetail | null>(null);
+  const [chosenStill, setChosenStill] = useState<string | null>(null);
+  const [stillPickerOpen, setStillPickerOpen] = useState(false);
+  const [heroWidth, setHeroWidth] = useState(0);
+  const heroHeight =
+    heroWidth > 0 ? Math.round((heroWidth * 9) / 16) : REC_OF_WEEK_LEADER_HERO_HEIGHT;
   const display = detail ?? entry.tmdb;
   const posterUri = display?.poster_path ? `${posterBaseUrl}${display.poster_path}` : null;
   const yearLabel = display?.year && display.year !== "Unknown" ? display.year : null;
@@ -222,7 +224,45 @@ function RecOfWeekLeaderCard({
     };
   }, [entry.tmdb.id, entry.tmdb.media_type]);
 
-  const backdropUri = detail?.backdrop_path ? `${backdropBaseUrl}${detail.backdrop_path}` : null;
+  useEffect(() => {
+    if (entry.backdropPath) {
+      setChosenStill(entry.backdropPath);
+      return;
+    }
+
+    let cancelled = false;
+    void getTitleStill(entry.user.id, entry.tmdb.id, entry.tmdb.media_type).then((path) => {
+      if (!cancelled) {
+        setChosenStill(path);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [entry.backdropPath, entry.tmdb.id, entry.tmdb.media_type, entry.user.id]);
+
+  const backdropUri = chosenStill
+    ? `${backdropBaseUrl}${chosenStill}`
+    : detail?.backdrop_path
+      ? `${backdropBaseUrl}${detail.backdrop_path}`
+      : null;
+  const canEditStill = entry.isOwnSubmission && !entry.isDailyDefault;
+
+  async function handleChooseStill(path: string) {
+    setChosenStill(path);
+    setStillPickerOpen(false);
+    try {
+      await setRecOfWeekStill({
+        submissionId: entry.submissionId,
+        userId: entry.user.id,
+        tmdbId: entry.tmdb.id,
+        mediaType: entry.tmdb.media_type,
+        backdropPath: path
+      });
+    } catch (error) {
+      Alert.alert("Could not save still", (error as Error).message);
+    }
+  }
 
   function handleVote() {
     if (!votingEnabled) {
@@ -240,12 +280,14 @@ function RecOfWeekLeaderCard({
     <View style={styles.leaderCard}>
       <Pressable
         accessibilityRole="button"
+        delayLongPress={420}
         onPress={onOpenFilm}
+        onLongPress={canEditStill ? () => setStillPickerOpen(true) : undefined}
         style={({ pressed }) => [pressed && styles.cardPressed]}
       >
         <View style={styles.leaderHeader}>
           <View style={styles.leaderHeaderMain}>
-            <Text style={styles.leaderRank}>#1</Text>
+            <Text style={styles.leaderRank}>No. 1</Text>
             <View style={styles.leaderTitleGroup}>
               <Text numberOfLines={2} style={styles.leaderTitle}>
                 {display?.title ?? "Unknown title"}
@@ -254,12 +296,26 @@ function RecOfWeekLeaderCard({
             </View>
           </View>
           <View style={styles.leaderVoteBlock}>
-            <Text style={styles.leaderVoteCount}>{entry.voteCount}</Text>
-            <Text style={styles.leaderVoteLabel}>votes</Text>
+            {entry.voteCount === 0 || entry.isDailyDefault ? (
+              <Text style={styles.leaderPickLabel}>This week's pick</Text>
+            ) : (
+              <>
+                <Text style={styles.leaderVoteCount}>{entry.voteCount}</Text>
+                <Text style={styles.leaderVoteLabel}>votes</Text>
+              </>
+            )}
           </View>
         </View>
 
-        <View style={styles.leaderHero}>
+        <View
+          onLayout={(event) => {
+            const width = event.nativeEvent.layout.width;
+            if (width > 0 && width !== heroWidth) {
+              setHeroWidth(width);
+            }
+          }}
+          style={[styles.leaderHero, { height: heroHeight }]}
+        >
           <View style={styles.leaderBannerClip} pointerEvents="none">
             {backdropUri ? (
               <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.leaderBanner} />
@@ -269,7 +325,6 @@ function RecOfWeekLeaderCard({
               <View style={[styles.leaderBanner, styles.leaderBannerFallback]} />
             )}
             <View style={styles.leaderBannerShade} />
-            <HeroFade backgroundColor={colors.card} />
           </View>
 
           {posterUri ? (
@@ -307,7 +362,9 @@ function RecOfWeekLeaderCard({
             "{entry.pitch}"
           </Text>
         ) : null}
-        {!entry.isOwnSubmission ? (
+        {entry.isDailyDefault ? (
+          <Text style={styles.leaderOwnNote}>Today's server pick — post yours to start the weekly vote.</Text>
+        ) : !entry.isOwnSubmission ? (
           <Pressable
             disabled={voting}
             onPress={handleVote}
@@ -316,7 +373,7 @@ function RecOfWeekLeaderCard({
             <Ionicons
               name={selected ? "checkmark" : "heart-outline"}
               size={15}
-              color={selected ? colors.text : colors.accent}
+              color={selected ? colors.background : colors.text}
             />
             <Text style={[styles.leaderVoteButtonText, selected && styles.leaderVoteButtonTextSelected]}>
               {selected ? "Voted" : "Vote for this pick"}
@@ -326,6 +383,16 @@ function RecOfWeekLeaderCard({
           <Text style={styles.leaderOwnNote}>Leading the board — friends can vote for your pick.</Text>
         )}
       </View>
+
+      <BackdropStillSheet
+        visible={stillPickerOpen}
+        title={display?.title ?? "Untitled"}
+        tmdbId={entry.tmdb.id}
+        mediaType={entry.tmdb.media_type}
+        selectedPath={chosenStill ?? detail?.backdrop_path ?? null}
+        onClose={() => setStillPickerOpen(false)}
+        onSelect={(path) => void handleChooseStill(path)}
+      />
     </View>
   );
 }
@@ -370,7 +437,7 @@ function RecOfWeekRow({
         onPress={onOpenFilm}
         style={({ pressed }) => [styles.rowMain, pressed && styles.cardPressed]}
       >
-        <Text style={styles.rank}>{entry.rank}</Text>
+        <Text style={styles.rank}>No. {entry.rank}</Text>
         {posterUri ? (
           <Image source={{ uri: posterUri }} style={styles.poster} />
         ) : (
@@ -396,8 +463,12 @@ function RecOfWeekRow({
         </View>
       </Pressable>
       <View style={styles.voteBlock}>
-        <Text style={styles.voteCount}>{entry.voteCount}</Text>
-        {!entry.isOwnSubmission ? (
+        {entry.voteCount === 0 || entry.isDailyDefault ? (
+          <Text style={styles.pickLabel}>This week's pick</Text>
+        ) : (
+          <Text style={styles.voteCount}>{entry.voteCount}</Text>
+        )}
+        {!entry.isOwnSubmission && !entry.isDailyDefault ? (
           <Pressable
             disabled={voting}
             onPress={handleVote}
@@ -406,7 +477,7 @@ function RecOfWeekRow({
             <Ionicons
               name={selected ? "checkmark" : "heart-outline"}
               size={14}
-              color={selected ? colors.text : colors.accent}
+              color={selected ? colors.background : colors.text}
             />
           </Pressable>
         ) : null}
@@ -443,7 +514,9 @@ function RecOfWeekViewAllModal({
           <View style={styles.modalHeader}>
             <View>
               <Text style={styles.modalTitle}>Rec of the week</Text>
-              <Text style={styles.countdown}>Ends in {countdown}</Text>
+              <Text style={styles.countdown}>
+                {board.usingDailyDefaults ? "Resets in" : "Ends in"} {countdown}
+              </Text>
             </View>
             <Pressable onPress={onClose}>
               <Text style={styles.modalClose}>Close</Text>
@@ -503,10 +576,10 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs
     },
     sectionLabel: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
+      ...type.display,
+      color: colors.text,
+      fontSize: 10,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     countdown: {
@@ -534,25 +607,19 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.lg
     },
     list: {
-      backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      gap: spacing.sm,
-      padding: spacing.sm
+      borderWidth: StyleSheet.hairlineWidth,
+      gap: 0
     },
     leaderCard: {
-      backgroundColor: colors.background,
-      borderColor: colors.accent,
-      borderRadius: 14,
-      borderWidth: 1.5,
+      backgroundColor: colors.card,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       overflow: "visible"
     },
     leaderHeader: {
       alignItems: "center",
-      backgroundColor: "rgba(0,0,0,0.88)",
-      borderTopLeftRadius: 12,
-      borderTopRightRadius: 12,
+      backgroundColor: colors.card,
       flexDirection: "row",
       gap: spacing.sm,
       justifyContent: "space-between",
@@ -567,10 +634,10 @@ function createStyles(colors: ColorScheme) {
       minWidth: 0
     },
     leaderRank: {
-      color: colors.accent,
-      fontSize: 22,
-      fontWeight: "900",
-      letterSpacing: -0.3
+      ...type.display,
+      color: colors.text,
+      fontSize: 14,
+      letterSpacing: 1.2
     },
     leaderTitleGroup: {
       flex: 1,
@@ -590,7 +657,17 @@ function createStyles(colors: ColorScheme) {
     },
     leaderVoteBlock: {
       alignItems: "flex-end",
-      gap: 1
+      gap: 1,
+      maxWidth: 92
+    },
+    leaderPickLabel: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: "800",
+      letterSpacing: 0.3,
+      lineHeight: 13,
+      textAlign: "right",
+      textTransform: "uppercase"
     },
     leaderVoteCount: {
       color: colors.text,
@@ -606,27 +683,26 @@ function createStyles(colors: ColorScheme) {
       textTransform: "uppercase"
     },
     leaderHero: {
-      height: REC_OF_WEEK_LEADER_HERO_HEIGHT,
       overflow: "visible",
       position: "relative"
     },
     leaderBannerClip: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       overflow: "hidden"
     },
     leaderBanner: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     leaderBannerFallback: {
       backgroundColor: colors.border
     },
     leaderBannerShade: {
-      ...StyleSheet.absoluteFillObject,
-      backgroundColor: "rgba(0,0,0,0.22)"
+      ...StyleSheet.absoluteFill,
+      backgroundColor: "rgba(0,0,0,0.066)"
     },
     leaderPosterFrame: {
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       bottom: -REC_OF_WEEK_POSTER_OVERHANG,
       height: REC_OF_WEEK_POSTER_HEIGHT,
@@ -689,25 +765,25 @@ function createStyles(colors: ColorScheme) {
     leaderVoteButton: {
       alignItems: "center",
       alignSelf: "flex-start",
-      borderColor: colors.accent,
-      borderRadius: 999,
-      borderWidth: 1,
+      borderColor: colors.text,
+      borderWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.xs,
+      minHeight: 40,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     leaderVoteButtonSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent
+      backgroundColor: colors.text,
+      borderColor: colors.text
     },
     leaderVoteButtonText: {
-      color: colors.accent,
-      fontSize: 12,
-      fontWeight: "800"
+      ...type.uiMedium,
+      color: colors.text,
+      fontSize: 13
     },
     leaderVoteButtonTextSelected: {
-      color: colors.text
+      color: colors.background
     },
     leaderOwnNote: {
       color: colors.muted,
@@ -717,9 +793,11 @@ function createStyles(colors: ColorScheme) {
     },
     row: {
       alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.sm,
-      paddingHorizontal: spacing.xs,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     rowMain: {
@@ -733,16 +811,16 @@ function createStyles(colors: ColorScheme) {
       opacity: 0.88
     },
     rank: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 13,
-      fontWeight: "800",
-      width: 16
+      fontSize: 11,
+      width: 40
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 6,
-      height: 48,
-      width: 32
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(REC_OF_WEEK_ROW_POSTER_WIDTH),
+      width: REC_OF_WEEK_ROW_POSTER_WIDTH
     },
     posterFallback: {
       alignItems: "center",
@@ -779,6 +857,15 @@ function createStyles(colors: ColorScheme) {
       gap: 2,
       minWidth: 28
     },
+    pickLabel: {
+      color: colors.muted,
+      fontSize: 8,
+      fontWeight: "800",
+      letterSpacing: 0.2,
+      textAlign: "center",
+      textTransform: "uppercase",
+      width: 52
+    },
     voteCount: {
       color: colors.text,
       fontSize: 12,
@@ -787,62 +874,55 @@ function createStyles(colors: ColorScheme) {
     voteButton: {
       alignItems: "center",
       borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       height: 28,
       justifyContent: "center",
       width: 28
     },
     voteButtonSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent
+      backgroundColor: colors.text,
+      borderColor: colors.text
     },
     emptyCard: {
-      alignItems: "center",
-      backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      gap: spacing.xs,
-      padding: spacing.lg
+      borderWidth: StyleSheet.hairlineWidth,
+      gap: spacing.sm,
+      padding: spacing.md
     },
     emptyTitle: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 15,
-      fontWeight: "800",
-      marginTop: spacing.xs,
-      textAlign: "center"
+      fontSize: 15
     },
     emptyBody: {
-      color: colors.muted,
-      fontSize: 13,
-      lineHeight: 18,
-      textAlign: "center"
+      ...type.quote,
+      color: colors.text,
+      fontSize: 15,
+      lineHeight: 21
     },
     emptyPostButton: {
-      backgroundColor: colors.accent,
-      borderRadius: 999,
-      marginTop: spacing.sm,
-      paddingHorizontal: spacing.lg,
+      alignSelf: "flex-start",
+      backgroundColor: colors.text,
+      marginTop: spacing.xs,
+      minHeight: 44,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     emptyPostButtonText: {
-      color: colors.text,
-      fontSize: 13,
-      fontWeight: "800"
+      ...type.uiMedium,
+      color: colors.background,
+      fontSize: 14
     },
     modalOverlay: {
       flex: 1,
       justifyContent: "flex-end"
     },
     modalBackdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.72)"
     },
     modalSheet: {
       backgroundColor: colors.background,
-      borderTopLeftRadius: 20,
-      borderTopRightRadius: 20,
       maxHeight: "80%",
       paddingBottom: spacing.xl
     },

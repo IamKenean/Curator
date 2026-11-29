@@ -60,12 +60,13 @@ export const HOME_CATEGORIES: Record<HomeCategorySlug, HomeCategoryConfig> = {
   inbox: {
     slug: "inbox",
     title: "Inbox",
-    subtitle: "Recommendations waiting for you.",
+    subtitle: "What friends sent you.",
     sortOptions: [
       { id: "newest", label: "Newest" },
       { id: "oldest", label: "Oldest" },
       { id: "rating_high", label: "Estimate high" },
       { id: "rating_low", label: "Estimate low" },
+      { id: "friend_az", label: "Sender A-Z" },
       { id: "title_az", label: "Title A–Z" }
     ],
     defaultSort: "newest"
@@ -223,11 +224,14 @@ function fromFriendsTop10(item: FriendsTop10Pick): BookshelfItem {
 }
 
 function fromInbox(item: Recommendation & { tmdb?: TmdbSearchResult }): BookshelfItem {
+  const sender = item.from_user?.username ? `@${item.from_user.username}` : undefined;
+  const reason = item.reason?.trim();
+
   return {
     id: item.id,
     tmdb: item.tmdb,
     subtitle: item.estimated_rating ? `${item.estimated_rating} ★ estimate` : undefined,
-    meta: item.from_user?.username ? `@${item.from_user.username}` : undefined,
+    meta: reason ? `${sender ?? "Recommendation"} - "${reason}"` : sender,
     sortTitle: titleOf(item.tmdb),
     sortRating: Number(item.estimated_rating ?? 0),
     sortDate: new Date(item.created_at).getTime(),

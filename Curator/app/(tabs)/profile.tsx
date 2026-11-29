@@ -1,19 +1,22 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../../src/components/AppText";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
-import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal } from "../../src/components/FilmDetailModal";
 import { CreateListModal } from "../../src/components/lists/CreateListModal";
 import { ListsPanel } from "../../src/components/lists/ListsPanel";
+import { BackdropStillSheet } from "../../src/components/BackdropStillSheet";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
+import { ProfileBackdropStrip } from "../../src/components/ProfileBackdropStrip";
 import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
 import { Screen } from "../../src/components/Screen";
 import { SettingsModal } from "../../src/components/SettingsModal";
-import { TabTopBar, TabTopBarSide } from "../../src/components/TabTopBar";
+import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../../src/components/TabTopBar";
 import { UserAvatar } from "../../src/components/UserAvatar";
 import { WatchlistPanel } from "../../src/components/WatchlistPanel";
+import { SHOW_LISTS_IN_BETA } from "../../src/lib/betaFeatures";
 import {
   createCuratorList,
   deleteCuratorList,
@@ -24,30 +27,38 @@ import {
   type CreateCuratorListInput,
   type CuratorList
 } from "../../src/lib/curatorLists";
-import { formatStarRating, trustScoreToPercent } from "../../src/lib/ratings";
-import { getRecommendationStats, getSentRecommendations, getTrustScores } from "../../src/lib/recommendations";
+import { formatStarRating, trustPhrase, trustSampleLine } from "../../src/lib/ratings";
+import {
+  getRecommendationStats,
+  getSentRecommendations,
+  getTrustScores,
+  groupRecentSentByTitle
+} from "../../src/lib/recommendations";
 import { addToWatchlist, getWatchlist, removeFromWatchlist, type WatchlistItem } from "../../src/lib/watchlist";
+import {
+  getProfileBackdrops,
+  setProfileBackdropSlot,
+  type ProfileBackdropSlot,
+  type ProfileBackdrops
+} from "../../src/lib/profileBackdrops";
+import { preloadUserRankings } from "../../src/lib/rankingsPreload";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
-import { posterBaseUrl, spacing } from "../../src/theme";
+import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../src/theme";
 import type { RatedRecommendation, TrustScore, TmdbSearchResult } from "../../src/types";
 
-const PROFILE_SUB_TABS = ["Profile", "Rankings", "Lists", "Watchlist"] as const;
+type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
+const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
+  ? ["Profile", "Rankings", "Lists", "Watchlist"]
+  : ["Profile", "Rankings", "Watchlist"];
 const RECENT_PUT_ONS_LIMIT = 8;
-const POSTER_WIDTH = 72;
-const AVATAR_SIZE = 72;
+const AVATAR_SIZE = 48;
+const FAVORITE_POSTER_WIDTH = 36;
 
 type ProfileStyles = ReturnType<typeof createProfileStyles>;
 
-function formatStatCount(count: number) {
-  if (count > 99) {
-    return "99+";
-  }
-  return String(count);
-}
-
-function ProfileStats({
+function ProfileBill({
   sent,
   rated,
   responsesCount,
@@ -64,19 +75,22 @@ function ProfileStats({
   onResponses: () => void;
   styles: ProfileStyles;
 }) {
-  const stats = [
-    { count: sent, label: "Sent", onPress: onSent },
-    { count: rated, label: "Rated", onPress: onRated },
-    { count: responsesCount, label: "Responses", onPress: onResponses }
+  const items = [
+    { key: "sent", count: sent, label: "sent", onPress: onSent },
+    { key: "rated", count: rated, label: "rated", onPress: onRated },
+    { key: "responses", count: responsesCount, label: responsesCount === 1 ? "reply" : "replies", onPress: onResponses }
   ];
 
   return (
-    <View style={styles.statsRow}>
-      {stats.map((stat) => (
-        <Pressable key={stat.label} onPress={stat.onPress} style={styles.statCell}>
-          <Text style={styles.statValue}>{formatStatCount(stat.count)}</Text>
-          <Text style={styles.statLabel}>{stat.label}</Text>
-        </Pressable>
+    <View style={styles.billRow}>
+      {items.map((item, index) => (
+        <View key={item.key} style={styles.billItemWrap}>
+          {index > 0 ? <Text style={styles.billDot}>·</Text> : null}
+          <Pressable onPress={item.onPress} hitSlop={6} style={styles.billPress}>
+            <Text style={styles.billCount}>{item.count}</Text>
+            <Text style={styles.billLabel}>{item.label}</Text>
+          </Pressable>
+        </View>
       ))}
     </View>
   );
@@ -84,62 +98,53 @@ function ProfileStats({
 
 function RecentPutOnPoster({
   item,
+  waitingCount,
   styles,
   starColor,
-  mutedColor
+  onPress
 }: {
   item: RatedRecommendation;
+  waitingCount: number;
   styles: ProfileStyles;
   starColor: string;
-  mutedColor: string;
+  onPress?: () => void;
 }) {
   const posterUri = item.tmdb?.poster_path ? `${posterBaseUrl}${item.tmdb.poster_path}` : undefined;
   const rating = item.sender_rating ?? item.estimated_rating;
+  const waitingLabel =
+    waitingCount > 1 ? `Waiting (${waitingCount})` : waitingCount === 1 || !rating ? "Waiting" : null;
 
   return (
-    <View style={styles.putOnItem}>
+    <Pressable disabled={!onPress} onPress={onPress} style={styles.putOnItem}>
       {posterUri ? (
         <Image source={{ uri: posterUri }} style={styles.putOnPoster} />
       ) : (
         <View style={[styles.putOnPoster, styles.putOnPosterFallback]}>
-          <Text style={styles.putOnPosterFallbackText}>No Poster</Text>
+          <Text style={styles.putOnPosterFallbackText}>No still</Text>
         </View>
       )}
-      <View style={styles.putOnMeta}>
-        {rating ? (
-          <View style={styles.putOnRatingRow}>
-            <Ionicons name="star" size={11} color={starColor} />
-            <Text style={styles.putOnRating}>{formatStarRating(rating)}</Text>
-          </View>
-        ) : (
-          <Text style={styles.putOnPending}>Pending</Text>
-        )}
-        <Ionicons name="list-outline" size={12} color={mutedColor} />
-      </View>
-    </View>
+      {waitingLabel ? (
+        <Text style={styles.putOnPending}>{waitingLabel}</Text>
+      ) : (
+        <Text style={[styles.putOnRating, { color: starColor }]}>{formatStarRating(rating)}</Text>
+      )}
+    </Pressable>
   );
 }
 
-function TasteSimilarityPlaceholder({ styles, successColor }: { styles: ProfileStyles; successColor: string }) {
-  return (
-    <View style={styles.tasteBlock}>
-      <View style={styles.tasteHeader}>
-        <Ionicons name="time-outline" size={14} color={styles.tasteSoon.color} />
-        <Text style={styles.tasteSoon}>Coming soon</Text>
-      </View>
-      <View style={styles.tasteChart}>
-        <Ionicons name="star" size={14} color={successColor} />
-        {[16, 24, 32, 40, 48].map((height, index) => (
-          <View key={index} style={[styles.tasteBar, { height }]} />
-        ))}
-        <View style={styles.tasteStarsEnd}>
-          {[0, 1, 2, 3, 4].map((index) => (
-            <Ionicons key={index} name="star" size={10} color={successColor} />
-          ))}
-        </View>
-      </View>
-    </View>
-  );
+function favoriteFilmFromProfile(profile: ReturnType<typeof useAuth>["profile"]): TmdbSearchResult | null {
+  if (!profile?.favorite_film_tmdb_id || !profile.favorite_film_media_type || !profile.favorite_film_title) {
+    return null;
+  }
+
+  return {
+    id: profile.favorite_film_tmdb_id,
+    media_type: profile.favorite_film_media_type,
+    title: profile.favorite_film_title,
+    year: profile.favorite_film_year ?? "Unknown",
+    poster_path: profile.favorite_film_poster_path ?? null,
+    overview: null
+  };
 }
 
 export default function ProfileScreen() {
@@ -154,12 +159,20 @@ export default function ProfileScreen() {
   const [recentPutOns, setRecentPutOns] = useState<RatedRecommendation[]>([]);
   const [lists, setLists] = useState<CuratorList[]>([]);
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
-  const [activeSubTab, setActiveSubTab] = useState<(typeof PROFILE_SUB_TABS)[number]>("Profile");
+  const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>("Profile");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [listFormOpen, setListFormOpen] = useState(false);
   const [editingList, setEditingList] = useState<CuratorList | null>(null);
   const [watchlistSearchOpen, setWatchlistSearchOpen] = useState(false);
-  const [watchlistFilm, setWatchlistFilm] = useState<TmdbSearchResult | null>(null);
+  const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
+  const [backdrops, setBackdrops] = useState<ProfileBackdrops>([null, null, null]);
+  const [backdropSlotIndex, setBackdropSlotIndex] = useState<number | null>(null);
+  const [backdropSearchOpen, setBackdropSearchOpen] = useState(false);
+  const [backdropFilm, setBackdropFilm] = useState<TmdbSearchResult | null>(null);
+  const recentSentGroups = useMemo(
+    () => groupRecentSentByTitle(recentPutOns).slice(0, RECENT_PUT_ONS_LIMIT),
+    [recentPutOns]
+  );
 
   const load = useCallback(async () => {
     if (!user) {
@@ -167,20 +180,23 @@ export default function ProfileScreen() {
     }
 
     try {
-      const [stats, scores, sentRecs, userLists, watchlistItems] = await Promise.all([
+      const [stats, scores, sentRecs, userLists, watchlistItems, nextBackdrops] = await Promise.all([
         getRecommendationStats(user.id),
         getTrustScores(user.id),
         getSentRecommendations(user.id),
-        getUserLists(user.id),
-        getWatchlist(user.id)
+        SHOW_LISTS_IN_BETA ? getUserLists(user.id) : Promise.resolve([]),
+        getWatchlist(user.id),
+        getProfileBackdrops(user.id)
       ]);
       setSent(stats.sent);
       setRated(stats.rated);
       setResponsesCount(stats.responses);
       setTrustScores(scores);
-      setRecentPutOns(sentRecs.slice(0, RECENT_PUT_ONS_LIMIT));
+      setRecentPutOns(sentRecs);
       setLists(await Promise.all(userLists.map((list) => hydrateListEntries(list))));
       setWatchlist(watchlistItems);
+      setBackdrops(nextBackdrops);
+      void preloadUserRankings(user.id);
     } catch (error) {
       Alert.alert("Could not load profile", (error as Error).message);
     }
@@ -196,7 +212,7 @@ export default function ProfileScreen() {
     }, [load])
   );
 
-  function handleSubTab(tab: (typeof PROFILE_SUB_TABS)[number]) {
+  function handleSubTab(tab: ProfileSubTab) {
     setActiveSubTab(tab);
   }
 
@@ -271,10 +287,6 @@ export default function ProfileScreen() {
     ]);
   }
 
-  function showComingSoon(feature: string) {
-    Alert.alert("Coming soon", `${feature} is under development.`);
-  }
-
   function openWatchlistSearch() {
     setWatchlistSearchOpen(true);
   }
@@ -306,13 +318,72 @@ export default function ProfileScreen() {
     }
   }
 
+  function openBackdropSlot(index: number) {
+    setBackdropSlotIndex(index);
+    setBackdropSearchOpen(true);
+  }
+
+  function handleBackdropFilm(item: TmdbSearchResult) {
+    setBackdropSearchOpen(false);
+    setBackdropFilm(item);
+  }
+
+  async function handleBackdropStill(path: string) {
+    if (!user || backdropSlotIndex == null || !backdropFilm) {
+      return;
+    }
+
+    try {
+      const next = await setProfileBackdropSlot(user.id, backdropSlotIndex, {
+        tmdbId: backdropFilm.id,
+        mediaType: backdropFilm.media_type,
+        title: backdropFilm.title,
+        backdropPath: path
+      });
+      setBackdrops(next);
+      setBackdropFilm(null);
+      setBackdropSlotIndex(null);
+    } catch (error) {
+      Alert.alert("Could not save still", (error as Error).message);
+    }
+  }
+
+  function openFilledBackdrop(index: number, slot: ProfileBackdropSlot) {
+    setBackdropSlotIndex(index);
+    setBackdropFilm({
+      id: slot.tmdbId,
+      media_type: slot.mediaType,
+      title: slot.title,
+      year: "Unknown",
+      poster_path: null,
+      overview: null
+    });
+  }
+
+  function confirmBackdropSlot(index: number, slot: ProfileBackdropSlot) {
+    Alert.alert(slot.title, "Change this still?", [
+      {
+        text: "Pick another film",
+        onPress: () => openBackdropSlot(index)
+      },
+      {
+        text: "Remove",
+        style: "destructive",
+        onPress: () => {
+          if (!user) {
+            return;
+          }
+          void setProfileBackdropSlot(user.id, index, null)
+            .then(setBackdrops)
+            .catch((error: Error) => Alert.alert("Could not remove still", error.message));
+        }
+      },
+      { text: "Cancel", style: "cancel" }
+    ]);
+  }
+
   const displayName = profile?.username ?? "curator";
-  const headerTitle =
-    activeSubTab === "Lists"
-      ? `${displayName}'s lists`
-      : activeSubTab === "Watchlist"
-        ? "Watchlist"
-        : displayName;
+  const favoriteFilm = favoriteFilmFromProfile(profile);
 
   return (
     <>
@@ -321,24 +392,31 @@ export default function ProfileScreen() {
         scroll={activeSubTab !== "Rankings"}
         edges={["left", "right"]}
         contentContainerStyle={styles.screenContent}
+        headerStyle={styles.screenHeader}
+        header={
+          <TabTopBar
+            left={<TabTopBarSide icon="settings-outline" onPress={() => setSettingsOpen(true)} />}
+            center={
+              <ContentSubTabs
+                tabs={PROFILE_SUB_TABS}
+                activeTab={activeSubTab}
+                onTabPress={handleSubTab}
+                tone="quiet"
+              />
+            }
+            right={
+              SHOW_LISTS_IN_BETA && activeSubTab === "Lists" ? (
+                <TabTopBarSide icon="add" onPress={openCreateList} />
+              ) : activeSubTab === "Watchlist" ? (
+                <TabTopBarSide icon="add" onPress={openWatchlistSearch} />
+              ) : (
+                <TabTopBarSpacer />
+              )
+            }
+          />
+        }
       >
-        <TabTopBar
-          title={headerTitle}
-          left={<TabTopBarSide icon="settings-outline" onPress={() => setSettingsOpen(true)} />}
-          right={
-            activeSubTab === "Lists" ? (
-              <TabTopBarSide icon="add" onPress={openCreateList} />
-            ) : activeSubTab === "Watchlist" ? (
-              <TabTopBarSide icon="add" onPress={openWatchlistSearch} />
-            ) : (
-              <TabTopBarSide icon="ellipsis-horizontal" onPress={() => showComingSoon("Menu")} />
-            )
-          }
-        />
-
-        <ContentSubTabs tabs={PROFILE_SUB_TABS} activeTab={activeSubTab} onTabPress={handleSubTab} />
-
-        {activeSubTab === "Lists" ? (
+        {SHOW_LISTS_IN_BETA && activeSubTab === "Lists" ? (
           <View style={styles.mainContent}>
             <ListsPanel
               lists={lists}
@@ -353,118 +431,113 @@ export default function ProfileScreen() {
           <View style={styles.mainContent}>
             <WatchlistPanel
               items={watchlist}
-              onItemPress={setWatchlistFilm}
+              onItemPress={setSelectedFilm}
               onItemLongPress={(item) => void handleRemoveFromWatchlist(item)}
             />
           </View>
         ) : activeSubTab === "Rankings" ? (
           <View style={styles.rankingsPanel}>
-            <RankingsPanel active={activeSubTab === "Rankings"} />
+            <RankingsPanel active />
           </View>
         ) : (
         <View style={styles.mainContent}>
-          <View style={styles.profileCard}>
-            <View style={styles.profileHeader}>
-              <View style={styles.avatarWrap}>
-                <UserAvatar profile={profile} size={AVATAR_SIZE} />
-                <Pressable hitSlop={8} onPress={() => showComingSoon("Avatar edit")} style={styles.avatarEdit}>
-                  <Ionicons name="pencil" size={11} color={colors.text} />
-                </Pressable>
-              </View>
-              <View style={styles.profileMain}>
-                <View style={styles.identityCol}>
-                  <Text
-                    style={styles.username}
-                    numberOfLines={1}
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.65}
-                  >
-                    {displayName}
-                  </Text>
-                  <Text style={styles.bio}>No bio yet</Text>
-                </View>
-                <View style={styles.statsSlot}>
-                  <ProfileStats
-                    sent={sent}
-                    rated={rated}
-                    responsesCount={responsesCount}
-                    onSent={() => router.push("/sent")}
-                    onRated={() => router.push("/rated")}
-                    onResponses={() => router.push("/responses")}
-                    styles={styles}
+          <View style={styles.identity}>
+            <UserAvatar profile={profile} size={AVATAR_SIZE} />
+            <View style={styles.identityCopy}>
+              <Text style={styles.username} numberOfLines={1}>
+                @{displayName}
+              </Text>
+              <Text style={styles.bio} numberOfLines={2}>
+                {profile?.bio?.trim() || "Add a bio in settings."}
+              </Text>
+              <ProfileBill
+                sent={sent}
+                rated={rated}
+                responsesCount={responsesCount}
+                onSent={() => router.push("/sent")}
+                onRated={() => router.push("/rated")}
+                onResponses={() => router.push("/responses")}
+                styles={styles}
+              />
+            </View>
+            {favoriteFilm ? (
+              <Pressable onPress={() => setSelectedFilm(favoriteFilm)} style={styles.favoriteHit}>
+                {favoriteFilm.poster_path ? (
+                  <Image
+                    source={{ uri: `${posterBaseUrl}${favoriteFilm.poster_path}` }}
+                    style={styles.favoritePoster}
                   />
-                </View>
-              </View>
-            </View>
+                ) : (
+                  <View style={[styles.favoritePoster, styles.putOnPosterFallback]}>
+                    <Ionicons name="film-outline" size={14} color={colors.muted} />
+                  </View>
+                )}
+              </Pressable>
+            ) : null}
           </View>
 
-          <View style={styles.section}>
-            <View style={styles.panelCard}>
-              <Text style={styles.sectionLabelInline}>Trust Scores</Text>
-              {trustScores.length === 0 ? (
-                <EmptyState
-                  title="No trust scores yet"
-                  body="Scores appear after you rate friends' recommendations that included their star estimate."
-                />
-              ) : (
-                <View style={styles.scoreList}>
-                  {trustScores.map((score) => (
-                    <View key={`${score.user_id}-${score.friend_id}`} style={styles.scoreItemBox}>
-                      <View style={styles.scoreCopy}>
-                        <Text
-                          style={styles.friend}
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          minimumFontScale={0.75}
-                        >
-                          @{score.friend?.username ?? "Unknown"}
-                        </Text>
-                        <Text style={styles.scoreMeta}>{score.total_recs} predictions rated</Text>
-                      </View>
-                      <Text style={styles.percent}>{trustScoreToPercent(score.score, 1)}%</Text>
+          <ProfileBackdropStrip
+            editable
+            slots={backdrops}
+            onAdd={openBackdropSlot}
+            onPressFilled={openFilledBackdrop}
+            onLongPressFilled={confirmBackdropSlot}
+          />
+
+          <View style={styles.block}>
+            <Text style={styles.kicker}>Trust</Text>
+            {trustScores.length === 0 ? (
+              <Text style={styles.emptyHint}>Rate a rec to start a ledger with a friend.</Text>
+            ) : (
+              <View style={styles.ledger}>
+                {trustScores.map((score) => (
+                  <Pressable
+                    key={`${score.user_id}-${score.friend_id}`}
+                    onPress={() => router.push({ pathname: "/user/[id]", params: { id: score.friend_id } })}
+                    style={({ pressed }) => [styles.ledgerRow, pressed && styles.ledgerRowPressed]}
+                  >
+                    <View style={styles.scoreCopy}>
+                      <Text style={styles.friend} numberOfLines={1}>
+                        @{score.friend?.username ?? "unknown"}
+                      </Text>
+                      <Text style={styles.scoreMeta}>{trustSampleLine(score.total_recs)}</Text>
                     </View>
-                  ))}
-                </View>
-              )}
-            </View>
+                    <Text style={styles.trustLine}>{trustPhrase(score.score, score.total_recs)}</Text>
+                  </Pressable>
+                ))}
+              </View>
+            )}
           </View>
 
-          <View style={styles.section}>
-            <View style={styles.panelCard}>
-              <View style={styles.putOnsHeader}>
-                <Text style={styles.sectionLabelInline}>Recent put ons</Text>
-                <Pressable onPress={() => router.push("/sent")} style={styles.viewAllRow}>
-                  <Text style={styles.viewAll}>View all</Text>
-                  <Ionicons name="chevron-forward" size={11} color={colors.text} />
-                </Pressable>
-              </View>
-
-              {recentPutOns.length === 0 ? (
-                <Text style={styles.emptyPutOns}>No recommendations sent yet.</Text>
-              ) : (
-                <ScrollView
-                  horizontal
-                  nestedScrollEnabled
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.putOnsScroll}
-                >
-                  {recentPutOns.map((item) => (
-                    <RecentPutOnPoster
-                      key={item.id}
-                      item={item}
-                      styles={styles}
-                      starColor={colors.star}
-                      mutedColor={colors.muted}
-                    />
-                  ))}
-                </ScrollView>
-              )}
-
-              <View style={styles.panelDivider} />
-
-              <Text style={styles.sectionLabelInline}>Taste Similarity</Text>
-              <TasteSimilarityPlaceholder styles={styles} successColor={colors.success} />
+          <View style={styles.block}>
+            <View style={styles.putOnsHeader}>
+              <Text style={styles.kicker}>Recently sent</Text>
+              <Pressable onPress={() => router.push("/sent")} hitSlop={6}>
+                <Text style={styles.fullBill}>See all</Text>
+              </Pressable>
             </View>
+
+            {recentSentGroups.length === 0 ? (
+              <Text style={styles.emptyHint}>Nothing sent yet.</Text>
+            ) : (
+              <ScrollView
+                horizontal
+                nestedScrollEnabled
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.putOnsScroll}
+              >
+                {recentSentGroups.map((group) => (
+                  <RecentPutOnPoster
+                    key={`${group.item.media_type}-${group.item.tmdb_id}`}
+                    item={group.item}
+                    waitingCount={group.waitingCount}
+                    styles={styles}
+                    starColor={colors.star}
+                    onPress={group.item.tmdb ? () => setSelectedFilm(group.item.tmdb!) : undefined}
+                  />
+                ))}
+              </ScrollView>
+            )}
           </View>
         </View>
         )}
@@ -493,10 +566,34 @@ export default function ProfileScreen() {
         onSelect={(item) => void handleAddToWatchlist(item)}
       />
 
+      <MovieSearchModal
+        visible={backdropSearchOpen}
+        subtitle="Pick a film, then a still."
+        onClose={() => setBackdropSearchOpen(false)}
+        onSelect={handleBackdropFilm}
+      />
+
+      {backdropFilm ? (
+        <BackdropStillSheet
+          visible
+          title={backdropFilm.title}
+          tmdbId={backdropFilm.id}
+          mediaType={backdropFilm.media_type}
+          selectedPath={
+            backdropSlotIndex != null ? backdrops[backdropSlotIndex]?.backdropPath ?? null : null
+          }
+          onClose={() => {
+            setBackdropFilm(null);
+            setBackdropSlotIndex(null);
+          }}
+          onSelect={(path) => void handleBackdropStill(path)}
+        />
+      ) : null}
+
       <FilmDetailModal
-        visible={watchlistFilm != null}
-        title={watchlistFilm}
-        onClose={() => setWatchlistFilm(null)}
+        visible={selectedFilm != null}
+        title={selectedFilm}
+        onClose={() => setSelectedFilm(null)}
       />
     </>
   );
@@ -504,260 +601,176 @@ export default function ProfileScreen() {
 
 function createProfileStyles(colors: ColorScheme) {
   return StyleSheet.create({
+    screenHeader: {
+      paddingHorizontal: spacing.sm
+    },
     screenContent: {
       flexGrow: 1,
-      gap: spacing.sm,
-      paddingBottom: spacing.md,
+      gap: spacing.md,
+      paddingBottom: spacing.lg,
       paddingHorizontal: spacing.sm,
       paddingTop: 0
     },
     mainContent: {
       flexGrow: 1,
-      gap: spacing.sm
+      gap: spacing.lg,
+      paddingTop: spacing.sm
     },
     rankingsPanel: {
       flex: 1,
       minHeight: 0
     },
-    profileCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
-      padding: spacing.lg
-    },
-    profileHeader: {
+    identity: {
       alignItems: "center",
       flexDirection: "row",
       gap: spacing.md
     },
-    avatarWrap: {
-      position: "relative"
-    },
-    avatarEdit: {
-      alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      bottom: 2,
-      height: 24,
-      justifyContent: "center",
-      position: "absolute",
-      right: 0,
-      width: 24
-    },
-    profileMain: {
-      alignItems: "center",
+    identityCopy: {
       flex: 1,
-      flexDirection: "row",
-      gap: spacing.sm,
+      gap: 4,
       minWidth: 0
     },
-    identityCol: {
-      flex: 1,
-      flexShrink: 1,
-      gap: 2,
-      justifyContent: "center",
-      minWidth: 0
-    },
-    statsSlot: {
-      alignItems: "center",
-      flexShrink: 0,
-      justifyContent: "center"
+    kicker: {
+      ...type.uiMedium,
+      color: colors.muted,
+      fontSize: 11,
+      letterSpacing: 0.6
     },
     username: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 20,
-      fontWeight: "800",
-      lineHeight: 24,
+      fontSize: 17,
       minWidth: 0
     },
     bio: {
+      ...type.quote,
+      color: colors.muted,
+      fontSize: 14,
+      lineHeight: 19
+    },
+    favoriteHit: {
+      flexShrink: 0
+    },
+    favoritePoster: {
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(FAVORITE_POSTER_WIDTH),
+      width: FAVORITE_POSTER_WIDTH
+    },
+    block: {
+      gap: spacing.xs
+    },
+    billRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      flexWrap: "wrap"
+    },
+    billItemWrap: {
+      alignItems: "center",
+      flexDirection: "row"
+    },
+    billPress: {
+      alignItems: "baseline",
+      flexDirection: "row",
+      gap: 5
+    },
+    billDot: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 13,
-      lineHeight: 16
+      paddingHorizontal: spacing.xs
     },
-    statsRow: {
-      flexDirection: "row",
-      flexShrink: 0,
-      gap: spacing.xs,
-      justifyContent: "center"
-    },
-    statCell: {
-      alignItems: "center",
-      justifyContent: "flex-start",
-      width: 62
-    },
-    statValue: {
+    billCount: {
+      ...type.uiMedium,
       color: colors.star,
-      fontSize: 20,
-      fontWeight: "900",
-      lineHeight: 24,
-      textAlign: "center",
-      width: "100%"
+      fontSize: 14
     },
-    statLabel: {
+    billLabel: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 8,
-      fontWeight: "700",
-      letterSpacing: 0.2,
-      lineHeight: 10,
-      textAlign: "center",
-      textTransform: "uppercase",
-      width: "100%"
+      fontSize: 13
     },
-    section: {
-      gap: spacing.sm
+    ledger: {
+      gap: 2
     },
-    sectionLabelInline: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
-    },
-    panelCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
-      gap: spacing.sm + 2,
-      padding: spacing.md
-    },
-    scoreList: {
-      gap: spacing.sm
-    },
-    scoreItemBox: {
+    ledgerRow: {
       alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
       flexDirection: "row",
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 2
+      gap: spacing.sm,
+      paddingVertical: spacing.sm
+    },
+    ledgerRowPressed: {
+      opacity: 0.88
     },
     scoreCopy: {
       flex: 1,
       gap: 2,
-      minWidth: 0,
-      paddingRight: spacing.sm
-    },
-    friend: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: "800",
       minWidth: 0
     },
-    scoreMeta: {
-      color: colors.muted,
-      fontSize: 12,
-      lineHeight: 16
+    friend: {
+      ...type.uiMedium,
+      color: colors.text,
+      fontSize: 14
     },
-    percent: {
-      color: colors.accent,
-      fontSize: 26,
-      fontWeight: "900"
+    scoreMeta: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 11
+    },
+    trustLine: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 13,
+      lineHeight: 17,
+      textAlign: "right"
     },
     putOnsHeader: {
-      alignItems: "center",
+      alignItems: "baseline",
       flexDirection: "row",
       justifyContent: "space-between"
     },
-    viewAllRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 2
-    },
-    viewAll: {
+    fullBill: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700"
+      fontSize: 12
     },
-    emptyPutOns: {
+    emptyHint: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 13
+      fontSize: 13,
+      lineHeight: 18
     },
     putOnsScroll: {
       gap: spacing.sm
     },
     putOnItem: {
       gap: spacing.xs,
-      width: POSTER_WIDTH
+      width: POSTER_CARD_WIDTH
     },
     putOnPoster: {
       backgroundColor: colors.border,
-      borderRadius: 8,
-      height: POSTER_WIDTH * 1.45,
-      width: POSTER_WIDTH
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(POSTER_CARD_WIDTH),
+      width: POSTER_CARD_WIDTH
     },
     putOnPosterFallback: {
       alignItems: "center",
       justifyContent: "center"
     },
     putOnPosterFallbackText: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 10,
       textAlign: "center"
     },
-    putOnMeta: {
-      alignItems: "center",
-      flexDirection: "row",
-      justifyContent: "space-between"
-    },
-    putOnRatingRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 2
-    },
     putOnRating: {
-      color: colors.star,
-      fontSize: 11,
-      fontWeight: "800"
+      ...type.uiMedium,
+      fontSize: 11
     },
     putOnPending: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700"
-    },
-    panelDivider: {
-      backgroundColor: colors.border,
-      height: 1
-    },
-    tasteBlock: {
-      gap: spacing.sm
-    },
-    tasteHeader: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.xs
-    },
-    tasteSoon: {
-      color: colors.muted,
-      fontSize: 13,
-      fontWeight: "700"
-    },
-    tasteChart: {
-      alignItems: "flex-end",
-      flexDirection: "row",
-      gap: spacing.sm,
-      height: 56,
-      justifyContent: "space-between",
-      paddingHorizontal: spacing.xs
-    },
-    tasteBar: {
-      backgroundColor: colors.border,
-      borderRadius: 4,
-      flex: 1,
-      minHeight: 8
-    },
-    tasteStarsEnd: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 1,
-      marginBottom: 2
+      fontSize: 11
     }
   });
 }

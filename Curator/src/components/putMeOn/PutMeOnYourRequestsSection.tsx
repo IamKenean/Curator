@@ -1,23 +1,34 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import type { ActivePutMeOnRequest } from "../../lib/putMeOnRequests";
 import { MAX_USER_PUT_ME_ON_REQUESTS } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { spacing } from "../../theme";
+import type { TmdbSearchResult } from "../../types";
+import { BackdropMosaic } from "./BackdropMosaic";
 import { PutMeOnActiveRequestCard } from "./PutMeOnActiveRequestCard";
 
 type PutMeOnYourRequestsSectionProps = {
   requests: ActivePutMeOnRequest[];
+  mosaicPool?: string[];
+  mosaicSeed?: number;
+  hideHeader?: boolean;
   onCreatePress: () => void;
   onDeleteRequest: (requestId: string) => void;
+  onOpenFilm?: (film: TmdbSearchResult) => void;
 };
 
 export function PutMeOnYourRequestsSection({
   requests,
+  mosaicPool = [],
+  mosaicSeed = 0,
+  hideHeader = false,
   onCreatePress,
-  onDeleteRequest
+  onDeleteRequest,
+  onOpenFilm
 }: PutMeOnYourRequestsSectionProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -25,30 +36,34 @@ export function PutMeOnYourRequestsSection({
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <Text style={styles.sectionLabel}>Your requests</Text>
-        {canCreate ? (
-          <Pressable onPress={onCreatePress} style={styles.createButton}>
-            <Ionicons name="add" size={16} color={colors.accent} />
-            <Text style={styles.createText}>Create request</Text>
-          </Pressable>
-        ) : (
-          <Text style={styles.fullHint}>2/2 active</Text>
-        )}
-      </View>
+      {hideHeader ? null : (
+        <View style={styles.header}>
+          <Text style={styles.sectionLabel}>Your requests</Text>
+          {canCreate ? (
+            <Pressable onPress={onCreatePress} style={styles.createButton}>
+              <Ionicons name="add" size={16} color={colors.accent} />
+              <Text style={styles.createText}>Create request</Text>
+            </Pressable>
+          ) : (
+            <Text style={styles.fullHint}>2/2 active</Text>
+          )}
+        </View>
+      )}
 
       {requests.length === 0 ? (
         <View style={styles.emptyCard}>
-          <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.muted} />
-          <Text style={styles.emptyTitle}>Ask friends to put you on</Text>
-          <Text style={styles.emptyBody}>Post what you're in the mood for and let them fill it with hidden picks.</Text>
+          <BackdropMosaic pool={mosaicPool} salt="your-empty" seed={mosaicSeed} />
+          <Text style={styles.emptyHint}>Ask friends to put you on.</Text>
         </View>
       ) : (
         requests.map((request) => (
           <PutMeOnActiveRequestCard
             key={request.id}
+            mosaicPool={mosaicPool}
+            mosaicSeed={mosaicSeed}
             request={request}
             onLongPress={() => onDeleteRequest(request.id)}
+            onOpenFilm={onOpenFilm}
           />
         ))
       )}
@@ -67,7 +82,7 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "space-between"
     },
     sectionLabel: {
-      color: colors.muted,
+      color: colors.text,
       fontSize: 11,
       fontWeight: "700",
       letterSpacing: 0.8,
@@ -89,25 +104,17 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "700"
     },
     emptyCard: {
-      alignItems: "center",
       backgroundColor: colors.card,
       borderColor: colors.border,
       borderRadius: 14,
       borderWidth: 1,
-      gap: spacing.xs,
-      padding: spacing.lg
+      overflow: "hidden"
     },
-    emptyTitle: {
-      color: colors.text,
-      fontSize: 16,
-      fontWeight: "800",
-      marginTop: spacing.xs
-    },
-    emptyBody: {
+    emptyHint: {
       color: colors.muted,
       fontSize: 13,
       lineHeight: 18,
-      textAlign: "center"
+      padding: spacing.md
     }
   });
 }

@@ -31,36 +31,47 @@ export async function searchUsers(username: string, currentUserId: string): Prom
   return data ?? [];
 }
 
-export async function sendFriendRequest(currentUserId: string, friendId: string) {
+function friendshipPairFilter(currentUserId: string, friendId: string) {
+  return `and(user_id.eq.${currentUserId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${currentUserId})`;
+}
+
+/** Adding a person writes an accepted row both can see. No request / accept step. */
+export async function addFriend(currentUserId: string, friendId: string) {
   const { data: existing, error: existingError } = await supabase
     .from("friendships")
-    .select("id, status, user_id")
-    .or(
-      `and(user_id.eq.${currentUserId},friend_id.eq.${friendId}),and(user_id.eq.${friendId},friend_id.eq.${currentUserId})`
-    )
+    .select("id, status")
+    .or(friendshipPairFilter(currentUserId, friendId))
     .maybeSingle();
 
   if (existingError) {
     throw existingError;
   }
 
-  if (existing) {
-    if (existing.status === "accepted") {
-      throw new Error("You are already friends with this user.");
-    }
+  if (existing?.status === "accepted") {
+    throw new Error("You are already friends with this user.");
+  }
 
-    throw new Error("A friend request is already pending.");
+  if (existing) {
+    const { error } = await supabase.from("friendships").update({ status: "accepted" }).eq("id", existing.id);
+    if (error) {
+      throw error;
+    }
+    return;
   }
 
   const { error } = await supabase.from("friendships").insert({
     user_id: currentUserId,
     friend_id: friendId,
-    status: "pending"
+    status: "accepted"
   });
 
   if (error) {
     throw error;
   }
+}
+
+export async function sendFriendRequest(currentUserId: string, friendId: string) {
+  return addFriend(currentUserId, friendId);
 }
 
 export async function getFriendships(currentUserId: string): Promise<Friendship[]> {
@@ -75,6 +86,11 @@ export async function getFriendships(currentUserId: string): Promise<Friendship[
   }
 
   const rows = (data ?? []) as Friendship[];
+  const pendingIds = rows.filter((row) => row.status === "pending").map((row) => row.id);
+  if (pendingIds.length > 0) {
+    await supabase.from("friendships").update({ status: "accepted" }).in("id", pendingIds);
+  }
+
   const userIds = [...new Set(rows.flatMap((row) => [row.user_id, row.friend_id]))];
   const { data: users, error: usersError } = await supabase.from("users").select("*").in("id", userIds);
 
@@ -86,47 +102,23 @@ export async function getFriendships(currentUserId: string): Promise<Friendship[
 
   return rows.map((row) => ({
     ...row,
+    status: "accepted" as const,
     user: usersById.get(row.user_id),
     friend: usersById.get(row.friend_id)
   }));
-}
-
-export async function acceptFriendRequest(friendshipId: string) {
-  const { error } = await supabase.from("friendships").update({ status: "accepted" }).eq("id", friendshipId);
-  if (error) {
-    throw error;
-  }
-}
-
-export async function declineFriendRequest(friendshipId: string) {
-  const { error } = await supabase.from("friendships").delete().eq("id", friendshipId);
-  if (error) {
-    throw error;
-  }
 }
 
 export function getOtherUser(friendship: Friendship, currentUserId: string): UserProfile | undefined {
   return friendship.user_id === currentUserId ? friendship.friend : friendship.user;
 }
 
-export type FriendshipState = "none" | "accepted" | "pending_out" | "pending_in";
+export type FriendshipState = "none" | "accepted";
 
 export function getFriendshipState(friendships: Friendship[], currentUserId: string, targetUserId: string): FriendshipState {
-  for (const friendship of friendships) {
-    const involves =
+  const connected = friendships.some(
+    (friendship) =>
       (friendship.user_id === currentUserId && friendship.friend_id === targetUserId) ||
-      (friendship.friend_id === currentUserId && friendship.user_id === targetUserId);
-
-    if (!involves) {
-      continue;
-    }
-
-    if (friendship.status === "accepted") {
-      return "accepted";
-    }
-
-    return friendship.user_id === currentUserId ? "pending_out" : "pending_in";
-  }
-
-  return "none";
+      (friendship.friend_id === currentUserId && friendship.user_id === targetUserId)
+  );
+  return connected ? "accepted" : "none";
 }

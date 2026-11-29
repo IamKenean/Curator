@@ -1,3 +1,5 @@
+import { getUtcDayEnd, getUtcDayKey, pickDailyItems } from "./dailyFeatures";
+import { setTitleStill } from "./titleStills";
 import { getTmdbTitle } from "./tmdb";
 import { supabase } from "./supabase";
 import type { MediaType, TmdbSearchResult, UserProfile } from "../types";
@@ -11,6 +13,7 @@ type StoredSubmission = {
   tmdb_id: number;
   media_type: MediaType;
   pitch: string | null;
+  backdrop_path?: string | null;
   week_start: string;
   created_at: string;
 };
@@ -22,8 +25,10 @@ export type RecOfWeekEntry = {
   user: UserProfile;
   tmdb: TmdbSearchResult;
   pitch: string | null;
+  backdropPath: string | null;
   createdAt: string;
   isOwnSubmission: boolean;
+  isDailyDefault?: boolean;
 };
 
 export type RecOfWeekBoard = {
@@ -38,6 +43,7 @@ export type RecOfWeekBoard = {
   canChangePick: boolean;
   submissionsEnabled: boolean;
   votingEnabled: boolean;
+  usingDailyDefaults: boolean;
 };
 
 export type WeekBounds = {
@@ -92,6 +98,73 @@ function isMissingTable(error: { message: string }, table: string) {
 
 function setupError(table: string) {
   return `Run supabase/rec-of-week.sql in Supabase SQL Editor to enable Rec of the Week (${table}).`;
+}
+
+function isMissingColumn(error: { message?: string; code?: string }, column: string) {
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    error.code === "PGRST204" ||
+    (message.includes(column.toLowerCase()) &&
+      (message.includes("does not exist") ||
+        message.includes("schema cache") ||
+        message.includes("could not find")))
+  );
+}
+
+type ServerTopRankTitle = {
+  tmdb_id: number;
+  media_type: MediaType;
+  user_id: string;
+  username: string;
+  avatar_url: string | null;
+  rank_position: number;
+};
+
+async function getDailyRecOfWeekDefaults(): Promise<RecOfWeekEntry[]> {
+  const { data, error } = await supabase.rpc("get_server_top_rank_titles");
+  if (error) {
+    if (
+      error.code === "PGRST202" ||
+      error.code === "42883" ||
+      (error.message ?? "").toLowerCase().includes("could not find the function")
+    ) {
+      return [];
+    }
+    throw error;
+  }
+
+  const candidates = ((data ?? []) as ServerTopRankTitle[])
+    .filter((row) => row.media_type === "movie" || row.media_type === "tv")
+    .slice()
+    .sort((left, right) => {
+      if (left.tmdb_id !== right.tmdb_id) {
+        return left.tmdb_id - right.tmdb_id;
+      }
+      return left.media_type.localeCompare(right.media_type);
+    });
+
+  const picked = pickDailyItems(candidates, 3, "rec-of-week");
+  const dayKey = getUtcDayKey();
+
+  return Promise.all(
+    picked.map(async (row, index) => ({
+      submissionId: `daily-${dayKey}-${row.media_type}-${row.tmdb_id}`,
+      rank: index + 1,
+      voteCount: 0,
+      user: {
+        id: row.user_id,
+        username: row.username,
+        avatar_url: row.avatar_url,
+        created_at: dayKey
+      },
+      tmdb: await getTmdbTitle(row.tmdb_id, row.media_type),
+      pitch: `Ranked #${row.rank_position} on their all-time Top 10`,
+      backdropPath: null,
+      createdAt: dayKey,
+      isOwnSubmission: false,
+      isDailyDefault: true
+    }))
+  );
 }
 
 async function hydrateSubmitters(submissions: StoredSubmission[]): Promise<Map<string, UserProfile>> {
@@ -185,25 +258,30 @@ export async function getRecOfWeekBoard(currentUserId: string, friendIds: string
       user: usersById.get(row.user_id)!,
       tmdb: await getTmdbTitle(row.tmdb_id, row.media_type),
       pitch: row.pitch,
+      backdropPath: row.backdrop_path?.startsWith("/") ? row.backdrop_path : null,
       createdAt: row.created_at,
       isOwnSubmission: row.user_id === currentUserId
     }))
   );
 
   const boardFull = submissions.length >= REC_OF_WEEK_MAX_CANDIDATES;
+  const usingDailyDefaults = entries.length === 0;
+  const defaultEntries = usingDailyDefaults ? await getDailyRecOfWeekDefaults() : [];
+  const endsAt = defaultEntries.length > 0 ? getUtcDayEnd() : weekEnd;
 
   return {
     weekStart: weekStartKey,
-    endsAt: weekEnd,
-    countdownLabel: formatRecOfWeekCountdown(weekEnd),
-    entries,
-    totalCandidates: Math.min(submissions.length, REC_OF_WEEK_MAX_CANDIDATES),
+    endsAt,
+    countdownLabel: formatRecOfWeekCountdown(endsAt),
+    entries: defaultEntries.length > 0 ? defaultEntries : entries,
+    totalCandidates: defaultEntries.length > 0 ? defaultEntries.length : Math.min(submissions.length, REC_OF_WEEK_MAX_CANDIDATES),
     userVoteSubmissionId,
     userSubmissionId: userSubmission?.id ?? null,
     canSubmit: submissionsEnabled && !userSubmission && !boardFull,
     canChangePick: submissionsEnabled && Boolean(userSubmission),
     submissionsEnabled,
-    votingEnabled
+    votingEnabled: votingEnabled && defaultEntries.length === 0,
+    usingDailyDefaults: defaultEntries.length > 0
   };
 }
 
@@ -233,14 +311,23 @@ export async function submitRecOfWeekPick(input: {
   }
 
   if (existing) {
-    const { error } = await supabase
-      .from("rec_of_week_submissions")
-      .update({
-        tmdb_id: input.tmdbId,
-        media_type: input.mediaType,
-        pitch
-      })
-      .eq("id", existing.id);
+    const withStill = {
+      tmdb_id: input.tmdbId,
+      media_type: input.mediaType,
+      pitch,
+      backdrop_path: null as string | null
+    };
+    let { error } = await supabase.from("rec_of_week_submissions").update(withStill).eq("id", existing.id);
+    if (error && isMissingColumn(error, "backdrop_path")) {
+      ({ error } = await supabase
+        .from("rec_of_week_submissions")
+        .update({
+          tmdb_id: input.tmdbId,
+          media_type: input.mediaType,
+          pitch
+        })
+        .eq("id", existing.id));
+    }
 
     if (error) {
       throw error;
@@ -274,6 +361,26 @@ export async function submitRecOfWeekPick(input: {
     if (isMissingTable(error, "rec_of_week_submissions")) {
       throw new Error(setupError("submissions"));
     }
+    throw error;
+  }
+}
+
+export async function setRecOfWeekStill(input: {
+  submissionId: string;
+  userId: string;
+  tmdbId: number;
+  mediaType: MediaType;
+  backdropPath: string;
+}): Promise<void> {
+  await setTitleStill(input.userId, input.tmdbId, input.mediaType, input.backdropPath);
+
+  const { error } = await supabase
+    .from("rec_of_week_submissions")
+    .update({ backdrop_path: input.backdropPath })
+    .eq("id", input.submissionId)
+    .eq("user_id", input.userId);
+
+  if (error && !isMissingColumn(error, "backdrop_path") && !isMissingTable(error, "rec_of_week_submissions")) {
     throw error;
   }
 }

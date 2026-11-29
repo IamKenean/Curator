@@ -10,15 +10,6 @@ import { getDiscoveryTitlePool } from "./tmdb";
 
 const MIN_SECTION_ITEMS = 6;
 
-const MOCK_FRIENDS = [
-  { id: "mock-maya", username: "maya", avatar_url: null },
-  { id: "mock-lex", username: "lex", avatar_url: null },
-  { id: "mock-ronan", username: "ronan", avatar_url: null },
-  { id: "mock-zia", username: "zia", avatar_url: null },
-  { id: "mock-theo", username: "theo", avatar_url: null },
-  { id: "mock-nova", username: "nova", avatar_url: null }
-] as const;
-
 function titleKey(tmdbId: number, mediaType: MediaType) {
   return `${mediaType}-${tmdbId}`;
 }
@@ -67,41 +58,6 @@ function mockAggregateItems(titles: TmdbSearchResult[], startRating = 4.5): Aggr
     is_mock: true,
     tmdb
   }));
-}
-
-function mockFriendActivityItems(titles: TmdbSearchResult[]): FriendActivityFeedItem[] {
-  return titles.map((tmdb, index) => {
-    const friend = MOCK_FRIENDS[index % MOCK_FRIENDS.length];
-    return {
-      tmdb_id: tmdb.id,
-      media_type: tmdb.media_type,
-      rating_value: 4.5 - (index % 3) * 0.5,
-      rated_at: new Date(Date.now() - index * 36 * 60 * 60 * 1000).toISOString(),
-      user_id: friend.id,
-      username: friend.username,
-      avatar_url: friend.avatar_url,
-      is_mock: true,
-      tmdb
-    };
-  });
-}
-
-function mockTrustFriendItems(titles: TmdbSearchResult[]): TrustFriendPickItem[] {
-  return titles.map((tmdb, index) => {
-    const friend = MOCK_FRIENDS[index % MOCK_FRIENDS.length];
-    return {
-      friend_id: friend.id,
-      username: friend.username,
-      avatar_url: friend.avatar_url,
-      trust_score: Number((0.92 - index * 0.05).toFixed(2)),
-      tmdb_id: tmdb.id,
-      media_type: tmdb.media_type,
-      rating_value: 4.5 - (index % 2) * 0.5,
-      rated_at: new Date(Date.now() - index * 24 * 60 * 60 * 1000).toISOString(),
-      is_mock: true,
-      tmdb
-    };
-  });
 }
 
 function mockTasteMatchItems(titles: TmdbSearchResult[]): AggregateFeedItem[] {
@@ -153,25 +109,9 @@ export async function fillHomeFeedWithMocks(feed: HomeFeed, minItems = MIN_SECTI
     ];
   };
 
-  const fillNewFromFriends = (items: FriendActivityFeedItem[]) => {
-    if (items.length >= minItems) {
-      return items;
-    }
+  const fillNewFromFriends = (items: FriendActivityFeedItem[]) => items;
 
-    const needed = minItems - items.length;
-    const mockTitles = pickTitles(pool, used, 12, needed);
-    return [...items, ...mockFriendActivityItems(mockTitles)];
-  };
-
-  const fillTrustFriends = (items: TrustFriendPickItem[]) => {
-    if (items.length >= minItems) {
-      return items;
-    }
-
-    const needed = minItems - items.length;
-    const mockTitles = pickTitles(pool, used, 18, needed);
-    return [...items, ...mockTrustFriendItems(mockTitles)];
-  };
+  const fillTrustFriends = (items: TrustFriendPickItem[]) => items;
 
   const fillTaste = (items: AggregateFeedItem[]) => {
     if (items.length >= minItems) {

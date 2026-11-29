@@ -1,31 +1,31 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  Dimensions,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { Alert, Dimensions, Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
+import { isLightSurface } from "../../lib/colorUtils";
 import { getTmdbTitleDetail } from "../../lib/tmdb";
+import { getTitleStill, setTitleStill } from "../../lib/titleStills";
+import { rememberRankingSplashStill, rememberRankingSplashTitles } from "../../lib/rankingSplashIndex";
+import { ensureSplashStillFile } from "../../lib/rankingSplashCard";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { backdropBaseUrl, posterBaseUrl, spacing } from "../../theme";
+import { backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbTitleDetail, UserRanking } from "../../types";
+import { BackdropStillSheet } from "../BackdropStillSheet";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CARD_WIDTH = SCREEN_WIDTH - spacing.sm * 4;
 const CARD_HEIGHT_FIRST = Math.round(CARD_WIDTH * 1.08);
 const CARD_HEIGHT_DEFAULT = Math.round(CARD_WIDTH * 0.94);
-const HERO_HEIGHT_FIRST = Math.round(CARD_WIDTH * 0.56);
-const HERO_HEIGHT_DEFAULT = Math.round(CARD_WIDTH * 0.46);
-const POSTER_WIDTH_FIRST = 96;
-const POSTER_HEIGHT_FIRST = 144;
+// TMDB backdrops are 16:9; any other hero ratio makes `cover` crop the still.
+const BACKDROP_HEIGHT = Math.round((CARD_WIDTH * 9) / 16);
+const HERO_HEIGHT_FIRST = BACKDROP_HEIGHT;
+const HERO_HEIGHT_DEFAULT = BACKDROP_HEIGHT;
+const POSTER_WIDTH_FIRST = POSTER_CARD_WIDTH;
+const POSTER_HEIGHT_FIRST = posterHeight(POSTER_WIDTH_FIRST);
 const POSTER_WIDTH_DEFAULT = 80;
-const POSTER_HEIGHT_DEFAULT = 120;
+const POSTER_HEIGHT_DEFAULT = posterHeight(POSTER_WIDTH_DEFAULT);
 const POSTER_OVERHANG = 36;
 
 type Top10RankingRowProps = {
@@ -39,9 +39,9 @@ function HeroFade({ backgroundColor, height }: { backgroundColor: string; height
   return (
     <LinearGradient
       colors={["transparent", backgroundColor]}
-      locations={[0.2, 1]}
+      locations={[0, 1]}
       pointerEvents="none"
-      style={[fadeStyles.fade, { height: height * 0.9 }]}
+      style={[fadeStyles.fade, { height: height * 0.35 }]}
     />
   );
 }
@@ -58,7 +58,10 @@ const fadeStyles = StyleSheet.create({
 export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10RankingRowProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const lightRoom = isLightSurface(colors.background);
   const [detail, setDetail] = useState<TmdbTitleDetail | null>(null);
+  const [chosenStill, setChosenStill] = useState<string | null>(null);
+  const [stillPickerOpen, setStillPickerOpen] = useState(false);
   const isFirst = item.rank_position === 1;
   const cardHeight = isFirst ? CARD_HEIGHT_FIRST : CARD_HEIGHT_DEFAULT;
   const heroHeight = isFirst ? HERO_HEIGHT_FIRST : HERO_HEIGHT_DEFAULT;
@@ -84,16 +87,61 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
     };
   }, [item.media_type, item.tmdb_id]);
 
+  useEffect(() => {
+    let cancelled = false;
+    void getTitleStill(item.user_id, item.tmdb_id, item.media_type).then((path) => {
+      if (!cancelled) {
+        setChosenStill(path);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [item.media_type, item.tmdb_id, item.user_id]);
+
+  useEffect(() => {
+    const path = chosenStill ?? detail?.backdrop_path;
+    const title = detail ?? item.tmdb;
+    if (title?.title) {
+      void rememberRankingSplashTitles(item.user_id, [
+        {
+          id: item.tmdb_id,
+          media_type: item.media_type,
+          title: title.title,
+          year: title.year
+        }
+      ]);
+    }
+    if (!path) {
+      return;
+    }
+
+    void rememberRankingSplashStill(item.user_id, item.tmdb_id, item.media_type, path);
+    void ensureSplashStillFile(path);
+  }, [chosenStill, detail, item.media_type, item.tmdb, item.tmdb_id, item.user_id]);
+
   const display = detail ?? item.tmdb;
   const posterUri = display?.poster_path ? `${posterBaseUrl}${display.poster_path}` : undefined;
-  const backdropUri = detail?.backdrop_path ? `${backdropBaseUrl}${detail.backdrop_path}` : null;
+  const backdropPath = chosenStill ?? detail?.backdrop_path ?? null;
+  const backdropUri = backdropPath ? `${backdropBaseUrl}${backdropPath}` : null;
   const yearLabel = display?.year && display.year !== "Unknown" ? display.year : null;
+  const canEditStill = Boolean(onRemove || drag);
 
   function confirmRemove() {
     Alert.alert("Remove from Top 10?", "The film stays rated — it just leaves your canon.", [
       { text: "Cancel", style: "cancel" },
       { text: "Remove", style: "destructive", onPress: onRemove }
     ]);
+  }
+
+  async function handleChooseStill(path: string) {
+    setChosenStill(path);
+    setStillPickerOpen(false);
+    try {
+      await setTitleStill(item.user_id, item.tmdb_id, item.media_type, path);
+    } catch (error) {
+      Alert.alert("Could not save still", (error as Error).message);
+    }
   }
 
   return (
@@ -115,7 +163,12 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
         ) : null}
       </View>
 
-      <View style={[styles.hero, { height: heroHeight }]}>
+      <Pressable
+        delayLongPress={420}
+        disabled={!canEditStill}
+        onLongPress={() => setStillPickerOpen(true)}
+        style={[styles.hero, { height: heroHeight }]}
+      >
         <View style={styles.bannerClip} pointerEvents="none">
           {backdropUri ? (
             <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.banner} />
@@ -125,15 +178,15 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
             <View style={[styles.banner, styles.bannerFallback]} />
           )}
           <View style={styles.bannerShade} />
-          <HeroFade backgroundColor={colors.card} height={heroHeight} />
+          {lightRoom ? null : <HeroFade backgroundColor={colors.card} height={heroHeight} />}
         </View>
 
         {posterUri ? (
-          <View style={[styles.posterFrame, { width: posterWidth, height: posterHeight, bottom: -POSTER_OVERHANG }]}>
+          <View pointerEvents="none" style={[styles.posterFrame, { width: posterWidth, height: posterHeight, bottom: -POSTER_OVERHANG }]}>
             <Image source={{ uri: posterUri }} style={styles.posterImage} />
           </View>
         ) : null}
-      </View>
+      </Pressable>
 
       <View style={[styles.body, { paddingTop: POSTER_OVERHANG + spacing.sm }]}>
         {detail?.tagline ? (
@@ -161,6 +214,16 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
           <Text style={styles.dragText}>Hold to reorder</Text>
         </Pressable>
       ) : null}
+
+      <BackdropStillSheet
+        visible={stillPickerOpen}
+        title={display?.title ?? "Untitled"}
+        tmdbId={item.tmdb_id}
+        mediaType={item.media_type}
+        selectedPath={chosenStill ?? detail?.backdrop_path ?? null}
+        onClose={() => setStillPickerOpen(false)}
+        onSelect={(path) => void handleChooseStill(path)}
+      />
     </View>
   );
 }
@@ -186,7 +249,7 @@ function createStyles(colors: ColorScheme) {
     },
     rankHeader: {
       alignItems: "center",
-      backgroundColor: "rgba(0,0,0,0.88)",
+      backgroundColor: colors.background,
       borderTopLeftRadius: 15,
       borderTopRightRadius: 15,
       flexDirection: "row",
@@ -228,17 +291,17 @@ function createStyles(colors: ColorScheme) {
       position: "relative"
     },
     bannerClip: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       overflow: "hidden"
     },
     banner: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     bannerFallback: {
       backgroundColor: colors.border
     },
     bannerShade: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.2)"
     },
     rankText: {
@@ -258,7 +321,7 @@ function createStyles(colors: ColorScheme) {
     },
     posterFrame: {
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       overflow: "hidden",
       position: "absolute",

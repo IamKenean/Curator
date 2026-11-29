@@ -1,61 +1,104 @@
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
-import { formatStarRating, trustScoreToPercent } from "../lib/ratings";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { formatStarRating } from "../lib/ratings";
+import { HOME_HIERARCHY_ARCHIVE_WIDTH } from "../lib/homeHierarchyDemoSettings";
+import { useHomeHierarchyDemo } from "../providers/HomeHierarchyDemoProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { posterBaseUrl, spacing } from "../theme";
+import {
+  POSTER_ASPECT,
+  POSTER_CARD_WIDTH,
+  POSTER_RADIUS,
+  posterBaseUrl,
+  posterHeight,
+  spacing
+} from "../theme";
 import type { TmdbSearchResult, UserProfile } from "../types";
 import { UserAvatar } from "./UserAvatar";
 
-export const FEED_CARD_WIDTH = 100;
+export const FEED_CARD_WIDTH = POSTER_CARD_WIDTH;
+export const FEED_POSTER_ASPECT = POSTER_ASPECT;
+export const FEED_POSTER_RADIUS = POSTER_RADIUS;
 
 type FeedTitleCardProps = {
   tmdb?: TmdbSearchResult;
+  caption?: string;
   subtitle?: string;
   meta?: string;
+  avatarUrl?: string | null;
   user?: Pick<UserProfile, "username" | "avatar_url">;
   onPress?: () => void;
   onLongPress?: () => void;
 };
 
-export function FeedTitleCard({ tmdb, subtitle, meta, user, onPress, onLongPress }: FeedTitleCardProps) {
+export function FeedTitleCard({
+  tmdb,
+  caption,
+  subtitle,
+  meta,
+  avatarUrl,
+  user,
+  onPress,
+  onLongPress
+}: FeedTitleCardProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const hierarchyDemo = useHomeHierarchyDemo();
+  const cardWidth = hierarchyDemo ? HOME_HIERARCHY_ARCHIVE_WIDTH : FEED_CARD_WIDTH;
+  const styles = useMemo(() => createStyles(colors, cardWidth), [cardWidth, colors]);
   const posterUri = tmdb?.poster_path ? `${posterBaseUrl}${tmdb.poster_path}` : undefined;
-  const posterHeight = FEED_CARD_WIDTH * 1.45;
+  const height = posterHeight(cardWidth);
+  const scale = useSharedValue(1);
+  const animatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }]
+  }));
+  const disabled = !onPress && !onLongPress;
+  const line = (caption ?? [subtitle, meta].filter(Boolean).join(" · ")).trim();
+  const faceUrl = avatarUrl ?? user?.avatar_url ?? null;
+
+  function setPressed(pressed: boolean) {
+    scale.value = withSpring(pressed ? 0.97 : 1, {
+      damping: 13,
+      stiffness: 260
+    });
+  }
 
   return (
     <Pressable
-      disabled={!onPress && !onLongPress}
+      accessibilityRole="button"
+      disabled={disabled}
+      delayLongPress={320}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={({ pressed }) => [styles.card, pressed && onPress && styles.cardPressed]}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
+      style={styles.pressable}
     >
-      {posterUri ? (
-        <Image source={{ uri: posterUri }} style={[styles.poster, { height: posterHeight }]} />
-      ) : (
-        <View style={[styles.poster, styles.posterFallback, { height: posterHeight }]}>
-          <Text style={styles.fallbackText}>No Poster</Text>
-        </View>
-      )}
-      {tmdb ? (
-        <Text numberOfLines={2} style={styles.title}>
-          {tmdb.title}
-        </Text>
-      ) : null}
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-      {meta ? <Text style={styles.meta}>{meta}</Text> : null}
-      {user ? (
-        <View style={styles.userRow}>
-          <UserAvatar
-            user={{ id: user.username, username: user.username, avatar_url: user.avatar_url, created_at: "" }}
-            size={16}
-          />
-          <Text numberOfLines={1} style={styles.username}>
-            @{user.username}
-          </Text>
-        </View>
-      ) : null}
+      <Animated.View style={[styles.card, animatedStyle]}>
+        {posterUri ? (
+          <Image source={{ uri: posterUri }} style={[styles.poster, { height }]} />
+        ) : (
+          <View style={[styles.poster, styles.posterFallback, { height }]}>
+            <Text style={styles.fallbackText}>No Poster</Text>
+          </View>
+        )}
+        {line || faceUrl ? (
+          <View style={styles.captionRow}>
+            {faceUrl ? (
+              <UserAvatar
+                user={{ id: user?.username ?? "friend", username: user?.username ?? "friend", avatar_url: faceUrl, created_at: "" }}
+                size={14}
+              />
+            ) : null}
+            {line ? (
+              <Text numberOfLines={1} style={styles.caption}>
+                {line}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </Animated.View>
     </Pressable>
   );
 }
@@ -64,9 +107,10 @@ export function TrustFriendCard({
   tmdb,
   username,
   avatarUrl,
-  trustScore,
+  trustScore: _trustScore,
   rating,
-  onPress
+  onPress,
+  onLongPress
 }: {
   tmdb?: TmdbSearchResult;
   username: string;
@@ -74,39 +118,33 @@ export function TrustFriendCard({
   trustScore: number;
   rating: number;
   onPress?: () => void;
+  onLongPress?: () => void;
 }) {
-  const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
-
   return (
-    <View style={styles.trustCard}>
-      <View style={styles.trustHeader}>
-        <UserAvatar user={{ id: username, username, avatar_url: avatarUrl, created_at: "" }} size={22} />
-        <View style={styles.trustMeta}>
-          <Text numberOfLines={1} style={styles.trustName}>
-            @{username}
-          </Text>
-          <Text style={styles.trustScore}>{trustScoreToPercent(trustScore)}% trust</Text>
-        </View>
-      </View>
-      <FeedTitleCard tmdb={tmdb} subtitle={`${formatStarRating(rating)} ★`} onPress={onPress} />
-    </View>
+    <FeedTitleCard
+      tmdb={tmdb}
+      caption={`${formatStarRating(rating)} ★`}
+      avatarUrl={avatarUrl}
+      user={{ username, avatar_url: avatarUrl }}
+      onPress={onPress}
+      onLongPress={onLongPress}
+    />
   );
 }
 
-function createStyles(colors: ColorScheme) {
+function createStyles(colors: ColorScheme, cardWidth: number) {
   return StyleSheet.create({
-    card: {
-      gap: spacing.xs,
-      width: FEED_CARD_WIDTH
+    pressable: {
+      width: cardWidth
     },
-    cardPressed: {
-      opacity: 0.82
+    card: {
+      gap: 4,
+      width: cardWidth
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 10,
-      width: FEED_CARD_WIDTH
+      borderRadius: FEED_POSTER_RADIUS,
+      width: cardWidth
     },
     posterFallback: {
       alignItems: "center",
@@ -116,53 +154,15 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 10
     },
-    title: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: "800",
-      lineHeight: 14
-    },
-    subtitle: {
-      color: colors.star,
-      fontSize: 10,
-      fontWeight: "700"
-    },
-    meta: {
-      color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700"
-    },
-    userRow: {
+    captionRow: {
       alignItems: "center",
       flexDirection: "row",
-      gap: spacing.xs
+      gap: spacing.xs,
+      minHeight: 16
     },
-    username: {
+    caption: {
       color: colors.muted,
       flex: 1,
-      fontSize: 10,
-      fontWeight: "700"
-    },
-    trustCard: {
-      gap: spacing.sm,
-      width: FEED_CARD_WIDTH
-    },
-    trustHeader: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.sm
-    },
-    trustMeta: {
-      flex: 1,
-      gap: 2
-    },
-    trustName: {
-      color: colors.text,
-      fontSize: 11,
-      fontWeight: "800"
-    },
-    trustScore: {
-      color: colors.accent,
       fontSize: 10,
       fontWeight: "700"
     }

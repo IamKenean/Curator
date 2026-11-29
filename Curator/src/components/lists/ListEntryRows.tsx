@@ -1,13 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { posterBaseUrl, spacing } from "../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
-const POSTER_WIDTH = 44;
-
+const LIST_ROW_POSTER_WIDTH = 44;
 type ListEntryRowsProps = {
   entries: TmdbSearchResult[];
   onAddPress: () => void;
@@ -84,9 +84,9 @@ function createStyles(colors: ColorScheme) {
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 6,
-      height: POSTER_WIDTH * 1.45,
-      width: POSTER_WIDTH
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(LIST_ROW_POSTER_WIDTH),
+      width: LIST_ROW_POSTER_WIDTH
     },
     posterFallback: {
       alignItems: "center",

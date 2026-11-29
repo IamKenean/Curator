@@ -1,13 +1,14 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { posterBaseUrl, spacing } from "../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 const SLOT_WIDTH = 56;
-const SLOT_HEIGHT = 84;
+const SLOT_HEIGHT = posterHeight(SLOT_WIDTH);
 
 type ExampleFilmSlotsProps = {
   films: TmdbSearchResult[];
@@ -85,7 +86,7 @@ function createStyles(colors: ColorScheme) {
     },
     filledSlot: {
       borderColor: colors.border,
-      borderRadius: 8,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       overflow: "hidden"
     },
@@ -127,7 +128,7 @@ function createStyles(colors: ColorScheme) {
       alignItems: "center",
       backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 8,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       height: SLOT_HEIGHT,
       justifyContent: "center",

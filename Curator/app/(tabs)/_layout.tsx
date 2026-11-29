@@ -2,6 +2,7 @@ import { Redirect, Tabs } from "expo-router";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
+import { fonts } from "../../src/theme";
 
 function ThemedTabs() {
   const { colors } = useTheme();
@@ -12,9 +13,14 @@ function ThemedTabs() {
         lazy: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: "800" },
+        headerTitleStyle: { fontFamily: fonts.uiMedium, fontWeight: "400" },
         tabBarActiveTintColor: colors.accent,
         tabBarInactiveTintColor: colors.muted,
+        tabBarLabelStyle: {
+          fontFamily: fonts.uiMedium,
+          fontSize: 11,
+          fontWeight: "400"
+        },
         tabBarStyle: {
           backgroundColor: colors.card,
           borderTopColor: colors.border

@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { RANKINGS_UNLOCK_RATING_COUNT } from "../../lib/titleRatings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";

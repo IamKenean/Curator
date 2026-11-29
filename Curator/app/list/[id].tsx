@@ -1,6 +1,7 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, Dimensions, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Dimensions, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../../src/components/AppText";
 import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CreateListModal } from "../../src/components/lists/CreateListModal";

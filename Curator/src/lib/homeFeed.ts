@@ -68,7 +68,8 @@ function normalizeFriendActivity(item: Record<string, unknown>): FriendActivityF
     rated_at: String(item.rated_at),
     user_id: String(item.user_id),
     username: String(item.username),
-    avatar_url: (item.avatar_url as string | null) ?? null
+    avatar_url: (item.avatar_url as string | null) ?? null,
+    notes: item.notes != null ? String(item.notes) : null
   };
 }
 

@@ -6,7 +6,7 @@ Repository: https://github.com/IamKenean/Curator
 
 ## Features
 
-- **Home feed** — Category rows, inbox recommendations, curator lists, and sub-tabs (Films, Reviews, Lists, Journal)
+- **Home feed** — Category rows, inbox recommendations, curator lists, and sub-tabs (Films, Rankings, Lists, Journal)
 - **Film detail** — TMDB-backed detail sheet with backdrop, poster, director, runtime, trailer, and overview
 - **Send & receive** — Recommend titles to friends; rate and review after watching
 - **Put Me On** — Post open requests; friends respond with picks (synced via Supabase)
@@ -78,14 +78,29 @@ Curator/                 # repo root (npm scripts live here)
    | 3 | `lists.sql` | Curator lists tables and RLS |
    | 4 | `put-me-on.sql` | Put Me On requests (cross-device sync) |
    | 5 | `calibration-events.sql` | Journal / calibration feed with trust delta |
-   | 6 | `trust-score-precision.sql` | Fix trust score 10% jump rounding (existing projects) |
-   | 7 | `recalculate-trust.sql` | Rebuild trust + journal history after precision fix |
-   | 7 | `rec-of-week.sql` | Rec of the Week tables |
-   | 8 | `notifications-realtime.sql` | Realtime notifications (if not in schema) |
-   | 9 | `rating-upgrade.sql` / `sender-rating-upgrade.sql` | Rating schema upgrades (existing projects only) |
-   | 10 | `fix-auth.sql` | Auth fixes (only if needed) |
+   | 6 | `title-ratings.sql` | Standalone server ratings + unlock count RPC |
+   | 7 | `user-rankings.sql` | Top 10 canon + reorder RPC |
+   | 8 | `ranking-list-types.sql` | Genre/theme ranking lists |
+   | 9 | `custom-ranking-lists.sql` | User-created custom ranking lists |
+   | 10 | `published-rankings.sql` | Publish rankings to the arena feed |
+   | 11 | `rankings-arena.sql` | Rankings Arena prompts, edges, taste match |
+   | 12 | Re-run `home-feed.sql` | Adds `friends_top_10` to feed bundle (existing DBs) |
+   | 13 | `friend-reviews-feed.sql` | Friend activity feed includes rating notes |
+   | 14 | `put-me-on-leaderboard.sql` | Put Me On friend leaderboards RPC |
+   | 15 | `trust-score-precision.sql` | Fix trust score rounding (existing DBs only) |
+   | 16 | `recalculate-trust.sql` | Rebuild trust + journal (optional) |
+   | 17 | `rec-of-week.sql` | Rec of the Week tables (optional) |
+   | 17b | `rec-of-week-still.sql` | Existing DBs: shared Rec of the Week backdrop |
+   | 18 | `notifications-realtime.sql` | Realtime inbox notifications (optional) |
+   | 19 | `rating-upgrade.sql` / `sender-rating-upgrade.sql` | Rating schema upgrades (existing DBs only) |
+   | 20 | `fix-auth.sql` | Auth fixes (only if needed) |
+   | 21 | `instant-friends.sql` | Existing DBs: Add is mutual, no request (fresh installs get this from `schema.sql`) |
+   | 22 | `onboarding-swaps.sql` | First-run favorite picks, app-wide Put Me On requests, stranger film swaps |
+   | 23 | `film-swap-week.sql` | Sun→Sun swap weeks + select partner picks into the inbox |
 
-   **Minimum for local dev:** run at least `schema.sql`, `home-feed.sql`, `lists.sql`, `put-me-on.sql`, `calibration-events.sql`, and `trust-score-precision.sql` (if upgrading an existing DB).
+   **Minimum for local dev:** run at least `schema.sql`, `home-feed.sql`, `lists.sql`, `put-me-on.sql`, `calibration-events.sql`, `title-ratings.sql`, `user-rankings.sql`, `ranking-list-types.sql`, `friend-reviews-feed.sql`, and `trust-score-precision.sql` (if upgrading an existing DB).
+
+   **For Rankings Arena + publish:** also run `custom-ranking-lists.sql`, `published-rankings.sql`, `rankings-arena.sql`, and `put-me-on-leaderboard.sql`.
 
 ## Run locally (LAN)
 
@@ -148,12 +163,15 @@ This runs `expo start --tunnel`. `@expo/ngrok` is included as a dev dependency f
 
 The app reads config from `Curator/.env` via `app.config.ts`. Missing Supabase values block auth; a missing TMDB key disables search and film detail but the rest of the app can still run.
 
+For **EAS / TestFlight** builds, set the same `EXPO_PUBLIC_*` keys as EAS project environment variables (local `.env` is not uploaded). See [`Curator/README.md`](Curator/README.md#testflight-eas).
+
 ## Tech stack
 
 - Expo SDK 54, React Native, TypeScript
 - Expo Router (file-based routes)
 - Supabase (auth, database, realtime, RLS)
 - TMDB API (posters, backdrops, credits, trailers)
+- EAS Build / Submit (iOS TestFlight)
 
 ## Branches
 

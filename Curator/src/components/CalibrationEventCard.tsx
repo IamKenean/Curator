@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import {
   formatRecAccuracy,
   formatRelativeRatedAt,
@@ -9,11 +10,9 @@ import {
 import { formatComparison, formatStarRating } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { posterBaseUrl, spacing } from "../theme";
+import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { CalibrationEvent } from "../types";
 import { UserAvatar } from "./UserAvatar";
-
-const POSTER_WIDTH = 72;
 
 type CalibrationEventCardProps = {
   event: CalibrationEvent;
@@ -146,9 +145,9 @@ function createStyles(colors: ColorScheme) {
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 8,
-      height: POSTER_WIDTH * 1.45,
-      width: POSTER_WIDTH
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(POSTER_CARD_WIDTH),
+      width: POSTER_CARD_WIDTH
     },
     posterFallback: {
       alignItems: "center",
@@ -189,8 +188,8 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "700"
     },
     reason: {
+      ...type.quote,
       color: colors.muted,
-      fontStyle: "italic",
       fontSize: 12,
       lineHeight: 17
     },

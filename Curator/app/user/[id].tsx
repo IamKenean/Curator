@@ -1,14 +1,17 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../../src/components/AppText";
 import { Button } from "../../src/components/Button";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { EmptyState } from "../../src/components/EmptyState";
+import { FilmDetailModal } from "../../src/components/FilmDetailModal";
 import { ListsPanel } from "../../src/components/lists/ListsPanel";
 import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
 import { Screen } from "../../src/components/Screen";
 import { TabTopBar, TabTopBarSide } from "../../src/components/TabTopBar";
+import { ProfileBackdropStrip } from "../../src/components/ProfileBackdropStrip";
 import { UserAvatar } from "../../src/components/UserAvatar";
 import {
   getFriendListInsights,
@@ -16,31 +19,36 @@ import {
   type FriendProfileDetail
 } from "../../src/lib/friendInsights";
 import { hydrateListEntries, getUserLists, isListVisibleToViewer, type CuratorList } from "../../src/lib/curatorLists";
-import { trustColorForPercent } from "../../src/lib/trustColors";
-import { getRecommendationStats, getSentRecommendations, getTrustScores } from "../../src/lib/recommendations";
-import { formatStarRating } from "../../src/lib/ratings";
+import { SHOW_LISTS_IN_BETA } from "../../src/lib/betaFeatures";
+import {
+  getRecommendationStats,
+  getSentRecommendations,
+  getTrustScores,
+  groupRecentSentByTitle
+} from "../../src/lib/recommendations";
+import { closenessPhrase, formatStarRating, trustPhraseFromPercent } from "../../src/lib/ratings";
+import {
+  getProfileBackdrops,
+  hasProfileBackdrops,
+  type ProfileBackdrops
+} from "../../src/lib/profileBackdrops";
 import { getFriendships, getOtherUser, getUserProfile } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
-import { posterBaseUrl, spacing } from "../../src/theme";
-import type { RatedRecommendation, UserProfile } from "../../src/types";
+import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../src/theme";
+import type { RatedRecommendation, TmdbSearchResult, UserProfile } from "../../src/types";
 
-const PROFILE_SUB_TABS = ["Profile", "Rankings", "Lists", "Watchlist"] as const;
+type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
+const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
+  ? ["Profile", "Rankings", "Lists", "Watchlist"]
+  : ["Profile", "Rankings", "Watchlist"];
 const RECENT_PUT_ONS_LIMIT = 8;
-const POSTER_WIDTH = 72;
 const AVATAR_SIZE = 72;
 
 type FriendProfileStyles = ReturnType<typeof createStyles>;
 
-function formatStatCount(count: number) {
-  if (count > 99) {
-    return "99+";
-  }
-  return String(count);
-}
-
-function FriendProfileStats({
+function FriendBill({
   sent,
   rated,
   responsesCount,
@@ -51,77 +59,82 @@ function FriendProfileStats({
   responsesCount: number;
   styles: FriendProfileStyles;
 }) {
-  const stats = [
-    { count: sent, label: "Sent" },
-    { count: rated, label: "Rated" },
-    { count: responsesCount, label: "Responses" }
-  ];
-
+  const replies = responsesCount === 1 ? "reply" : "replies";
   return (
-    <View style={styles.statsRow}>
-      {stats.map((stat) => (
-        <View key={stat.label} style={styles.statCell}>
-          <Text style={styles.statValue}>{formatStatCount(stat.count)}</Text>
-          <Text style={styles.statLabel}>{stat.label}</Text>
-        </View>
-      ))}
-    </View>
+    <Text style={styles.billLine}>
+      <Text style={styles.billCount}>{sent}</Text> sent
+      <Text style={styles.billDot}> · </Text>
+      <Text style={styles.billCount}>{rated}</Text> rated
+      <Text style={styles.billDot}> · </Text>
+      <Text style={styles.billCount}>{responsesCount}</Text> {replies}
+    </Text>
   );
 }
 
 function RecentPutOnPoster({
   item,
+  waitingCount,
   styles,
   starColor,
-  mutedColor
+  onPress
 }: {
   item: RatedRecommendation;
+  waitingCount: number;
   styles: FriendProfileStyles;
   starColor: string;
-  mutedColor: string;
+  onPress?: () => void;
 }) {
   const posterUri = item.tmdb?.poster_path ? `${posterBaseUrl}${item.tmdb.poster_path}` : undefined;
   const rating = item.sender_rating ?? item.estimated_rating;
+  const waitingLabel =
+    waitingCount > 1 ? `Waiting (${waitingCount})` : waitingCount === 1 || !rating ? "Waiting" : null;
 
   return (
-    <View style={styles.putOnItem}>
+    <Pressable disabled={!onPress} onPress={onPress} style={styles.putOnItem}>
       {posterUri ? (
         <Image source={{ uri: posterUri }} style={styles.putOnPoster} />
       ) : (
         <View style={[styles.putOnPoster, styles.putOnPosterFallback]}>
-          <Text style={styles.putOnPosterFallbackText}>No Poster</Text>
+          <Text style={styles.putOnPosterFallbackText}>No still</Text>
         </View>
       )}
-      <View style={styles.putOnMeta}>
-        {rating ? (
-          <View style={styles.putOnRatingRow}>
-            <Ionicons name="star" size={11} color={starColor} />
-            <Text style={styles.putOnRating}>{formatStarRating(rating)}</Text>
-          </View>
-        ) : (
-          <Text style={styles.putOnPending}>Pending</Text>
-        )}
-        <Ionicons name="list-outline" size={12} color={mutedColor} />
-      </View>
-    </View>
+      {waitingLabel ? (
+        <Text style={styles.putOnPending}>{waitingLabel}</Text>
+      ) : (
+        <Text style={[styles.putOnRating, { color: starColor }]}>{formatStarRating(rating)}</Text>
+      )}
+    </Pressable>
   );
 }
 
-function StatBlock({
+function favoriteFilmFromProfile(profile: UserProfile | null): TmdbSearchResult | null {
+  if (!profile?.favorite_film_tmdb_id || !profile.favorite_film_media_type || !profile.favorite_film_title) {
+    return null;
+  }
+
+  return {
+    id: profile.favorite_film_tmdb_id,
+    media_type: profile.favorite_film_media_type,
+    title: profile.favorite_film_title,
+    year: profile.favorite_film_year ?? "Unknown",
+    poster_path: profile.favorite_film_poster_path ?? null,
+    overview: null
+  };
+}
+
+function InsightLine({
   label,
   value,
-  color,
   styles
 }: {
   label: string;
   value: string;
-  color?: string;
   styles: FriendProfileStyles;
 }) {
   return (
-    <View style={styles.trustStatBlock}>
-      <Text style={[styles.trustStatValue, color ? { color } : null]}>{value}</Text>
-      <Text style={styles.trustStatLabel}>{label}</Text>
+    <View style={styles.ledgerRow}>
+      <Text style={styles.insightLabel}>{label}</Text>
+      <Text style={styles.insightValue}>{value}</Text>
     </View>
   );
 }
@@ -140,8 +153,14 @@ export default function FriendProfileScreen() {
   const [responsesCount, setResponsesCount] = useState(0);
   const [recentPutOns, setRecentPutOns] = useState<RatedRecommendation[]>([]);
   const [lists, setLists] = useState<CuratorList[]>([]);
-  const [activeSubTab, setActiveSubTab] = useState<(typeof PROFILE_SUB_TABS)[number]>("Profile");
+  const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>("Profile");
   const [loading, setLoading] = useState(true);
+  const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
+  const [backdrops, setBackdrops] = useState<ProfileBackdrops>([null, null, null]);
+  const recentSentGroups = useMemo(
+    () => groupRecentSentByTitle(recentPutOns).slice(0, RECENT_PUT_ONS_LIMIT),
+    [recentPutOns]
+  );
 
   const load = useCallback(async () => {
     if (!user || !id) {
@@ -160,12 +179,13 @@ export default function FriendProfileScreen() {
 
       setFriendProfile(profile);
 
-      const [friendships, trustScores, stats, sentRecs, userLists] = await Promise.all([
+      const [friendships, trustScores, stats, sentRecs, userLists, nextBackdrops] = await Promise.all([
         getFriendships(user.id),
         getTrustScores(user.id),
         getRecommendationStats(id),
         getSentRecommendations(id),
-        getUserLists(id)
+        SHOW_LISTS_IN_BETA ? getUserLists(id) : Promise.resolve([]),
+        getProfileBackdrops(id)
       ]);
 
       const acceptedFriendIds = new Set(
@@ -185,8 +205,9 @@ export default function FriendProfileScreen() {
       setSent(stats.sent);
       setRated(stats.rated);
       setResponsesCount(stats.responses);
-      setRecentPutOns(sentRecs.slice(0, RECENT_PUT_ONS_LIMIT));
+      setRecentPutOns(sentRecs);
       setLists(await Promise.all(visibleLists.map((list) => hydrateListEntries(list))));
+      setBackdrops(nextBackdrops);
     } catch (error) {
       Alert.alert("Could not load profile", (error as Error).message);
     } finally {
@@ -215,36 +236,38 @@ export default function FriendProfileScreen() {
 
   const displayName = friendProfile?.username ?? "curator";
   const headerTitle =
-    activeSubTab === "Lists"
+    SHOW_LISTS_IN_BETA && activeSubTab === "Lists"
       ? `${displayName}'s lists`
       : activeSubTab === "Watchlist"
         ? "Watchlist"
         : displayName;
 
-  const yourTrustColor = insight?.yourTrustPercent != null ? trustColorForPercent(insight.yourTrustPercent, colors) : undefined;
-  const theirTrustColor =
-    insight?.theirTrustPercent != null ? trustColorForPercent(insight.theirTrustPercent, colors) : undefined;
+  const favoriteFilm = favoriteFilmFromProfile(friendProfile);
 
   return (
+    <>
     <Screen
       fill
       scroll={activeSubTab !== "Rankings"}
       edges={["left", "right"]}
       contentContainerStyle={styles.screenContent}
+      headerStyle={styles.screenHeader}
+      header={
+        <>
+          <TabTopBar
+            title={headerTitle}
+            left={<TabTopBarSide icon="chevron-back" onPress={() => router.back()} />}
+            right={<TabTopBarSide icon="paper-plane-outline" onPress={putMeOn} />}
+          />
+          <ContentSubTabs tabs={PROFILE_SUB_TABS} activeTab={activeSubTab} onTabPress={setActiveSubTab} tone="quiet" />
+        </>
+      }
     >
-      <TabTopBar
-        title={headerTitle}
-        left={<TabTopBarSide icon="chevron-back" onPress={() => router.back()} />}
-        right={<TabTopBarSide icon="paper-plane-outline" onPress={putMeOn} />}
-      />
-
-      <ContentSubTabs tabs={PROFILE_SUB_TABS} activeTab={activeSubTab} onTabPress={setActiveSubTab} />
-
       {activeSubTab === "Rankings" ? (
         <View style={styles.rankingsPanel}>
           <RankingsPanel active userId={id} readOnly />
         </View>
-      ) : activeSubTab === "Lists" ? (
+      ) : SHOW_LISTS_IN_BETA && activeSubTab === "Lists" ? (
         <View style={styles.mainContent}>
           <ListsPanel
             lists={lists}
@@ -267,86 +290,92 @@ export default function FriendProfileScreen() {
             <Text style={styles.loading}>Loading profile...</Text>
           ) : (
             <>
-              <View style={styles.profileCard}>
-                <View style={styles.profileHeader}>
-                  <UserAvatar profile={friendProfile} size={AVATAR_SIZE} />
-                  <View style={styles.profileMain}>
-                    <View style={styles.identityCol}>
-                      <Text
-                        style={styles.username}
-                        numberOfLines={1}
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.65}
-                      >
-                        {displayName}
-                      </Text>
-                      <Text style={styles.bio}>{insight?.activityLine ?? "Friend on Curator"}</Text>
-                    </View>
-                    <View style={styles.statsSlot}>
-                      <FriendProfileStats
-                        sent={sent}
-                        rated={rated}
-                        responsesCount={responsesCount}
-                        styles={styles}
-                      />
-                    </View>
-                  </View>
+              <View style={styles.identity}>
+                <UserAvatar profile={friendProfile} size={AVATAR_SIZE} />
+                <View style={styles.identityCopy}>
+                  <Text style={styles.username} numberOfLines={1}>
+                    @{displayName}
+                  </Text>
+                  <Text style={styles.bio}>
+                    {friendProfile?.bio?.trim() || insight?.activityLine || "No bio yet."}
+                  </Text>
                 </View>
               </View>
 
-              {insight ? (
-                <View style={styles.panelCard}>
-                  <Text style={styles.sectionLabelInline}>Trust between you</Text>
-                  <View style={styles.trustRow}>
-                    <StatBlock
-                      label="Your trust in them"
-                      value={insight.yourTrustPercent != null ? `${insight.yourTrustPercent}%` : "—"}
-                      color={yourTrustColor}
-                      styles={styles}
-                    />
-                    <View style={styles.trustDivider} />
-                    <StatBlock
-                      label="Their trust in you"
-                      value={insight.theirTrustPercent != null ? `${insight.theirTrustPercent}%` : "—"}
-                      color={theirTrustColor}
-                      styles={styles}
-                    />
-                  </View>
+              {hasProfileBackdrops(backdrops) ? (
+                <ProfileBackdropStrip slots={backdrops} />
+              ) : null}
 
-                  <View style={styles.metricsRow}>
-                    <StatBlock
+              {favoriteFilm ? (
+                <Pressable onPress={() => setSelectedFilm(favoriteFilm)} style={styles.picture}>
+                  {favoriteFilm.poster_path ? (
+                    <Image source={{ uri: `${posterBaseUrl}${favoriteFilm.poster_path}` }} style={styles.picturePoster} />
+                  ) : (
+                    <View style={[styles.picturePoster, styles.putOnPosterFallback]}>
+                      <Ionicons name="film-outline" size={18} color={colors.muted} />
+                    </View>
+                  )}
+                  <View style={styles.pictureCopy}>
+                    <Text style={styles.kicker}>Favorite film</Text>
+                    <Text style={styles.pictureTitle} numberOfLines={2}>
+                      {favoriteFilm.title}
+                    </Text>
+                    <Text style={styles.pictureYear}>{favoriteFilm.year}</Text>
+                  </View>
+                </Pressable>
+              ) : null}
+
+              <View style={styles.block}>
+                <FriendBill sent={sent} rated={rated} responsesCount={responsesCount} styles={styles} />
+              </View>
+
+              {insight ? (
+                <View style={styles.block}>
+                  <Text style={styles.kicker}>Trust</Text>
+                  <View style={styles.ledger}>
+                    <InsightLine
+                      label="Your trust in them"
+                      value={trustPhraseFromPercent(insight.yourTrustPercent, insight.trustScore?.total_recs ?? 0)}
+                      styles={styles}
+                    />
+                    <InsightLine
+                      label="Their trust in you"
+                      value={trustPhraseFromPercent(insight.theirTrustPercent, undefined, "them")}
+                      styles={styles}
+                    />
+                    <InsightLine
                       label="Hit rate with you"
-                      value={insight.hitRateWithYou != null ? `${insight.hitRateWithYou}%` : "—"}
+                      value={trustPhraseFromPercent(insight.hitRateWithYou)}
                       styles={styles}
                     />
-                    <StatBlock
+                    <InsightLine
                       label="Taste match"
-                      value={insight.tasteMatchPercent != null ? `${insight.tasteMatchPercent}%` : "—"}
+                      value={closenessPhrase(insight.tasteMatchPercent)}
                       styles={styles}
                     />
-                    <StatBlock label="Recs sent to you" value={`${insight.sentCount}`} styles={styles} />
+                    <InsightLine
+                      label="Sent to you"
+                      value={String(insight.sentCount)}
+                      styles={styles}
+                    />
                   </View>
 
                   {insight.topGenres.length > 0 ? (
-                    <>
-                      <View style={styles.panelDivider} />
-                      <Text style={styles.sectionLabelInline}>Genres they rec most</Text>
-                      <View style={styles.genreRow}>
-                        {insight.topGenres.map((genre) => (
-                          <View key={genre} style={styles.genreChip}>
-                            <Text style={styles.genreChipText}>{genre}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    </>
+                    <View style={styles.genreRow}>
+                      {insight.topGenres.map((genre) => (
+                        <Text key={genre} style={styles.genreChip}>
+                          {genre}
+                        </Text>
+                      ))}
+                    </View>
                   ) : null}
                 </View>
               ) : null}
 
-              <View style={styles.panelCard}>
-                <Text style={styles.sectionLabelInline}>Recent put ons</Text>
-                {recentPutOns.length === 0 ? (
-                  <Text style={styles.emptyPutOns}>No recommendations sent yet.</Text>
+              <View style={styles.block}>
+                <Text style={styles.kicker}>Recently sent</Text>
+                {recentSentGroups.length === 0 ? (
+                  <Text style={styles.emptyPutOns}>Nothing sent yet.</Text>
                 ) : (
                   <ScrollView
                     horizontal
@@ -354,176 +383,167 @@ export default function FriendProfileScreen() {
                     showsHorizontalScrollIndicator={false}
                     contentContainerStyle={styles.putOnsScroll}
                   >
-                    {recentPutOns.map((item) => (
+                    {recentSentGroups.map((group) => (
                       <RecentPutOnPoster
-                        key={item.id}
-                        item={item}
+                        key={`${group.item.media_type}-${group.item.tmdb_id}`}
+                        item={group.item}
+                        waitingCount={group.waitingCount}
                         styles={styles}
                         starColor={colors.star}
-                        mutedColor={colors.muted}
+                        onPress={group.item.tmdb ? () => setSelectedFilm(group.item.tmdb!) : undefined}
                       />
                     ))}
                   </ScrollView>
                 )}
               </View>
 
-              <Button title="Put Me On" icon="paper-plane" onPress={putMeOn} />
+              <Button title="Put them on" icon="paper-plane" onPress={putMeOn} />
             </>
           )}
         </View>
       )}
     </Screen>
+
+    <FilmDetailModal
+      visible={selectedFilm != null}
+      title={selectedFilm}
+      onClose={() => setSelectedFilm(null)}
+    />
+    </>
   );
 }
 
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
+    screenHeader: {
+      gap: spacing.md,
+      paddingHorizontal: spacing.sm
+    },
     screenContent: {
       flexGrow: 1,
-      gap: spacing.sm,
-      paddingBottom: spacing.md,
+      gap: spacing.md,
+      paddingBottom: spacing.lg,
       paddingHorizontal: spacing.sm,
       paddingTop: 0
     },
     mainContent: {
       flexGrow: 1,
-      gap: spacing.sm
+      gap: spacing.lg
     },
     rankingsPanel: {
       flex: 1,
       minHeight: 0
     },
     loading: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 13,
       paddingHorizontal: spacing.sm
     },
-    profileCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
-      padding: spacing.lg
-    },
-    profileHeader: {
+    identity: {
       alignItems: "center",
       flexDirection: "row",
       gap: spacing.md
     },
-    profileMain: {
-      alignItems: "center",
+    identityCopy: {
       flex: 1,
-      flexDirection: "row",
-      gap: spacing.sm,
-      minWidth: 0
-    },
-    identityCol: {
-      flex: 1,
-      flexShrink: 1,
       gap: 2,
-      justifyContent: "center",
       minWidth: 0
     },
-    statsSlot: {
-      alignItems: "center",
-      flexShrink: 0,
-      justifyContent: "center"
+    kicker: {
+      ...type.display,
+      color: colors.muted,
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
     },
     username: {
+      ...type.display,
       color: colors.text,
-      fontSize: 20,
-      fontWeight: "800",
-      lineHeight: 24,
+      fontSize: 22,
+      letterSpacing: 0.4,
       minWidth: 0
     },
     bio: {
-      color: colors.muted,
-      fontSize: 13,
-      lineHeight: 16
+      ...type.quote,
+      color: colors.text,
+      fontSize: 15,
+      lineHeight: 21
     },
-    statsRow: {
-      flexDirection: "row",
-      flexShrink: 0,
-      gap: spacing.xs,
-      justifyContent: "center"
-    },
-    statCell: {
+    picture: {
       alignItems: "center",
-      justifyContent: "flex-start",
-      width: 62
-    },
-    statValue: {
-      color: colors.star,
-      fontSize: 20,
-      fontWeight: "900",
-      lineHeight: 24,
-      textAlign: "center",
-      width: "100%"
-    },
-    statLabel: {
-      color: colors.muted,
-      fontSize: 8,
-      fontWeight: "700",
-      letterSpacing: 0.2,
-      lineHeight: 10,
-      textAlign: "center",
-      textTransform: "uppercase",
-      width: "100%"
-    },
-    panelCard: {
-      backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
-      gap: spacing.sm + 2,
+      borderWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      gap: spacing.md,
       padding: spacing.md
     },
-    sectionLabelInline: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
-    },
-    trustRow: {
-      alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      flexDirection: "row",
-      paddingVertical: spacing.md
-    },
-    trustDivider: {
+    picturePoster: {
       backgroundColor: colors.border,
-      height: "70%",
-      width: 1
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(56),
+      width: 56
     },
-    trustStatBlock: {
-      alignItems: "center",
+    pictureCopy: {
       flex: 1,
-      gap: spacing.xs
+      gap: 2,
+      minWidth: 0
     },
-    trustStatValue: {
+    pictureTitle: {
+      ...type.display,
       color: colors.text,
-      fontSize: 24,
-      fontWeight: "900"
+      fontSize: 18,
+      letterSpacing: 0.3
     },
-    trustStatLabel: {
+    pictureYear: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700",
-      lineHeight: 14,
-      paddingHorizontal: spacing.sm,
-      textAlign: "center"
+      fontSize: 12
     },
-    metricsRow: {
-      flexDirection: "row",
+    block: {
       gap: spacing.sm
     },
-    panelDivider: {
-      backgroundColor: colors.border,
-      height: 1
+    billLine: {
+      ...type.ui,
+      color: colors.text,
+      fontSize: 14
+    },
+    billCount: {
+      ...type.uiMedium,
+      color: colors.star,
+      fontSize: 16
+    },
+    billDot: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 14
+    },
+    ledger: {
+      borderColor: colors.border,
+      borderWidth: StyleSheet.hairlineWidth
+    },
+    ledgerRow: {
+      alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      gap: spacing.sm,
+      justifyContent: "space-between",
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.sm
+    },
+    insightLabel: {
+      ...type.ui,
+      color: colors.muted,
+      flex: 1,
+      fontSize: 12
+    },
+    insightValue: {
+      ...type.quote,
+      color: colors.text,
+      fontSize: 14,
+      lineHeight: 18,
+      textAlign: "right"
     },
     genreRow: {
       flexDirection: "row",
@@ -531,19 +551,16 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm
     },
     genreChip: {
-      backgroundColor: colors.background,
+      ...type.uiMedium,
       borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
-    },
-    genreChipText: {
+      borderWidth: StyleSheet.hairlineWidth,
       color: colors.text,
-      fontSize: 13,
-      fontWeight: "700"
+      fontSize: 12,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.xs + 2
     },
     emptyPutOns: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 13
     },
@@ -552,42 +569,32 @@ function createStyles(colors: ColorScheme) {
     },
     putOnItem: {
       gap: spacing.xs,
-      width: POSTER_WIDTH
+      width: POSTER_CARD_WIDTH
     },
     putOnPoster: {
       backgroundColor: colors.border,
-      borderRadius: 8,
-      height: POSTER_WIDTH * 1.45,
-      width: POSTER_WIDTH
+      borderRadius: POSTER_RADIUS,
+      height: posterHeight(POSTER_CARD_WIDTH),
+      width: POSTER_CARD_WIDTH
     },
     putOnPosterFallback: {
       alignItems: "center",
       justifyContent: "center"
     },
     putOnPosterFallbackText: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 10,
       textAlign: "center"
     },
-    putOnMeta: {
-      alignItems: "center",
-      flexDirection: "row",
-      justifyContent: "space-between"
-    },
-    putOnRatingRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 2
-    },
     putOnRating: {
-      color: colors.star,
-      fontSize: 11,
-      fontWeight: "800"
+      ...type.uiMedium,
+      fontSize: 11
     },
     putOnPending: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700"
+      fontSize: 11
     }
   });
 }

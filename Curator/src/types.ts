@@ -1,19 +1,40 @@
 export type MediaType = "movie" | "tv";
 
-export type RankingListType =
+export type PresetRankingListType =
   | "all-time"
-  | "romance"
-  | "sci-fi"
-  | "short-films"
-  | "animated"
-  | "horror"
+  | "drama"
   | "comedy"
-  | "documentary";
+  | "romance"
+  | "crime"
+  | "mystery"
+  | "horror"
+  | "adventure"
+  | "sci-fi"
+  | "action"
+  | "fantasy";
+
+export type RankingListType = PresetRankingListType | `custom:${string}`;
+
+export type UserRankingListMeta = {
+  id: string;
+  user_id: string;
+  list_type: RankingListType;
+  name: string;
+  created_at: string;
+};
 
 export type UserProfile = {
   id: string;
   username: string;
   avatar_url: string | null;
+  bio?: string | null;
+  favorite_film_tmdb_id?: number | null;
+  favorite_film_media_type?: MediaType | null;
+  favorite_film_title?: string | null;
+  favorite_film_year?: string | null;
+  favorite_film_poster_path?: string | null;
+  onboarded_at?: string | null;
+  swap_picks?: TmdbSearchResult[] | null;
   created_at: string;
 };
 
@@ -38,6 +59,8 @@ export type Recommendation = {
   sender_rating: number | null;
   status: "pending" | "watched";
   created_at: string;
+  /** Set when this inbox item came from a Film Swap partner pick. */
+  film_swap_id?: string | null;
   from_user?: UserProfile;
   to_user?: UserProfile;
 };
@@ -121,8 +144,12 @@ export type TmdbTitleDetail = TmdbSearchResult & {
   runtime_minutes: number | null;
   tagline: string | null;
   director: string | null;
+  starring: string[];
   vote_average: number | null;
   trailer_key: string | null;
+  certification: string | null;
+  releaseDate: string | null;
+  genres: string[];
 };
 
 export type MockFeedMarker = {
@@ -146,6 +173,7 @@ export type FriendActivityFeedItem = MockFeedMarker & {
   user_id: string;
   username: string;
   avatar_url: string | null;
+  notes?: string | null;
   tmdb?: TmdbSearchResult;
 };
 

@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { posterBaseUrl, spacing } from "../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { TmdbSearchResult } from "../types";
 
 type BookshelfPosterProps = {
@@ -16,7 +17,7 @@ export function BookshelfPoster({ tmdb, subtitle, meta, width }: BookshelfPoster
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const posterUri = tmdb?.poster_path ? `${posterBaseUrl}${tmdb.poster_path}` : undefined;
-  const height = width * 1.5;
+  const height = posterHeight(width);
 
   return (
     <View style={[styles.card, { width }]}>
@@ -53,7 +54,7 @@ function createStyles(colors: ColorScheme) {
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 8
+      borderRadius: POSTER_RADIUS
     },
     fallback: {
       alignItems: "center",

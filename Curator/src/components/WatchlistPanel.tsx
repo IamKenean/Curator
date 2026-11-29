@@ -1,4 +1,5 @@
-import { Alert, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import type { WatchlistItem } from "../lib/watchlist";
 import { spacing } from "../theme";
 import { EmptyState } from "./EmptyState";

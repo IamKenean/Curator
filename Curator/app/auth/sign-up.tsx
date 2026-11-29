@@ -1,11 +1,16 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { Alert } from "react-native";
 import { Button } from "../../src/components/Button";
-import { Screen } from "../../src/components/Screen";
 import { TextField } from "../../src/components/TextField";
-import { getAuthErrorMessage, signUpWithUsername } from "../../src/lib/auth";
-import { spacing } from "../../src/theme";
+import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
+import {
+  MIN_PASSWORD_LENGTH,
+  MIN_USERNAME_LENGTH,
+  cleanUsername,
+  getAuthErrorMessage,
+  signUpWithUsername
+} from "../../src/lib/auth";
 
 export default function SignUpScreen() {
   const [username, setUsername] = useState("");
@@ -13,23 +18,24 @@ export default function SignUpScreen() {
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const cleaned = cleanUsername(username);
+  const canSubmit =
+    cleaned.length >= MIN_USERNAME_LENGTH && email.trim().includes("@") && password.length >= MIN_PASSWORD_LENGTH;
+
   async function signUp() {
     setLoading(true);
-
     const { data, error } = await signUpWithUsername({ username, email, password });
     setLoading(false);
 
     if (error) {
-      Alert.alert("Sign up failed", getAuthErrorMessage(error.message));
+      Alert.alert("Could not create account", getAuthErrorMessage(error.message, "signup"));
       return;
     }
 
     if (!data.session) {
-      Alert.alert(
-        "Check your email",
-        "Your account was created. Confirm your email, then come back and sign in.",
-        [{ text: "OK", onPress: () => router.replace("/auth/sign-in") }]
-      );
+      Alert.alert("Check your email", "Confirm your account, then sign in.", [
+        { text: "OK", onPress: () => router.replace("/auth/sign-in") }
+      ]);
       return;
     }
 
@@ -37,29 +43,40 @@ export default function SignUpScreen() {
   }
 
   return (
-    <Screen title="Create account">
-      <View style={styles.form}>
-        <TextField
-          label="Username"
-          autoCapitalize="none"
-          value={username}
-          onChangeText={setUsername}
-          placeholder="yourname"
-        />
-        <TextField label="Email" autoCapitalize="none" keyboardType="email-address" value={email} onChangeText={setEmail} />
-        <TextField label="Password" secureTextEntry value={password} onChangeText={setPassword} />
-        <Button
-          title={loading ? "Creating..." : "Sign Up"}
-          disabled={loading || username.trim().length < 2 || !email || password.length < 6}
-          onPress={signUp}
-        />
-      </View>
-    </Screen>
+    <TheaterAuthFrame>
+      <TextField
+        label="Username"
+        autoCapitalize="none"
+        autoComplete="username"
+        autoCorrect={false}
+        textContentType="username"
+        value={username}
+        onChangeText={setUsername}
+        placeholder="yourname"
+      />
+      <TextField
+        label="Email"
+        autoCapitalize="none"
+        autoComplete="email"
+        keyboardType="email-address"
+        textContentType="emailAddress"
+        value={email}
+        onChangeText={setEmail}
+      />
+      <TextField
+        label="Password"
+        autoComplete="new-password"
+        secureTextEntry
+        textContentType="newPassword"
+        value={password}
+        onChangeText={setPassword}
+      />
+      <Button
+        title={loading ? "Creating..." : "Create account"}
+        disabled={loading || !canSubmit}
+        onPress={() => void signUp()}
+      />
+      <TheaterAuthLink label="Sign in" onPress={() => router.replace("/auth/sign-in")} />
+    </TheaterAuthFrame>
   );
 }
-
-const styles = StyleSheet.create({
-  form: {
-    gap: spacing.md
-  }
-});

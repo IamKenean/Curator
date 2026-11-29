@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { StyleSheet, Text, TextInput, type TextInputProps, View } from "react-native";
+import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
+import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { spacing, type } from "../theme";
 
 type TextFieldProps = TextInputProps & {
   label?: string;
@@ -16,7 +17,7 @@ export function TextField({ label, style, ...props }: TextFieldProps) {
     <View style={styles.wrap}>
       {label ? <Text style={styles.label}>{label}</Text> : null}
       <TextInput
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.subtle}
         selectionColor={colors.accent}
         style={[styles.input, style]}
         {...props}
@@ -31,12 +32,13 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm
     },
     label: {
+      ...type.uiMedium,
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700",
       textTransform: "uppercase"
     },
     input: {
+      ...type.ui,
       backgroundColor: colors.card,
       borderColor: colors.border,
       borderRadius: 12,

@@ -21,6 +21,14 @@ export async function loadMockDataSetting(): Promise<boolean> {
   return cachedEnabled;
 }
 
+export async function resolveMockDataEnabled() {
+  if (!cacheLoaded) {
+    await loadMockDataSetting();
+  }
+
+  return cachedEnabled;
+}
+
 export function isMockDataEnabled() {
   return cachedEnabled;
 }

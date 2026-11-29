@@ -1,17 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View
-} from "react-native";
+import { ActivityIndicator, Alert, FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { getFriendshipState, searchUsers, sendFriendRequest } from "../lib/social";
+import { addFriend, getFriendshipState, searchUsers } from "../lib/social";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
 import { spacing } from "../theme";
@@ -28,17 +19,7 @@ type AddFriendModalProps = {
 };
 
 function statusLabel(friendships: Friendship[], userId: string, profileId: string) {
-  const state = getFriendshipState(friendships, userId, profileId);
-  if (state === "accepted") {
-    return "Added";
-  }
-  if (state === "pending_out") {
-    return "Pending";
-  }
-  if (state === "pending_in") {
-    return "Requested";
-  }
-  return null;
+  return getFriendshipState(friendships, userId, profileId) === "accepted" ? "Added" : null;
 }
 
 export function AddFriendModal({ visible, userId, friendships, onClose, onUpdated }: AddFriendModalProps) {
@@ -90,18 +71,18 @@ export function AddFriendModal({ visible, userId, friendships, onClose, onUpdate
     return () => clearTimeout(handle);
   }, [query, visible, userId]);
 
-  async function sendRequest(profile: UserProfile) {
+  async function add(profile: UserProfile) {
     if (!userId || sendingId) {
       return;
     }
 
     setSendingId(profile.id);
     try {
-      await sendFriendRequest(userId, profile.id);
+      await addFriend(userId, profile.id);
       onUpdated();
       onClose();
     } catch (error) {
-      Alert.alert("Could not send request", (error as Error).message);
+      Alert.alert("Could not add friend", (error as Error).message);
     } finally {
       setSendingId(null);
     }
@@ -163,7 +144,7 @@ export function AddFriendModal({ visible, userId, friendships, onClose, onUpdate
                     <Pressable
                       disabled={sendingId === item.id}
                       hitSlop={8}
-                      onPress={() => sendRequest(item)}
+                      onPress={() => add(item)}
                       style={styles.addButton}
                     >
                       <Text style={styles.addText}>{sendingId === item.id ? "..." : "Add"}</Text>
@@ -186,7 +167,7 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "flex-start"
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0, 0, 0, 0.6)"
     },
     sheet: {

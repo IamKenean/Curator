@@ -1,19 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { spacing, type } from "../theme";
 
 type TabTopBarProps = {
-  title: string;
+  title?: string;
+  center?: ReactNode;
   left?: ReactNode;
   right?: ReactNode;
 };
 
-export function TabTopBar({ title, left, right }: TabTopBarProps) {
+export function TabTopBar({ title, center, left, right }: TabTopBarProps) {
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -21,14 +23,20 @@ export function TabTopBar({ title, left, right }: TabTopBarProps) {
   return (
     <View style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}>
       <View style={styles.side}>{left ?? null}</View>
-      <Text
-        style={styles.title}
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        minimumFontScale={0.75}
-      >
-        {title}
-      </Text>
+      {center ? (
+        <View style={styles.center}>{center}</View>
+      ) : title ? (
+        <Text
+          style={styles.title}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
+        >
+          {title}
+        </Text>
+      ) : (
+        <View style={styles.title} />
+      )}
       <View style={styles.side}>{right ?? null}</View>
     </View>
   );
@@ -36,16 +44,18 @@ export function TabTopBar({ title, left, right }: TabTopBarProps) {
 
 export function TabTopBarSide({
   icon,
-  onPress
+  onPress,
+  size = 22
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
+  size?: number;
 }) {
   const { colors } = useTheme();
 
   return (
     <Pressable hitSlop={8} onPress={onPress} style={styles.sideButton}>
-      <Ionicons name={icon} size={22} color={colors.text} />
+      <Ionicons name={icon} size={size} color={colors.text} />
     </Pressable>
   );
 }
@@ -77,11 +87,17 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "center",
       width: 32
     },
+    center: {
+      alignItems: "center",
+      flex: 1,
+      justifyContent: "center",
+      minWidth: 0
+    },
     title: {
+      ...type.display,
       color: colors.text,
       flex: 1,
       fontSize: 18,
-      fontWeight: "800",
       minWidth: 0,
       textAlign: "center"
     }

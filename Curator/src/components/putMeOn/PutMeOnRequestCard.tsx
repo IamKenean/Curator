@@ -1,23 +1,37 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import type { PutMeOnRequest } from "../../lib/putMeOnRequests";
 import { MAX_PUT_ME_ON_RESPONSES } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { spacing } from "../../theme";
+import type { TmdbSearchResult } from "../../types";
 import { UserAvatar } from "../UserAvatar";
+import { BackdropMosaic } from "./BackdropMosaic";
 import { HiddenPosterRow } from "./HiddenPosterRow";
 import { PutMeOnExampleFilms } from "./PutMeOnExampleFilms";
 import { PutMeOnGenreTags } from "./PutMeOnGenreTags";
 
 type PutMeOnRequestCardProps = {
   request: PutMeOnRequest;
+  mosaicPool?: string[];
+  mosaicSeed?: number;
   onPutThemOn: (ownerId: string, requestId: string) => void;
+  onOpenFilm?: (film: TmdbSearchResult) => void;
 };
 
-export function PutMeOnRequestCard({ request, onPutThemOn }: PutMeOnRequestCardProps) {
+export function PutMeOnRequestCard({
+  request,
+  mosaicPool = [],
+  mosaicSeed = 0,
+  onPutThemOn,
+  onOpenFilm
+}: PutMeOnRequestCardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const timerLabel = request.daysLeft <= 0 ? "Ends today" : `${request.daysLeft}d left`;
 
   function handlePutThemOn() {
     onPutThemOn(request.user.id, request.id);
@@ -25,11 +39,17 @@ export function PutMeOnRequestCard({ request, onPutThemOn }: PutMeOnRequestCardP
 
   return (
     <View style={styles.card}>
+      <BackdropMosaic pool={mosaicPool} salt={request.id} seed={mosaicSeed} />
+      <View style={styles.cardBody}>
       <View style={styles.header}>
         <UserAvatar profile={request.user} size={36} />
         <View style={styles.headerCopy}>
           <Text style={styles.name}>{request.user.username}</Text>
           <Text style={styles.looking}>is looking for:</Text>
+        </View>
+        <View style={styles.timerPill}>
+          <Ionicons name="time-outline" size={12} color={colors.accent} />
+          <Text style={styles.timerText}>{timerLabel}</Text>
         </View>
       </View>
 
@@ -40,14 +60,21 @@ export function PutMeOnRequestCard({ request, onPutThemOn }: PutMeOnRequestCardP
         {MAX_PUT_ME_ON_RESPONSES} films
       </Text>
 
-      <HiddenPosterRow posters={request.hiddenPosters} extraCount={request.extraCount} size="md" hidden={false} />
+      <HiddenPosterRow
+        extraCount={request.extraCount}
+        hidden={false}
+        posters={request.hiddenPosters}
+        size="md"
+        onPressPoster={onOpenFilm}
+      />
 
-      <PutMeOnExampleFilms films={request.exampleFilms} />
+      <PutMeOnExampleFilms films={request.exampleFilms} onOpenFilm={onOpenFilm} />
 
       <View style={styles.footer}>
         <Pressable onPress={handlePutThemOn} style={styles.action}>
           <Text style={styles.actionText}>Put Them On</Text>
         </Pressable>
+      </View>
       </View>
     </View>
   );
@@ -60,6 +87,9 @@ function createStyles(colors: ColorScheme) {
       borderColor: colors.border,
       borderRadius: 14,
       borderWidth: 1,
+      overflow: "hidden"
+    },
+    cardBody: {
       gap: spacing.sm,
       padding: spacing.md
     },
@@ -69,7 +99,9 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm
     },
     headerCopy: {
-      gap: 1
+      flex: 1,
+      gap: 1,
+      minWidth: 0
     },
     name: {
       color: colors.text,
@@ -92,6 +124,24 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 11,
       fontWeight: "600"
+    },
+    timerPill: {
+      alignItems: "center",
+      backgroundColor: `${colors.accent}1F`,
+      borderColor: colors.accent,
+      borderRadius: 999,
+      borderWidth: 1,
+      flexDirection: "row",
+      gap: 3,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 3
+    },
+    timerText: {
+      color: colors.accent,
+      fontSize: 10,
+      fontWeight: "800",
+      letterSpacing: 0.2,
+      textTransform: "uppercase"
     },
     footer: {
       alignItems: "flex-end",

@@ -17,7 +17,7 @@ export const PUT_ME_ON_GENRES = [
 ] as const;
 
 export type PutMeOnGenre = (typeof PUT_ME_ON_GENRES)[number];
-export type PutMeOnAudience = "all_friends" | "selected";
+export type PutMeOnAudience = "all_friends" | "selected" | "public";
 
 export type CreatePutMeOnRequestInput = {
   prompt: string;
@@ -108,6 +108,7 @@ export type PutMeOnRequest = {
   responseCount: number;
   filmCount: number;
   isFull: boolean;
+  daysLeft: number;
   hiddenPosters: TmdbSearchResult[];
   extraCount: number;
   isMock?: boolean;
@@ -135,6 +136,10 @@ function normalizeRequest(request: StoredPutMeOnRequest): NormalizedPutMeOnReque
 
 function audienceLabelFor(request: StoredPutMeOnRequest) {
   const normalized = normalizeRequest(request);
+  if (normalized.audience === "public") {
+    return "Everyone";
+  }
+
   if (normalized.audience === "all_friends") {
     return "All friends";
   }
@@ -156,7 +161,7 @@ export function isPutMeOnRequestVisibleToViewer(
   viewerId: string
 ) {
   const normalized = normalizeRequest(request);
-  if (normalized.audience === "all_friends") {
+  if (normalized.audience === "all_friends" || normalized.audience === "public") {
     return true;
   }
 
@@ -201,6 +206,7 @@ export function toPutMeOnRequest(
     responseCount: uniqueRecommenderCount(normalized.responses),
     filmCount,
     isFull,
+    daysLeft: daysLeft(normalized.expires_at),
     hiddenPosters: preview,
     extraCount,
     isMock: options?.isMock,

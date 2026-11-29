@@ -1,5 +1,7 @@
 import { useMemo } from "react";
-import { StyleSheet, Switch, Text, View } from "react-native";
+import { StyleSheet, Switch, View } from "react-native";
+import { Text } from "./AppText";
+import { SHOW_DEV_FEATURES } from "../lib/betaFeatures";
 import { useMockData } from "../providers/MockDataProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
@@ -10,7 +12,7 @@ export function MockDataToggle() {
   const { mockDataEnabled, setMockDataEnabled, ready } = useMockData();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  if (!ready) {
+  if (!SHOW_DEV_FEATURES || !ready) {
     return null;
   }
 

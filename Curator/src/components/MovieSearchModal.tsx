@@ -1,4 +1,5 @@
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useMemo } from "react";
 import { TmdbSearch } from "./TmdbSearch";
@@ -77,7 +78,7 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       justifyContent: "flex-start"
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0, 0, 0, 0.6)"
     },
     sheet: {

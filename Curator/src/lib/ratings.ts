@@ -75,6 +75,70 @@ export function trustScoreToPercent(score: number, decimals = 0) {
   return Number(pct.toFixed(decimals));
 }
 
+/** Fewer than this and a high score is luck, not a read. */
+export const TRUST_EARLY_COUNT = 3;
+
+export function trustPhrase(
+  score: number,
+  ratedPredictions = TRUST_EARLY_COUNT,
+  of: "you" | "them" = "you"
+) {
+  if (ratedPredictions > 0 && ratedPredictions < TRUST_EARLY_COUNT) {
+    return "Still early";
+  }
+
+  if (score >= 0.9) {
+    return of === "you" ? "Reads you" : "Reads them";
+  }
+  if (score >= 0.75) {
+    return "Close";
+  }
+  if (score >= 0.55) {
+    return "Getting there";
+  }
+  if (score >= 0.4) {
+    return "A few misses";
+  }
+  return of === "you" ? "Still finding you" : "Still finding them";
+}
+
+export function trustPhraseFromPercent(
+  percent: number | null,
+  ratedPredictions?: number,
+  of: "you" | "them" = "you"
+) {
+  if (percent == null) {
+    return "Not yet";
+  }
+  return trustPhrase(percent / 100, ratedPredictions ?? TRUST_EARLY_COUNT, of);
+}
+
+export function closenessPhrase(percent: number | null) {
+  if (percent == null) {
+    return "Not yet";
+  }
+  if (percent >= 90) {
+    return "Very close";
+  }
+  if (percent >= 75) {
+    return "Close";
+  }
+  if (percent >= 55) {
+    return "Somewhat close";
+  }
+  if (percent >= 40) {
+    return "Different taste";
+  }
+  return "Far apart";
+}
+
+export function trustSampleLine(count: number) {
+  if (count === 1) {
+    return "1 rated prediction";
+  }
+  return `${count} rated predictions`;
+}
+
 export function trustPercentDelta(before: number | null, after: number) {
   if (before == null) {
     return trustScoreToPercent(after, 1);

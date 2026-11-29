@@ -1,8 +1,9 @@
 import { useMemo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { posterBaseUrl, spacing } from "../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 type HiddenPosterRowProps = {
@@ -10,44 +11,64 @@ type HiddenPosterRowProps = {
   extraCount?: number;
   size?: "sm" | "md";
   hidden?: boolean;
+  onPressPoster?: (film: TmdbSearchResult) => void;
 };
 
 const SIZES = {
-  sm: { width: 44, height: 64, radius: 6, fontSize: 11 },
-  md: { width: 62, height: 90, radius: 8, fontSize: 12 }
+  sm: { width: 44, fontSize: 11 },
+  md: { width: 62, fontSize: 12 }
 } as const;
 
 export function HiddenPosterRow({
   posters,
   extraCount = 0,
   size = "md",
-  hidden = true
+  hidden = true,
+  onPressPoster
 }: HiddenPosterRowProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const dims = SIZES[size];
+  const height = posterHeight(dims.width);
 
   return (
     <View style={styles.row}>
       {posters.map((item) => {
         const uri = item.poster_path ? `${posterBaseUrl}${item.poster_path}` : undefined;
+        const canPress = Boolean(onPressPoster) && !hidden;
 
-        return (
-          <View
-            key={`${item.media_type}-${item.id}`}
-            style={[styles.posterWrap, { borderRadius: dims.radius, height: dims.height, width: dims.width }]}
-          >
+        const posterContent = (
+          <>
             {uri ? (
               <Image source={{ uri }} style={[styles.poster, hidden && styles.posterHidden]} />
             ) : (
               <View style={[styles.poster, styles.posterFallback]} />
             )}
-            {hidden ? <View style={[styles.veil, { borderRadius: dims.radius }]} /> : null}
+            {hidden ? <View style={[styles.veil, { borderRadius: POSTER_RADIUS }]} /> : null}
+          </>
+        );
+
+        return (
+          <View
+            key={`${item.media_type}-${item.id}`}
+            style={[styles.posterWrap, { borderRadius: POSTER_RADIUS, height, width: dims.width }]}
+          >
+            {canPress ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => onPressPoster?.(item)}
+                style={({ pressed }) => [styles.posterPressable, pressed && styles.posterPressed]}
+              >
+                {posterContent}
+              </Pressable>
+            ) : (
+              posterContent
+            )}
           </View>
         );
       })}
       {extraCount > 0 ? (
-        <View style={[styles.moreCard, { borderRadius: dims.radius, height: dims.height, width: dims.width }]}>
+        <View style={[styles.moreCard, { borderRadius: POSTER_RADIUS, height, width: dims.width }]}>
           <Text style={[styles.moreText, { fontSize: dims.fontSize }]}>+{extraCount}</Text>
         </View>
       ) : null}
@@ -64,6 +85,13 @@ function createStyles(colors: ColorScheme) {
     posterWrap: {
       overflow: "hidden"
     },
+    posterPressable: {
+      height: "100%",
+      width: "100%"
+    },
+    posterPressed: {
+      opacity: 0.85
+    },
     poster: {
       height: "100%",
       width: "100%"
@@ -75,12 +103,12 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: colors.border
     },
     veil: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.42)"
     },
     moreCard: {
       alignItems: "center",
-      backgroundColor: colors.card,
+      backgroundColor: colors.background,
       borderColor: colors.border,
       borderWidth: 1,
       justifyContent: "center"

@@ -1,7 +1,8 @@
 import { DEFAULT_RANKING_LIST_TYPE, type RankingListType } from "./rankingListTypes";
+import { rememberRankingSplashTitles } from "./rankingSplashIndex";
 import { getTmdbTitle } from "./tmdb";
 import { supabase } from "./supabase";
-import type { FriendsTop10Pick, MediaType, UserRanking } from "../types";
+import type { FriendsTop10Pick, MediaType, TmdbSearchResult, UserRanking } from "../types";
 import { TOP_10_SIZE } from "./titleRatings";
 
 type RankingRow = {
@@ -126,7 +127,63 @@ export async function getUserTop10(
     })
   );
 
+  void rememberRankingSplashTitles(
+    userId,
+    hydrated
+      .map((item) => item.tmdb)
+      .filter((title): title is NonNullable<typeof title> => title != null)
+      .map((title) => ({
+        id: title.id,
+        media_type: title.media_type,
+        title: title.title,
+        year: title.year
+      }))
+  );
+
   return hydrated;
+}
+
+/** Unique titles across every Top 10 list — presets and custom. */
+export async function getAllUserRankingTitles(userId: string): Promise<TmdbSearchResult[]> {
+  const { data, error } = await supabase
+    .from("user_rankings")
+    .select("tmdb_id, media_type")
+    .eq("user_id", userId);
+
+  if (error) {
+    if (isMissingTable(error)) {
+      return [];
+    }
+    throw new Error(error.message);
+  }
+
+  const unique = new Map<string, { tmdb_id: number; media_type: MediaType }>();
+  for (const row of (data ?? []) as { tmdb_id: number; media_type: MediaType }[]) {
+    const key = `${row.media_type}-${row.tmdb_id}`;
+    if (!unique.has(key)) {
+      unique.set(key, { tmdb_id: row.tmdb_id, media_type: row.media_type });
+    }
+  }
+
+  const titles = await Promise.all(
+    [...unique.values()].map((slot) =>
+      getTmdbTitle(slot.tmdb_id, slot.media_type).catch(() => null)
+    )
+  );
+
+  const found = titles.filter((title): title is TmdbSearchResult => title != null);
+  void rememberRankingSplashTitles(
+    userId,
+    found.map((title) => ({
+      id: title.id,
+      media_type: title.media_type,
+      title: title.title,
+      year: title.year
+    })),
+    { replace: true }
+  );
+
+  return found;
 }
 
 export async function addToTop10(
@@ -244,4 +301,10 @@ export function formatFriendsTop10Meta(pick: FriendsTop10Pick): string {
     .sort((a, b) => a.rank_position - b.rank_position)
     .map((friend) => `@${friend.username} #${friend.rank_position}`)
     .join(" · ");
+}
+
+export function formatFriendsTop10Caption(pick: FriendsTop10Pick): string {
+  const bestRank = Math.min(...pick.friends.map((friend) => friend.rank_position));
+  const count = pick.friends.length;
+  return count === 1 ? `1 friend · #${bestRank}` : `${count} friends · #${bestRank}`;
 }

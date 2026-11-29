@@ -150,6 +150,10 @@ export function ensureContrast(
   return normalizeHex(target);
 }
 
+export function isLightSurface(hex: string): boolean {
+  return luminance(hex) > 0.45;
+}
+
 export function luminance(hex: string): number {
   const { r, g, b } = hexToRgb(hex);
   const transform = (value: number) => {

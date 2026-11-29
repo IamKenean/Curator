@@ -1,40 +1,72 @@
-import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import type { LeaderboardEntry } from "../../lib/putMeOnFeed";
-import { trustColorForPercent } from "../../lib/trustColors";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { spacing, type } from "../../theme";
 import { UserAvatar } from "../UserAvatar";
 
-type LeaderboardTab = "trust" | "gatekeep" | "consistency";
+type LeaderboardTab = "trust" | "responses" | "for_you";
 
-const TABS: { id: LeaderboardTab; label: string }[] = [
-  { id: "trust", label: "Trust Score" },
-  { id: "gatekeep", label: "Gatekeep Accuracy" },
-  { id: "consistency", label: "Consistency" }
+const TABS: { id: LeaderboardTab; label: string; hint: string }[] = [
+  { id: "trust", label: "Trust", hint: "Who you believe." },
+  { id: "responses", label: "Responses", hint: "Who keeps answering." },
+  { id: "for_you", label: "For you", hint: "Who answered your asks." }
 ];
 
 type PutMeOnLeaderboardProps = {
   entries: LeaderboardEntry[];
-  onViewAll?: () => void;
 };
 
-export function PutMeOnLeaderboard({ entries, onViewAll }: PutMeOnLeaderboardProps) {
+function sortEntries(entries: LeaderboardEntry[], tab: LeaderboardTab) {
+  const sorted = [...entries].sort((a, b) => {
+    if (tab === "trust") {
+      return b.trustPercent - a.trustPercent;
+    }
+    if (tab === "responses") {
+      return b.responseCount - a.responseCount;
+    }
+    return b.responsesToYou - a.responsesToYou;
+  });
+
+  return sorted.map((entry, index) => ({
+    ...entry,
+    rank: index + 1
+  }));
+}
+
+function statValue(entry: LeaderboardEntry, tab: LeaderboardTab) {
+  if (tab === "trust") {
+    return {
+      primary: `${entry.trustPercent}%`,
+      secondary: `${entry.responseCount} responses`
+    };
+  }
+  if (tab === "responses") {
+    return {
+      primary: String(entry.responseCount),
+      secondary: `${entry.trustPercent}% trust`
+    };
+  }
+  return {
+    primary: String(entry.responsesToYou),
+    secondary: `${entry.responseCount} total`
+  };
+}
+
+export function PutMeOnLeaderboard({ entries }: PutMeOnLeaderboardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [activeTab, setActiveTab] = useState<LeaderboardTab>("trust");
+  const visibleEntries = useMemo(() => sortEntries(entries, activeTab), [entries, activeTab]);
+  const active = TABS.find((tab) => tab.id === activeTab)!;
 
   return (
     <View style={styles.section}>
       <View style={styles.header}>
-        <Text style={styles.sectionLabel}>Leaderboards</Text>
-        {onViewAll ? (
-          <Pressable onPress={onViewAll}>
-            <Text style={styles.viewAll}>View all</Text>
-          </Pressable>
-        ) : null}
+        <Text style={styles.kicker}>Among friends</Text>
+        <Text style={styles.quote}>{active.hint}</Text>
       </View>
 
       <View style={styles.tabs}>
@@ -46,34 +78,37 @@ export function PutMeOnLeaderboard({ entries, onViewAll }: PutMeOnLeaderboardPro
               onPress={() => setActiveTab(tab.id)}
               style={[styles.tab, selected && styles.tabSelected]}
             >
-              <Text style={[styles.tabText, selected && styles.tabTextSelected]} numberOfLines={1}>
-                {tab.label}
-              </Text>
+              <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{tab.label}</Text>
             </Pressable>
           );
         })}
       </View>
 
-      <View style={styles.list}>
-        {entries.map((entry) => (
-          <View key={entry.user.id} style={styles.row}>
-            <Text style={styles.rank}>{entry.rank}</Text>
-            <UserAvatar profile={entry.user} size={34} />
-            <View style={styles.copy}>
-              <Text style={styles.name}>{entry.user.username}</Text>
-              <Text style={styles.badge}>{entry.badge}</Text>
+      <View style={styles.bill}>
+        {visibleEntries.map((entry) => {
+          const stats = statValue(entry, activeTab);
+          const first = entry.rank === 1;
+          return (
+            <View key={entry.user.id} style={styles.row}>
+              <Text style={[styles.rank, first && styles.rankFirst]}>No. {entry.rank}</Text>
+              <UserAvatar profile={entry.user} size={28} />
+              <View style={styles.copy}>
+                <Text numberOfLines={1} style={styles.name}>
+                  @{entry.user.username}
+                </Text>
+                {entry.badge ? (
+                  <Text numberOfLines={1} style={styles.badge}>
+                    {entry.badge}
+                  </Text>
+                ) : null}
+              </View>
+              <View style={styles.stats}>
+                <Text style={styles.primary}>{stats.primary}</Text>
+                <Text style={styles.secondary}>{stats.secondary}</Text>
+              </View>
             </View>
-            <View style={styles.stats}>
-              <Text style={[styles.trust, { color: trustColorForPercent(entry.trustPercent, colors) }]}>
-                {entry.trustPercent}%
-              </Text>
-              <Text style={styles.gatekeep}>
-                {entry.gatekeepCorrect}/{entry.gatekeepTotal}
-              </Text>
-            </View>
-            <Ionicons name="chevron-forward" size={14} color={colors.muted} />
-          </View>
-        ))}
+          );
+        })}
       </View>
     </View>
   );
@@ -82,24 +117,23 @@ export function PutMeOnLeaderboard({ entries, onViewAll }: PutMeOnLeaderboardPro
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     section: {
-      gap: spacing.sm
+      gap: spacing.md
     },
     header: {
-      alignItems: "center",
-      flexDirection: "row",
-      justifyContent: "space-between"
+      gap: spacing.xs
     },
-    sectionLabel: {
+    kicker: {
+      ...type.display,
       color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
+      fontSize: 10,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
-    viewAll: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700"
+    quote: {
+      ...type.quote,
+      color: colors.text,
+      fontSize: 16,
+      lineHeight: 22
     },
     tabs: {
       flexDirection: "row",
@@ -107,73 +141,77 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs
     },
     tab: {
-      backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       paddingHorizontal: spacing.sm + 2,
       paddingVertical: spacing.xs + 2
     },
     tabSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent
+      backgroundColor: colors.text,
+      borderColor: colors.text
     },
     tabText: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700"
+      fontSize: 12
     },
     tabTextSelected: {
-      color: colors.text
+      color: colors.background
     },
-    list: {
-      backgroundColor: colors.card,
+    bill: {
       borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      gap: spacing.xs,
-      padding: spacing.sm
+      borderWidth: StyleSheet.hairlineWidth
     },
     row: {
       alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.sm,
-      paddingHorizontal: spacing.xs,
+      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     rank: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 14,
-      fontWeight: "800",
-      width: 16
+      fontSize: 11,
+      width: 44
+    },
+    rankFirst: {
+      ...type.display,
+      color: colors.text,
+      fontSize: 11,
+      letterSpacing: 0.8
     },
     copy: {
       flex: 1,
-      gap: 1,
+      gap: 2,
       minWidth: 0
     },
     name: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 14,
-      fontWeight: "800"
+      fontSize: 14
     },
     badge: {
-      color: colors.accent,
-      fontSize: 10,
-      fontWeight: "700"
+      ...type.quote,
+      color: colors.text,
+      fontSize: 13,
+      lineHeight: 17
     },
     stats: {
       alignItems: "flex-end",
-      gap: 1
+      gap: 2
     },
-    trust: {
-      fontSize: 13,
-      fontWeight: "900"
+    primary: {
+      ...type.uiMedium,
+      color: colors.text,
+      fontSize: 13
     },
-    gatekeep: {
+    secondary: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700"
+      fontSize: 10
     }
   });
 }

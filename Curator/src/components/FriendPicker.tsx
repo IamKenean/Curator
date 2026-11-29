@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { spacing } from "../theme";
@@ -43,7 +44,14 @@ export function FriendPicker({
   const isSend = variant === "send";
 
   const filteredFriends = useMemo(() => {
-    const sorted = [...friends].sort((a, b) => a.username.localeCompare(b.username));
+    const friendsById = new Map<string, UserProfile>();
+    for (const friend of friends) {
+      if (friend?.id && friend.username && !friendsById.has(friend.id)) {
+        friendsById.set(friend.id, friend);
+      }
+    }
+
+    const sorted = [...friendsById.values()].sort((a, b) => a.username.localeCompare(b.username));
     const trimmed = query.trim().toLowerCase();
     if (!trimmed) {
       return sorted;
@@ -61,7 +69,7 @@ export function FriendPicker({
     <View style={[styles.wrap, isSend && styles.wrapSend, fill && styles.wrapFill]}>
       <SearchField
         compact={isSend}
-        placeholder="Find a friend by username"
+        placeholder="Find someone by username"
         value={query}
         onChangeText={setQuery}
         autoCapitalize="none"
@@ -70,7 +78,7 @@ export function FriendPicker({
       />
 
       {filteredFriends.length === 0 ? (
-        <Text style={styles.empty}>{query.trim() ? "No friends match that search." : "No friends to show."}</Text>
+        <Text style={styles.empty}>{query.trim() ? "No people match that search." : "No people to show."}</Text>
       ) : (
         <ScrollView
           keyboardShouldPersistTaps="always"

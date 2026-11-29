@@ -1,20 +1,14 @@
 import { useEffect, useMemo, useRef, type ReactNode } from "react";
-import {
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type ScrollViewProps,
-  type StyleProp,
-  type ViewStyle
-} from "react-native";
+import { Platform, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
+import { Text } from "./AppText";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
 import { useTheme } from "../providers/ThemeProvider";
-import { spacing } from "../theme";
+import { spacing, type } from "../theme";
 
 type ScreenProps = {
   title?: string;
+  header?: ReactNode;
+  headerStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
   scroll?: boolean;
   scrollEnabled?: boolean;
@@ -22,17 +16,23 @@ type ScreenProps = {
   edges?: Edge[];
   contentContainerStyle?: StyleProp<ViewStyle>;
   fill?: boolean;
+  onScroll?: ScrollViewProps["onScroll"];
+  scrollEventThrottle?: number;
 };
 
 export function Screen({
   title,
+  header,
+  headerStyle,
   children,
   scroll = true,
   scrollEnabled = true,
   stickyHeaderIndices,
   edges,
   contentContainerStyle,
-  fill = false
+  fill = false,
+  onScroll,
+  scrollEventThrottle
 }: ScreenProps) {
   const { colors } = useTheme();
   const scrollRef = useRef<ScrollView>(null);
@@ -46,15 +46,20 @@ export function Screen({
     scrollRef.current?.setNativeProps({ scrollEnabled });
   }, [scrollEnabled]);
 
+  const chrome = header ? <View style={[styles.header, headerStyle]}>{header}</View> : null;
+
   if (scroll) {
     return (
       <SafeAreaView edges={edges} style={styles.safe}>
+        {chrome}
         <ScrollView
           ref={scrollRef}
           scrollEnabled={scrollEnabled}
           keyboardShouldPersistTaps="always"
           keyboardDismissMode="on-drag"
           nestedScrollEnabled
+          onScroll={onScroll}
+          scrollEventThrottle={scrollEventThrottle}
           contentContainerStyle={[styles.scrollContent, fill && styles.fillContent, contentContainerStyle]}
           stickyHeaderIndices={stickyHeaderIndices}
         >
@@ -67,6 +72,7 @@ export function Screen({
 
   return (
     <SafeAreaView edges={edges} style={styles.safe}>
+      {chrome}
       <View style={[styles.content, fill && styles.fillContent, contentContainerStyle]}>
         {title ? <Text style={styles.title}>{title}</Text> : null}
         {children}
@@ -80,6 +86,9 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     safe: {
       backgroundColor: colors.background,
       flex: 1
+    },
+    header: {
+      gap: spacing.md
     },
     scrollContent: {
       gap: spacing.xl,
@@ -95,10 +104,10 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       padding: spacing.lg
     },
     title: {
+      ...type.display,
       color: colors.text,
       fontSize: 32,
-      fontWeight: "800",
-      letterSpacing: -0.8
+      letterSpacing: -0.4
     }
   });
 }

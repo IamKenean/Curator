@@ -1,12 +1,14 @@
-import { Stack, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Dimensions, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
+import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
+import { Alert, Dimensions, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../../src/components/AppText";
 import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal, filmTargetFromItem } from "../../src/components/FilmDetailModal";
-import { RatingModal } from "../../src/components/RatingModal";
 import { RecommendationActionModal } from "../../src/components/RecommendationActionModal";
 import { Screen } from "../../src/components/Screen";
+import { SearchField } from "../../src/components/SearchField";
+import { GridSkeleton } from "../../src/components/Skeletons";
 import { SortChip, SortChipRow } from "../../src/components/SortChip";
 import {
   HOME_CATEGORIES,
@@ -31,9 +33,11 @@ const GRID_GAP = spacing.sm;
 const H_PADDING = spacing.lg;
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const CELL_WIDTH = (SCREEN_WIDTH - H_PADDING * 2 - GRID_GAP * (NUM_COLUMNS - 1)) / NUM_COLUMNS;
+const ALL_SENDERS = "__all_senders__";
 
 export default function CategoryScreen() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const router = useRouter();
+  const { slug, senderId } = useLocalSearchParams<{ slug: string; senderId?: string }>();
   const { user } = useAuth();
   const { revision } = useMockData();
   const { colors } = useTheme();
@@ -41,20 +45,18 @@ export default function CategoryScreen() {
   const [items, setItems] = useState<BookshelfItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [sortBy, setSortBy] = useState<CategorySortOption | null>(null);
+  const [query, setQuery] = useState("");
+  const [senderFilterOverride, setSenderFilterOverride] = useState<string | null>(null);
   const [selectedRecommendation, setSelectedRecommendation] = useState<
     (Recommendation & { tmdb?: TmdbSearchResult }) | null
   >(null);
-  const [ratingTarget, setRatingTarget] = useState<(Recommendation & { tmdb?: TmdbSearchResult }) | null>(null);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
 
   const categorySlug = slug && isHomeCategorySlug(slug) ? slug : null;
   const config = categorySlug ? HOME_CATEGORIES[categorySlug] : null;
-
-  useEffect(() => {
-    if (config) {
-      setSortBy(config.defaultSort);
-    }
-  }, [categorySlug, config]);
+  const isInbox = categorySlug === "inbox";
+  const senderParam = typeof senderId === "string" && senderId.length > 0 ? senderId : null;
+  const senderFilter = senderFilterOverride === ALL_SENDERS ? null : senderFilterOverride ?? senderParam;
 
   const load = useCallback(async () => {
     if (!user || !config) {
@@ -79,7 +81,48 @@ export default function CategoryScreen() {
   );
 
   const activeSort = sortBy ?? config?.defaultSort ?? "rating_high";
-  const sortedItems = useMemo(() => sortBookshelfItems(items, activeSort), [activeSort, items]);
+  const inboxSenders = useMemo(() => {
+    const bySender = new Map<string, { id: string; username: string; count: number }>();
+
+    for (const item of items) {
+      const recommendation = item.recommendation;
+      if (!recommendation) {
+        continue;
+      }
+
+      const id = recommendation.from_user_id;
+      const existing = bySender.get(id);
+      bySender.set(id, {
+        id,
+        username: recommendation.from_user?.username ?? "unknown",
+        count: (existing?.count ?? 0) + 1
+      });
+    }
+
+    return [...bySender.values()].sort((a, b) => a.username.localeCompare(b.username));
+  }, [items]);
+  const visibleItems = useMemo(() => {
+    let next = items;
+
+    if (isInbox && senderFilter) {
+      next = next.filter((item) => item.recommendation?.from_user_id === senderFilter);
+    }
+
+    const trimmed = query.trim().toLowerCase();
+    if (isInbox && trimmed) {
+      next = next.filter((item) => {
+        const recommendation = item.recommendation;
+        const title = item.tmdb?.title.toLowerCase() ?? "";
+        const sender = recommendation?.from_user?.username.toLowerCase() ?? "";
+        const reason = recommendation?.reason?.toLowerCase() ?? "";
+
+        return title.includes(trimmed) || sender.includes(trimmed) || reason.includes(trimmed);
+      });
+    }
+
+    return next;
+  }, [isInbox, items, query, senderFilter]);
+  const sortedItems = useMemo(() => sortBookshelfItems(visibleItems, activeSort), [activeSort, visibleItems]);
 
   function toggleSort(optionId: CategorySortOption) {
     if (!config) {
@@ -92,21 +135,24 @@ export default function CategoryScreen() {
     });
   }
 
-  async function submitRating(input: { stars: number; notes: string; isFavorite: boolean }) {
-    if (!user || !ratingTarget) {
+  async function submitInboxRating(
+    recommendation: Recommendation & { tmdb?: TmdbSearchResult },
+    input: { stars: number; notes: string; isFavorite: boolean }
+  ) {
+    if (!user) {
       return;
     }
 
     const summary = await markRecommendationWatchedAndRate({
-      recommendation: ratingTarget,
+      recommendation,
       currentUserId: user.id,
       stars: input.stars,
       notes: input.notes,
       isFavorite: input.isFavorite
     });
 
-    const comparison = formatComparison(ratingTarget.estimated_rating, input.stars);
-    const hadEstimate = ratingTarget.estimated_rating != null && ratingTarget.estimated_rating > 0;
+    const comparison = formatComparison(recommendation.estimated_rating, input.stars);
+    const hadEstimate = recommendation.estimated_rating != null && recommendation.estimated_rating > 0;
     if (comparison || summary || !hadEstimate) {
       Alert.alert(
         "Review sent",
@@ -114,7 +160,7 @@ export default function CategoryScreen() {
       );
     }
 
-    setRatingTarget(null);
+    closeRecommendationSheet();
     await load();
   }
 
@@ -133,10 +179,63 @@ export default function CategoryScreen() {
 
   return (
     <Screen scroll={false} fill edges={["left", "right", "bottom"]} contentContainerStyle={styles.screenContent}>
-      <Stack.Screen options={{ title: config.title }} />
+      <Stack.Screen
+        options={{
+          title: config.title,
+          headerBackTitle: "",
+          headerBackVisible: false,
+          headerLeftBackgroundVisible: false,
+          unstable_headerLeftItems: () => [
+            {
+              type: "custom",
+              hidesSharedBackground: true,
+              element: (
+                <Pressable
+                  accessibilityLabel="Go back"
+                  accessibilityRole="button"
+                  hitSlop={12}
+                  onPress={() => router.back()}
+                  style={styles.headerBackButton}
+                >
+                  <Text style={styles.headerBackText}>{"<"}</Text>
+                </Pressable>
+              )
+            }
+          ]
+        }}
+      />
       <View style={styles.wrap}>
         <View style={styles.sortSection}>
           <Text style={styles.subtitle}>{config.subtitle}</Text>
+          {isInbox ? (
+            <View style={styles.inboxControls}>
+              <SearchField
+                compact
+                placeholder="Search title, sender, or note"
+                value={query}
+                onChangeText={setQuery}
+                autoCapitalize="none"
+                autoCorrect={false}
+                clearButtonMode="while-editing"
+              />
+              {inboxSenders.length > 1 ? (
+                <SortChipRow>
+                  <SortChip label={`All (${items.length})`} selected={!senderFilter} onPress={() => setSenderFilterOverride(ALL_SENDERS)} />
+                  {inboxSenders.map((sender) => (
+                    <SortChip
+                      key={sender.id}
+                      label={`@${sender.username} (${sender.count})`}
+                      selected={senderFilter === sender.id}
+                      onPress={() => setSenderFilterOverride(senderFilter === sender.id ? ALL_SENDERS : sender.id)}
+                    />
+                  ))}
+                </SortChipRow>
+              ) : null}
+              <Text style={styles.resultHint}>
+                {sortedItems.length === items.length ? `${items.length} waiting` : `${sortedItems.length} of ${items.length} waiting`}
+              </Text>
+            </View>
+          ) : null}
           <SortChipRow>
             {config.sortOptions.map((option) => (
               <SortChip
@@ -148,6 +247,8 @@ export default function CategoryScreen() {
             ))}
           </SortChipRow>
         </View>
+
+        {loading ? <GridSkeleton /> : null}
 
         {!loading && sortedItems.length === 0 ? (
           <EmptyState title="Nothing here yet" body="Check back when there's more activity." />
@@ -184,11 +285,10 @@ export default function CategoryScreen() {
         tmdb={selectedRecommendation?.tmdb}
         onClose={closeRecommendationSheet}
         onWatchLater={closeRecommendationSheet}
-        onMarkWatched={() => {
+        onSubmitRating={async (input) => {
           if (selectedRecommendation) {
-            setRatingTarget(selectedRecommendation);
+            await submitInboxRating(selectedRecommendation, input);
           }
-          setSelectedRecommendation(null);
         }}
         onPosterPress={() => {
           if (selectedRecommendation) {
@@ -203,13 +303,6 @@ export default function CategoryScreen() {
         onClose={() => setFilmDetailTarget(null)}
       />
 
-      <RatingModal
-        visible={Boolean(ratingTarget)}
-        recommendation={ratingTarget}
-        tmdb={ratingTarget?.tmdb}
-        onClose={() => setRatingTarget(null)}
-        onSubmit={submitRating}
-      />
     </Screen>
   );
 }
@@ -226,10 +319,29 @@ function createStyles(colors: ColorScheme) {
     flex: 1,
     gap: spacing.md
   },
+  headerBackButton: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingRight: spacing.md
+  },
+  headerBackText: {
+    color: colors.accent,
+    fontSize: 30,
+    fontWeight: "400",
+    lineHeight: 32
+  },
   sortSection: {
     flexGrow: 0,
     flexShrink: 0,
     gap: spacing.sm
+  },
+  inboxControls: {
+    gap: spacing.sm
+  },
+  resultHint: {
+    color: colors.muted,
+    fontSize: 12,
+    fontWeight: "700"
   },
   subtitle: {
     color: colors.muted,

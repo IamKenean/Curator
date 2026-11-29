@@ -1,9 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Pressable, StyleSheet, Text, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, StyleSheet, type PressableProps, type StyleProp, type ViewStyle } from "react-native";
+import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { spacing, type } from "../theme";
 
 type ButtonProps = Omit<PressableProps, "style"> & {
   title: string;
@@ -77,9 +78,9 @@ function createStyles(colors: ColorScheme) {
       opacity: 0.82
     },
     text: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 16,
-      fontWeight: "700"
+      fontSize: 16
     },
     textCompact: {
       fontSize: 15

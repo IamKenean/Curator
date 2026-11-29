@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { formatStarRating } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { posterBaseUrl, spacing } from "../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { FriendActivityFeedItem } from "../types";
 import { UserAvatar } from "./UserAvatar";
 
@@ -18,15 +19,15 @@ export function FriendActivityGridCell({ item, width, onProfilePress }: FriendAc
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const posterUri = item.tmdb?.poster_path ? `${posterBaseUrl}${item.tmdb.poster_path}` : undefined;
-  const posterHeight = width * 1.45;
+  const height = posterHeight(width);
 
   return (
     <View style={[styles.cell, { width }]}>
-      <View style={[styles.posterWrap, { height: posterHeight }]}>
+      <View style={[styles.posterWrap, { height }]}>
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={[styles.poster, { width, height: posterHeight }]} />
+          <Image source={{ uri: posterUri }} style={[styles.poster, { width, height }]} />
         ) : (
-          <View style={[styles.poster, styles.posterFallback, { width, height: posterHeight }]}>
+          <View style={[styles.poster, styles.posterFallback, { width, height }]}>
             <Text style={styles.fallbackText}>No Poster</Text>
           </View>
         )}
@@ -70,7 +71,7 @@ function createStyles(colors: ColorScheme) {
     },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 10
+      borderRadius: POSTER_RADIUS
     },
     posterFallback: {
       alignItems: "center",

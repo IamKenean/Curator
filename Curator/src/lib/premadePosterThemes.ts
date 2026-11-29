@@ -43,6 +43,7 @@ export const PREMADE_POSTER_THEMES: PremadePosterTheme[] = [
       star: "#F4C542",
       text: "#F5F0E8",
       muted: "#9A8FA8",
+      subtle: "#7A7088",
       border: "#2A2034",
       success: "#51CF66"
     },
@@ -60,6 +61,7 @@ export const PREMADE_POSTER_THEMES: PremadePosterTheme[] = [
       star: "#FFB347",
       text: "#E8EEF5",
       muted: "#7A8A9A",
+      subtle: "#657585",
       border: "#1C2836",
       success: "#51CF66"
     },
@@ -77,6 +79,7 @@ export const PREMADE_POSTER_THEMES: PremadePosterTheme[] = [
       star: "#E8B84A",
       text: "#F0EDE4",
       muted: "#8A9088",
+      subtle: "#6E746C",
       border: "#242C28",
       success: "#51CF66"
     },
@@ -94,6 +97,7 @@ export const PREMADE_POSTER_THEMES: PremadePosterTheme[] = [
       star: "#7AB8D4",
       text: "#F0F4F8",
       muted: "#8898A4",
+      subtle: "#6E7E8A",
       border: "#1E2830",
       success: "#51CF66"
     }

@@ -41,11 +41,19 @@ export type FriendReviewItem = {
   reviewSnippet: string;
 };
 
-export type FriendsLeaderboardPreview = {
-  topTrust: { friendId: string; username: string; percent: number } | null;
-  topTaste: { friendId: string; username: string; percent: number } | null;
-  mostActive: { friendId: string; username: string; label: string } | null;
+export type FriendsLeaderboardTab = "trust" | "taste" | "active" | "hit_rate";
+
+export type FriendsLeaderboardRow = {
+  rank: number;
+  friend: UserProfile;
+  badge: string;
+  primaryValue: string;
+  primaryLabel: string;
+  secondaryValue?: string;
+  accentPercent?: number | null;
 };
+
+export type FriendsLeaderboards = Record<FriendsLeaderboardTab, FriendsLeaderboardRow[]>;
 
 export type FriendsFeedSections = {
   trustCarousel: FriendsTrustCarouselItem[];
@@ -53,35 +61,10 @@ export type FriendsFeedSections = {
   reviews: FriendReviewItem[];
   trending: TrendingCircleItem[];
   latestActivity: FriendActivityFeedItem[];
-  leaderboard: FriendsLeaderboardPreview;
 };
-
-const POSITIVE_REVIEW_SNIPPETS = [
-  "Instant favorite.",
-  "This wrecked me.",
-  "Can't stop thinking about it.",
-  "Perfect watch.",
-  "Already rewatched it."
-] as const;
-
-const MIXED_REVIEW_SNIPPETS = [
-  "Interesting but uneven.",
-  "Wanted to love it more.",
-  "Creepy atmosphere but lost me in the third act.",
-  "Good ideas, messy execution.",
-  "Not for me, but I get the hype."
-] as const;
 
 function titleKey(tmdbId: number, mediaType: MediaType) {
   return `${mediaType}-${tmdbId}`;
-}
-
-function hashIndex(seed: string, modulo: number) {
-  let hash = 0;
-  for (let index = 0; index < seed.length; index += 1) {
-    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
-  }
-  return hash % modulo;
 }
 
 export function timeAgoLabel(dateString: string) {
@@ -106,12 +89,6 @@ export function timeAgoLabel(dateString: string) {
   }
   const weeks = Math.floor(days / 7);
   return weeks === 1 ? "1w ago" : `${weeks}w ago`;
-}
-
-export function buildReviewSnippet(activity: FriendActivityFeedItem) {
-  const pool = activity.rating_value >= 4 ? POSITIVE_REVIEW_SNIPPETS : MIXED_REVIEW_SNIPPETS;
-  const seed = `${activity.user_id}-${activity.tmdb_id}-${activity.rating_value}`;
-  return pool[hashIndex(seed, pool.length)];
 }
 
 export function buildTrustCarousel(friendItems: FriendListItem[]): FriendsTrustCarouselItem[] {
@@ -235,51 +212,113 @@ function mergeTrending(primary: TrendingCircleItem[], secondary: TrendingCircleI
 
 function buildReviews(activity: FriendActivityFeedItem[]): FriendReviewItem[] {
   return activity
-    .filter((item) => item.rating_value >= 4 || item.rating_value <= 3)
+    .filter((item) => Boolean(item.notes?.trim()))
     .slice(0, 6)
     .map((item) => ({
       key: `${item.user_id}-${item.tmdb_id}-${item.rated_at}`,
       activity: item,
-      reviewSnippet: buildReviewSnippet(item)
+      reviewSnippet: item.notes!.trim()
     }));
 }
 
-function buildLeaderboard(friendItems: FriendListItem[]): FriendsLeaderboardPreview {
-  const topTrust = [...friendItems]
+function badgeForRank(rank: number, tab: FriendsLeaderboardTab) {
+  if (rank === 1) {
+    switch (tab) {
+      case "trust":
+        return "Closest seat";
+      case "taste":
+        return "Same house";
+      case "active":
+        return "Still in";
+      case "hit_rate":
+        return "Best bills";
+    }
+  }
+  if (rank === 2) {
+    return "Next seat";
+  }
+  if (rank === 3) {
+    return "Third seat";
+  }
+  return "";
+}
+
+export function buildFriendsLeaderboards(friendItems: FriendListItem[]): FriendsLeaderboards {
+  const uniqueItems: FriendListItem[] = [];
+  const seen = new Set<string>();
+  for (const item of friendItems) {
+    const friendId = item.friend?.id;
+    if (!friendId || !item.friend?.username || seen.has(friendId)) {
+      continue;
+    }
+    seen.add(friendId);
+    uniqueItems.push(item);
+  }
+
+  const trust = [...uniqueItems]
     .filter((item) => item.trustScore)
-    .sort((a, b) => (b.trustScore?.score ?? 0) - (a.trustScore?.score ?? 0))[0];
+    .sort((a, b) => (b.trustScore?.score ?? 0) - (a.trustScore?.score ?? 0))
+    .map((item, index) => {
+      const rank = index + 1;
+      const percent = trustScoreToPercent(item.trustScore!.score);
+      return {
+        rank,
+        friend: item.friend,
+        badge: badgeForRank(rank, "trust"),
+        primaryValue: `${percent}%`,
+        primaryLabel: "trust score",
+        accentPercent: percent
+      };
+    });
 
-  const topTaste = [...friendItems]
+  const taste = [...uniqueItems]
     .filter((item) => item.tasteMatchPercent != null)
-    .sort((a, b) => (b.tasteMatchPercent ?? 0) - (a.tasteMatchPercent ?? 0))[0];
+    .sort((a, b) => (b.tasteMatchPercent ?? 0) - (a.tasteMatchPercent ?? 0))
+    .map((item, index) => {
+      const rank = index + 1;
+      const percent = item.tasteMatchPercent!;
+      return {
+        rank,
+        friend: item.friend,
+        badge: badgeForRank(rank, "taste"),
+        primaryValue: `${percent}%`,
+        primaryLabel: "taste match",
+        accentPercent: percent
+      };
+    });
 
-  const mostActive = [...friendItems]
+  const active = [...uniqueItems]
     .filter((item) => item.lastActiveAt)
-    .sort((a, b) => new Date(b.lastActiveAt ?? 0).getTime() - new Date(a.lastActiveAt ?? 0).getTime())[0];
+    .sort((a, b) => new Date(b.lastActiveAt ?? 0).getTime() - new Date(a.lastActiveAt ?? 0).getTime())
+    .map((item, index) => {
+      const rank = index + 1;
+      return {
+        rank,
+        friend: item.friend,
+        badge: badgeForRank(rank, "active"),
+        primaryValue: item.activityLine,
+        primaryLabel: "last active",
+        secondaryValue: item.sentCount > 0 ? `${item.sentCount} rec${item.sentCount === 1 ? "" : "s"} sent` : undefined
+      };
+    });
 
-  return {
-    topTrust: topTrust?.trustScore
-      ? {
-          friendId: topTrust.friend.id,
-          username: topTrust.friend.username,
-          percent: trustScoreToPercent(topTrust.trustScore.score)
-        }
-      : null,
-    topTaste: topTaste?.tasteMatchPercent != null
-      ? {
-          friendId: topTaste.friend.id,
-          username: topTaste.friend.username,
-          percent: topTaste.tasteMatchPercent
-        }
-      : null,
-    mostActive: mostActive
-      ? {
-          friendId: mostActive.friend.id,
-          username: mostActive.friend.username,
-          label: mostActive.activityLine
-        }
-      : null
-  };
+  const hitRate = [...uniqueItems]
+    .filter((item) => item.hitRateWithYou != null)
+    .sort((a, b) => (b.hitRateWithYou ?? 0) - (a.hitRateWithYou ?? 0))
+    .map((item, index) => {
+      const rank = index + 1;
+      const percent = trustScoreToPercent(item.hitRateWithYou!);
+      return {
+        rank,
+        friend: item.friend,
+        badge: badgeForRank(rank, "hit_rate"),
+        primaryValue: `${percent}%`,
+        primaryLabel: "hit rate with you",
+        accentPercent: percent
+      };
+    });
+
+  return { trust, taste, active, hit_rate: hitRate };
 }
 
 export function buildFriendsFeedSections(
@@ -305,7 +344,6 @@ export function buildFriendsFeedSections(
     lovedThisWeek,
     reviews: buildReviews(activity),
     trending,
-    latestActivity: activity.slice(0, 8),
-    leaderboard: buildLeaderboard(friendItems)
+    latestActivity: activity.slice(0, 8)
   };
 }

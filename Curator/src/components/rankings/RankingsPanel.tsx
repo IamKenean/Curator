@@ -1,28 +1,49 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import {
   addToTop10,
-  getUserTop10,
   removeFromTop10,
   reorderTop10
 } from "../../lib/userRankings";
-import { DEFAULT_RANKING_LIST_TYPE, rankingListLabel } from "../../lib/rankingListTypes";
+import {
+  clearRankingList,
+  createUserCustomRankingList,
+  deleteCustomRankingList,
+  findCustomListId
+} from "../../lib/userRankingLists";
+import {
+  DEFAULT_RANKING_LIST_TYPE,
+  isCustomRankingListType,
+  rankingListLabel
+} from "../../lib/rankingListTypes";
 import {
   getTitleRating,
-  getUserRatingCount,
-  isRankingsBackendReady,
   isRankingsUnlocked,
   RANKINGS_UNLOCK_RATING_COUNT,
   TOP_10_SIZE,
   upsertTitleRating
 } from "../../lib/titleRatings";
+import {
+  fetchUserRankingsSnapshot,
+  peekUserRankingsCache,
+  preloadUserRankings,
+  setUserRankingsCache,
+  type UserRankingsSnapshot
+} from "../../lib/rankingsPreload";
 import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
 import { spacing } from "../../theme";
-import type { RankingListType, TmdbSearchResult, UserRanking } from "../../types";
+import type { RankingListType, TmdbSearchResult, UserRanking, UserRankingListMeta } from "../../types";
 import { MovieSearchModal } from "../MovieSearchModal";
 import { QuickRatingModal } from "../QuickRatingModal";
+import {
+  defaultPublishedRankingTitle,
+  savePublishedRanking,
+  userRankingsToPublishedFilms
+} from "../../lib/publishedRankings";
+import { PublishRankingSheet } from "./PublishRankingSheet";
 import { RankingsListTypePicker } from "./RankingsListTypePicker";
 import { RankingsUnlockGate } from "./RankingsUnlockGate";
 import { Top10RankingList } from "./Top10RankingList";
@@ -34,62 +55,107 @@ type RankingsPanelProps = {
   readOnly?: boolean;
 };
 
+function applySnapshot(
+  snapshot: UserRankingsSnapshot,
+  setters: {
+    setBackendReady: (value: boolean) => void;
+    setCustomLists: (value: UserRankingListMeta[]) => void;
+    setRankings: (value: UserRanking[]) => void;
+    setRatingCount: (value: number) => void;
+    setUnlocked: (value: boolean) => void;
+  }
+) {
+  setters.setBackendReady(snapshot.backendReady);
+  setters.setCustomLists(snapshot.customLists);
+  setters.setRankings(snapshot.rankings);
+  setters.setRatingCount(snapshot.ratingCount);
+  setters.setUnlocked(snapshot.unlocked);
+}
+
 export function RankingsPanel({
   active = true,
   onGoToInbox,
   userId: viewUserId,
   readOnly = false
 }: RankingsPanelProps) {
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const targetUserId = viewUserId ?? user?.id;
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const initialCache = targetUserId ? peekUserRankingsCache(targetUserId, DEFAULT_RANKING_LIST_TYPE) : null;
   const [loading, setLoading] = useState(false);
-  const [backendReady, setBackendReady] = useState(true);
-  const [ratingCount, setRatingCount] = useState(0);
-  const [unlocked, setUnlocked] = useState(false);
-  const [rankings, setRankings] = useState<UserRanking[]>([]);
+  const [backendReady, setBackendReady] = useState(initialCache?.backendReady ?? true);
+  const [ratingCount, setRatingCount] = useState(initialCache?.ratingCount ?? 0);
+  const [unlocked, setUnlocked] = useState(initialCache?.unlocked ?? false);
+  const [rankings, setRankings] = useState<UserRanking[]>(initialCache?.rankings ?? []);
   const [searchOpen, setSearchOpen] = useState(false);
   const [ratingTarget, setRatingTarget] = useState<TmdbSearchResult | null>(null);
   const [pendingAdd, setPendingAdd] = useState<TmdbSearchResult | null>(null);
   const [listType, setListType] = useState<RankingListType>(DEFAULT_RANKING_LIST_TYPE);
+  const [customLists, setCustomLists] = useState<UserRankingListMeta[]>(initialCache?.customLists ?? []);
+  const [publishOpen, setPublishOpen] = useState(false);
+
+  const applyCachedSnapshot = useCallback((snapshot: UserRankingsSnapshot) => {
+    applySnapshot(snapshot, {
+      setBackendReady,
+      setCustomLists,
+      setRankings,
+      setRatingCount,
+      setUnlocked
+    });
+  }, []);
 
   const load = useCallback(async () => {
     if (!targetUserId) {
       return;
     }
 
-    setLoading(true);
+    const cached = peekUserRankingsCache(targetUserId, listType);
+    const hasWarmCache = Boolean(cached);
+    if (cached) {
+      applyCachedSnapshot(cached);
+    }
+
+    if (!hasWarmCache) {
+      setLoading(true);
+    }
+
     try {
-      const ready = await isRankingsBackendReady();
-      setBackendReady(ready);
-
-      if (readOnly) {
-        const top10 = await getUserTop10(targetUserId, listType);
-        setRatingCount(0);
-        setUnlocked(true);
-        setRankings(top10);
-        return;
+      const snapshot = await fetchUserRankingsSnapshot(targetUserId, listType, {
+        readOnly,
+        currentUserId: readOnly ? undefined : user?.id
+      });
+      applyCachedSnapshot(snapshot);
+      if (!readOnly && user?.id === targetUserId) {
+        setUserRankingsCache(targetUserId, listType, snapshot);
       }
-
-      if (!user) {
-        return;
-      }
-
-      const [count, isUnlocked, top10] = await Promise.all([
-        getUserRatingCount(user.id),
-        isRankingsUnlocked(user.id),
-        getUserTop10(user.id, listType)
-      ]);
-      setRatingCount(count);
-      setUnlocked(isUnlocked);
-      setRankings(top10);
     } catch (error) {
       Alert.alert("Could not load rankings", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [listType, readOnly, targetUserId, user]);
+  }, [applyCachedSnapshot, listType, readOnly, targetUserId, user?.id]);
+
+  useEffect(() => {
+    if (!targetUserId) {
+      return;
+    }
+
+    const cached = peekUserRankingsCache(targetUserId, listType);
+    if (cached) {
+      applyCachedSnapshot(cached);
+    }
+  }, [applyCachedSnapshot, listType, targetUserId]);
+
+  useEffect(() => {
+    if (!targetUserId || readOnly) {
+      return;
+    }
+
+    if (user?.id === targetUserId) {
+      void preloadUserRankings(targetUserId, listType);
+    }
+  }, [listType, readOnly, targetUserId, user?.id]);
 
   useEffect(() => {
     if (active) {
@@ -166,7 +232,7 @@ export function RankingsPanel({
       (ranking) => ranking.tmdb_id === item.id && ranking.media_type === item.media_type
     );
     if (existing) {
-      Alert.alert("Already ranked", `This film is already in your Top 10 ${rankingListLabel(listType)}.`);
+      Alert.alert("Already ranked", `This film is already in your Top 10 ${rankingListLabel(listType, customLists)}.`);
       return;
     }
 
@@ -192,6 +258,50 @@ export function RankingsPanel({
     const toAdd = pendingAdd ?? ratingTarget;
     setRatingTarget(null);
     await finalizeAdd(toAdd);
+  }
+
+  async function handleCreateList(name: string) {
+    if (!user || readOnly) {
+      return;
+    }
+
+    try {
+      const created = await createUserCustomRankingList(user.id, name);
+      setCustomLists((current) => [...current, created]);
+      setListType(created.list_type);
+    } catch (error) {
+      Alert.alert("Could not create list", (error as Error).message);
+      throw error;
+    }
+  }
+
+  async function handleDeleteList(selectedListType: RankingListType) {
+    if (!user || readOnly) {
+      return;
+    }
+
+    try {
+      if (isCustomRankingListType(selectedListType)) {
+        const listId = findCustomListId(selectedListType);
+        if (!listId) {
+          return;
+        }
+        await deleteCustomRankingList(listId);
+        setCustomLists((current) => current.filter((list) => list.id !== listId));
+      } else {
+        await clearRankingList(user.id, selectedListType);
+      }
+
+      if (listType === selectedListType) {
+        setListType(DEFAULT_RANKING_LIST_TYPE);
+        setRankings([]);
+      }
+
+      await load();
+    } catch (error) {
+      Alert.alert("Could not update list", (error as Error).message);
+      throw error;
+    }
   }
 
   if (!targetUserId) {
@@ -242,18 +352,56 @@ export function RankingsPanel({
 
   const emptySlots = readOnly ? 0 : Math.max(0, TOP_10_SIZE - rankings.length);
   const ownerLabel = readOnly ? "THEIR TOP 10" : "YOUR TOP 10";
+  const publishTitleDefault = defaultPublishedRankingTitle(
+    profile?.username ?? "you",
+    listType,
+    customLists
+  );
+  const publishFilms = userRankingsToPublishedFilms(rankings);
+
+  async function handlePublish(input: { title: string; featured: boolean }) {
+    if (!user) {
+      return;
+    }
+
+    await savePublishedRanking({
+      userId: user.id,
+      username: profile?.username ?? "you",
+      listType,
+      title: input.title,
+      films: publishFilms,
+      featured: input.featured
+    });
+    Alert.alert("Published", "Your ranking is live. Friends can find it in Rankings search.");
+  }
 
   return (
     <View style={styles.wrap}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.heading}>{ownerLabel}</Text>
-          <RankingsListTypePicker value={listType} onChange={setListType} />
+          <RankingsListTypePicker
+            value={listType}
+            customLists={customLists}
+            readOnly={readOnly}
+            onChange={setListType}
+            onCreateList={readOnly ? undefined : handleCreateList}
+            onDeleteList={readOnly ? undefined : handleDeleteList}
+          />
         </View>
         {!readOnly ? (
-          <Pressable onPress={() => setSearchOpen(true)} style={styles.addButton}>
-            <Text style={styles.addButtonText}>+ Add film</Text>
-          </Pressable>
+          <View style={styles.headerActions}>
+            <Pressable
+              disabled={rankings.length === 0}
+              onPress={() => setPublishOpen(true)}
+              style={[styles.publishButton, rankings.length === 0 && styles.headerButtonDisabled]}
+            >
+              <Text style={styles.publishButtonText}>Publish</Text>
+            </Pressable>
+            <Pressable onPress={() => setSearchOpen(true)} style={styles.addButton}>
+              <Text style={styles.addButtonText}>+ Add film</Text>
+            </Pressable>
+          </View>
         ) : null}
       </View>
 
@@ -275,7 +423,7 @@ export function RankingsPanel({
         <>
           <MovieSearchModal
             visible={searchOpen}
-            subtitle={`Add a film to your Top 10 ${rankingListLabel(listType)}.`}
+            subtitle={`Add a film to your Top 10 ${rankingListLabel(listType, customLists)}.`}
             onClose={() => setSearchOpen(false)}
             onSelect={(item) => void handleSearchSelect(item)}
           />
@@ -288,6 +436,14 @@ export function RankingsPanel({
               setPendingAdd(null);
             }}
             onSubmit={handleRateBeforeAdd}
+          />
+
+          <PublishRankingSheet
+            defaultTitle={publishTitleDefault}
+            films={publishFilms}
+            visible={publishOpen}
+            onClose={() => setPublishOpen(false)}
+            onPublish={handlePublish}
           />
         </>
       ) : null}
@@ -321,6 +477,25 @@ function createStyles(colors: ColorScheme) {
       fontSize: 11,
       fontWeight: "800",
       letterSpacing: 0.8
+    },
+    headerActions: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.xs
+    },
+    publishButton: {
+      backgroundColor: colors.accent,
+      borderRadius: 999,
+      paddingHorizontal: spacing.md,
+      paddingVertical: spacing.xs
+    },
+    publishButtonText: {
+      color: "#fff",
+      fontSize: 12,
+      fontWeight: "800"
+    },
+    headerButtonDisabled: {
+      opacity: 0.45
     },
     addButton: {
       backgroundColor: colors.card,

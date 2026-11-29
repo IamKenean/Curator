@@ -4,29 +4,38 @@ import { StatusBar } from "expo-status-bar";
 import { StyleSheet } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { AuthRouteGuard } from "../src/components/AuthRouteGuard";
 import { ConfigErrorScreen } from "../src/components/ConfigErrorScreen";
 import { SplashGate } from "../src/components/SplashGate";
 import { getBlockingEnvIssues } from "../src/lib/env";
 import { AuthProvider } from "../src/providers/AuthProvider";
+import { FontProvider } from "../src/providers/FontProvider";
 import { MockDataProvider } from "../src/providers/MockDataProvider";
 import { NotificationProvider } from "../src/providers/NotificationProvider";
 import { ThemeProvider, useTheme } from "../src/providers/ThemeProvider";
+import { luminance } from "../src/lib/colorUtils";
+import { fonts } from "../src/theme";
 
 function ThemedStack() {
   const { colors } = useTheme();
+  const statusBarStyle = luminance(colors.background) > 0.45 ? "dark" : "light";
 
   return (
-    <Stack
+    <>
+      <StatusBar style={statusBarStyle} />
+      <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
-        headerTitleStyle: { fontWeight: "800" },
+        headerTitleStyle: { fontFamily: fonts.uiMedium, fontWeight: "400" },
         contentStyle: { backgroundColor: colors.background }
       }}
     >
       <Stack.Screen name="index" options={{ headerShown: false }} />
-      <Stack.Screen name="auth/sign-in" options={{ title: "Sign In" }} />
-      <Stack.Screen name="auth/sign-up" options={{ title: "Sign Up" }} />
+      <Stack.Screen name="auth/sign-in" options={{ headerShown: false }} />
+      <Stack.Screen name="auth/sign-up" options={{ headerShown: false }} />
+      <Stack.Screen name="auth/reset" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="sent" options={{ title: "Sent" }} />
       <Stack.Screen name="rated" options={{ title: "Rated" }} />
@@ -35,6 +44,7 @@ function ThemedStack() {
       <Stack.Screen name="list/[id]" options={{ title: "List" }} />
       <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
     </Stack>
+    </>
   );
 }
 
@@ -53,18 +63,20 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={styles.root}>
       <SafeAreaProvider>
-        <ThemeProvider>
-          <SplashGate>
+        <FontProvider>
+          <ThemeProvider>
             <AuthProvider>
-              <MockDataProvider>
-                <NotificationProvider>
-                  <StatusBar style="light" />
-                  <ThemedStack />
-                </NotificationProvider>
-              </MockDataProvider>
+              <AuthRouteGuard />
+              <SplashGate>
+                <MockDataProvider>
+                  <NotificationProvider>
+                    <ThemedStack />
+                  </NotificationProvider>
+                </MockDataProvider>
+              </SplashGate>
             </AuthProvider>
-          </SplashGate>
-        </ThemeProvider>
+          </ThemeProvider>
+        </FontProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );

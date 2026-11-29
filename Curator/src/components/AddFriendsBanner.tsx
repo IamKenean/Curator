@@ -1,6 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, type ReactNode } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
+import { shareCuratorInvite } from "../lib/invite";
+import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
 import { spacing } from "../theme";
@@ -11,6 +14,7 @@ type AddFriendsBannerProps = {
 };
 
 export function AddFriendsBanner({ onAddFriends }: AddFriendsBannerProps) {
+  const { profile } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -19,14 +23,23 @@ export function AddFriendsBanner({ onAddFriends }: AddFriendsBannerProps) {
       <View style={styles.copy}>
         <View style={styles.labelRow}>
           <Ionicons name="people-outline" size={16} color={colors.accent} />
-          <Text style={styles.eyebrow}>Friends unlock Curator</Text>
+          <Text style={styles.eyebrow}>Following unlocks Curator</Text>
         </View>
-        <Text style={styles.title}>Add friends to see real recommendations</Text>
+        <Text style={styles.title}>Find people to see real recommendations</Text>
         <Text style={styles.body}>
-          Your feed fills up when friends send picks, rate titles, and build trust with you.
+          Your feed fills up when people you follow send picks, rate titles, and build trust with you.
         </Text>
       </View>
-      <Button title="Add friends" onPress={onAddFriends} />
+      <View style={styles.actions}>
+        <Button title="Find people" onPress={onAddFriends} style={styles.action} />
+        <Button
+          title="Invite"
+          variant="secondary"
+          icon="share-outline"
+          onPress={() => void shareCuratorInvite(profile?.username)}
+          style={styles.action}
+        />
+      </View>
     </View>
   );
 }
@@ -88,6 +101,13 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 14,
       lineHeight: 20
+    },
+    actions: {
+      flexDirection: "row",
+      gap: spacing.sm
+    },
+    action: {
+      flex: 1
     }
   });
 }

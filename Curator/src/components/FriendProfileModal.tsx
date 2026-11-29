@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { trustColorForPercent } from "../lib/trustColors";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
@@ -135,7 +136,7 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "flex-end"
     },
     backdrop: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.72)"
     },
     sheet: {

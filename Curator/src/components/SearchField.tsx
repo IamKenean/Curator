@@ -3,25 +3,26 @@ import { forwardRef, useMemo } from "react";
 import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { spacing, type } from "../theme";
 
 type SearchFieldProps = TextInputProps & {
   compact?: boolean;
+  fill?: boolean;
 };
 
 export const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField(
-  { style, compact = false, ...props },
+  { style, compact = false, fill = false, ...props },
   ref
 ) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <View style={[styles.wrap, compact && styles.wrapCompact]}>
-      <Ionicons name="search" size={compact ? 16 : 18} color={colors.muted} style={styles.icon} />
+    <View style={[styles.wrap, compact && styles.wrapCompact, fill && styles.wrapFill]}>
+      <Ionicons name="search" size={compact ? 16 : 18} color={colors.subtle} style={styles.icon} />
       <TextInput
         ref={ref}
-        placeholderTextColor={colors.muted}
+        placeholderTextColor={colors.subtle}
         selectionColor={colors.accent}
         style={[styles.input, compact && styles.inputCompact, style]}
         {...props}
@@ -47,13 +48,19 @@ function createStyles(colors: ColorScheme) {
       minHeight: 40,
       paddingHorizontal: spacing.sm + 2
     },
+    wrapFill: {
+      flex: 1,
+      minWidth: 0
+    },
     icon: {
       marginRight: spacing.sm
     },
     input: {
+      ...type.ui,
       color: colors.text,
       flex: 1,
       fontSize: 16,
+      minWidth: 0,
       paddingVertical: spacing.sm
     },
     inputCompact: {

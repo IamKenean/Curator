@@ -1,47 +1,44 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useMemo } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import type { PutMeOnSort } from "../../lib/putMeOnFeed";
-import type { ActivePutMeOnRequest } from "../../lib/putMeOnRequests";
-import { MAX_USER_PUT_ME_ON_REQUESTS } from "../../lib/putMeOnRequests";
 import type { PutMeOnRequest } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { spacing } from "../../theme";
-import { PutMeOnActiveRequestCard } from "./PutMeOnActiveRequestCard";
+import type { TmdbSearchResult } from "../../types";
+import { BackdropMosaic } from "./BackdropMosaic";
 import { PutMeOnRequestCard } from "./PutMeOnRequestCard";
 
-type RequestsTab = "yours" | "open";
-
 const SORT_LABELS: Record<PutMeOnSort, string> = {
-  newest: "Newest",
   most_responses: "Most responses",
   ending_soon: "Ending soon"
 };
 
 type PutMeOnRequestsPanelProps = {
-  yourRequests: ActivePutMeOnRequest[];
   openRequests: PutMeOnRequest[];
   sortBy: PutMeOnSort;
-  onCreatePress: () => void;
-  onDeleteRequest: (requestId: string) => void;
+  mosaicPool?: string[];
+  mosaicSeed?: number;
+  hideHeader?: boolean;
   onPutThemOn: (ownerId: string, requestId: string) => void;
   onCycleSort: () => void;
+  onOpenFilm?: (film: TmdbSearchResult) => void;
 };
 
 export function PutMeOnRequestsPanel({
-  yourRequests,
   openRequests,
   sortBy,
-  onCreatePress,
-  onDeleteRequest,
+  mosaicPool = [],
+  mosaicSeed = 0,
+  hideHeader = false,
   onPutThemOn,
-  onCycleSort
+  onCycleSort,
+  onOpenFilm
 }: PutMeOnRequestsPanelProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [activeTab, setActiveTab] = useState<RequestsTab>("open");
-  const canCreate = yourRequests.length < MAX_USER_PUT_ME_ON_REQUESTS;
 
   const sortedOpen = useMemo(() => {
     const copy = [...openRequests];
@@ -50,7 +47,7 @@ export function PutMeOnRequestsPanel({
       return copy;
     }
     if (sortBy === "ending_soon") {
-      copy.sort((a, b) => a.responseCount - b.responseCount);
+      copy.sort((a, b) => a.daysLeft - b.daysLeft);
       return copy;
     }
     return copy;
@@ -58,72 +55,37 @@ export function PutMeOnRequestsPanel({
 
   return (
     <View style={styles.section}>
-      <View style={styles.header}>
-        <View style={styles.tabs}>
-          <Pressable
-            onPress={() => setActiveTab("yours")}
-            style={[styles.tab, activeTab === "yours" && styles.tabSelected]}
-          >
-            <Text style={[styles.tabText, activeTab === "yours" && styles.tabTextSelected]}>Your requests</Text>
-          </Pressable>
-          <Pressable
-            onPress={() => setActiveTab("open")}
-            style={[styles.tab, activeTab === "open" && styles.tabSelected]}
-          >
-            <Text style={[styles.tabText, activeTab === "open" && styles.tabTextSelected]}>
-              Open requests{openRequests.length > 0 ? ` (${openRequests.length})` : ""}
-            </Text>
-          </Pressable>
-        </View>
-
-        {activeTab === "yours" ? (
-          canCreate ? (
-            <Pressable onPress={onCreatePress} style={styles.createButton}>
-              <Ionicons name="add" size={16} color={colors.accent} />
-              <Text style={styles.createText}>Create</Text>
-            </Pressable>
-          ) : (
-            <Text style={styles.fullHint}>2/2 active</Text>
-          )
-        ) : (
+      {hideHeader ? null : (
+        <View style={styles.header}>
+          <Text style={styles.sectionLabel}>Open requests</Text>
           <Pressable onPress={onCycleSort} style={styles.sortButton}>
             <Text style={styles.sortText}>{SORT_LABELS[sortBy]}</Text>
-            <Ionicons name="chevron-down" size={12} color={colors.muted} />
+            <Ionicons name="chevron-down" size={12} color={colors.text} />
           </Pressable>
-        )}
-      </View>
+        </View>
+      )}
 
-      {activeTab === "yours" ? (
-        <View style={styles.panelBody}>
-          {yourRequests.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Ionicons name="chatbubble-ellipses-outline" size={22} color={colors.muted} />
-              <Text style={styles.emptyTitle}>Ask friends to put you on</Text>
-              <Text style={styles.emptyBody}>Post what you're in the mood for and let them fill it with hidden picks.</Text>
-            </View>
-          ) : (
-            yourRequests.map((request) => (
-              <PutMeOnActiveRequestCard
-                key={request.id}
-                request={request}
-                onLongPress={() => onDeleteRequest(request.id)}
-              />
-            ))
-          )}
+      {sortedOpen.length === 0 ? (
+        <View style={styles.emptyCard}>
+          <BackdropMosaic pool={mosaicPool} salt="open-empty" seed={mosaicSeed} />
+          <View style={styles.emptyCopy}>
+            <Ionicons name="people-outline" size={22} color={colors.muted} />
+            <Text style={styles.emptyTitle}>No open requests</Text>
+            <Text style={styles.emptyBody}>When friends ask for recs, they'll show up here.</Text>
+          </View>
         </View>
       ) : (
         <View style={styles.panelBody}>
-          {sortedOpen.length === 0 ? (
-            <View style={styles.emptyCard}>
-              <Ionicons name="people-outline" size={22} color={colors.muted} />
-              <Text style={styles.emptyTitle}>No open requests</Text>
-              <Text style={styles.emptyBody}>When friends ask for recs, they'll show up here.</Text>
-            </View>
-          ) : (
-            sortedOpen.map((request) => (
-              <PutMeOnRequestCard key={request.id} request={request} onPutThemOn={onPutThemOn} />
-            ))
-          )}
+          {sortedOpen.map((request) => (
+            <PutMeOnRequestCard
+              key={request.id}
+              mosaicPool={mosaicPool}
+              mosaicSeed={mosaicSeed}
+              request={request}
+              onOpenFilm={onOpenFilm}
+              onPutThemOn={onPutThemOn}
+            />
+          ))}
         </View>
       )}
     </View>
@@ -138,48 +100,15 @@ function createStyles(colors: ColorScheme) {
     header: {
       alignItems: "center",
       flexDirection: "row",
-      gap: spacing.sm,
-      justifyContent: "space-between"
+      justifyContent: "space-between",
+      minHeight: 24
     },
-    tabs: {
-      flex: 1,
-      flexDirection: "row",
-      gap: spacing.xs
-    },
-    tab: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: spacing.sm + 2,
-      paddingVertical: spacing.xs + 2
-    },
-    tabSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent
-    },
-    tabText: {
-      color: colors.muted,
+    sectionLabel: {
+      color: colors.text,
       fontSize: 11,
-      fontWeight: "700"
-    },
-    tabTextSelected: {
-      color: colors.text
-    },
-    createButton: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 2
-    },
-    createText: {
-      color: colors.accent,
-      fontSize: 12,
-      fontWeight: "800"
-    },
-    fullHint: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700"
+      fontWeight: "700",
+      letterSpacing: 0.8,
+      textTransform: "uppercase"
     },
     sortButton: {
       alignItems: "center",
@@ -187,7 +116,7 @@ function createStyles(colors: ColorScheme) {
       gap: 2
     },
     sortText: {
-      color: colors.muted,
+      color: colors.text,
       fontSize: 11,
       fontWeight: "700"
     },
@@ -195,11 +124,14 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm
     },
     emptyCard: {
-      alignItems: "center",
       backgroundColor: colors.card,
       borderColor: colors.border,
       borderRadius: 14,
       borderWidth: 1,
+      overflow: "hidden"
+    },
+    emptyCopy: {
+      alignItems: "center",
       gap: spacing.xs,
       padding: spacing.lg
     },

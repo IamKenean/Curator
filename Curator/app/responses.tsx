@@ -1,6 +1,7 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, StyleSheet, Text, View } from "react-native";
+import { Alert, StyleSheet, View } from "react-native";
+import { Text } from "../src/components/AppText";
 import { Button } from "../src/components/Button";
 import { EmptyState } from "../src/components/EmptyState";
 import { PosterCard } from "../src/components/PosterCard";

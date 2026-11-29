@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import { useMemo, useRef, useState } from "react";
-import { PanResponder, Platform, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
+import { Text } from "./AppText";
 import { formatStarRating, ratingFromTouchX, starLabel } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
@@ -16,6 +17,7 @@ type StarRatingPickerProps = {
   showClear?: boolean;
   compact?: boolean;
   sendStyle?: boolean;
+  dense?: boolean;
   emptyLabel?: string;
   starEmptyColor?: string;
   onInteractionChange?: (active: boolean) => void;
@@ -23,7 +25,6 @@ type StarRatingPickerProps = {
 
 const STAR_COUNT = 5;
 const STAR_SIZE = 36;
-const DRAG_THRESHOLD = 8;
 const TRACK_SLOT_HEIGHT = STAR_SIZE + spacing.sm * 2;
 
 function iconForStar(starIndex: number, value: number): keyof typeof Ionicons.glyphMap {
@@ -50,6 +51,7 @@ export function StarRatingPicker({
   showClear = true,
   compact = false,
   sendStyle = false,
+  dense = false,
   emptyLabel = "Not sure",
   starEmptyColor,
   onInteractionChange
@@ -58,13 +60,19 @@ export function StarRatingPicker({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const resolvedStarEmptyColor = starEmptyColor ?? colors.border;
   const [hoverValue, setHoverValue] = useState(0);
-  const [trackWidth, setTrackWidth] = useState(0);
   const lastHapticValue = useRef(0);
+  const trackRef = useRef<View>(null);
+  const originX = useRef(0);
+  const widthRef = useRef(0);
+  const onChangeRef = useRef(onChange);
+  const onInteractionRef = useRef(onInteractionChange);
+  onChangeRef.current = onChange;
+  onInteractionRef.current = onInteractionChange;
 
   const activeValue = hoverValue || value;
 
   function setInteraction(active: boolean) {
-    onInteractionChange?.(active);
+    onInteractionRef.current?.(active);
   }
 
   function resetDrag() {
@@ -73,8 +81,8 @@ export function StarRatingPicker({
     setInteraction(false);
   }
 
-  function ratingAtX(x: number) {
-    return ratingFromTouchX(x, trackWidth);
+  function ratingAtPageX(pageX: number) {
+    return ratingFromTouchX(pageX - originX.current, widthRef.current);
   }
 
   function triggerHaptic() {
@@ -85,8 +93,8 @@ export function StarRatingPicker({
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   }
 
-  function previewRating(x: number) {
-    const next = ratingAtX(x);
+  function previewRating(pageX: number) {
+    const next = ratingAtPageX(pageX);
     setHoverValue(next);
 
     if (next !== lastHapticValue.current) {
@@ -97,65 +105,74 @@ export function StarRatingPicker({
     }
   }
 
+  function rememberTrackFrame() {
+    trackRef.current?.measureInWindow((x, _y, width) => {
+      originX.current = x;
+      widthRef.current = width;
+    });
+  }
+
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
-        onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderTerminationRequest: () => false,
-        onPanResponderGrant: () => {
+        onPanResponderGrant: (event) => {
           setInteraction(true);
+          rememberTrackFrame();
+          previewRating(event.nativeEvent.pageX);
         },
-        onPanResponderMove: (event, gestureState) => {
-          if (Math.hypot(gestureState.dx, gestureState.dy) < DRAG_THRESHOLD) {
-            return;
-          }
-
-          previewRating(event.nativeEvent.locationX);
+        onPanResponderMove: (event) => {
+          previewRating(event.nativeEvent.pageX);
         },
-        onPanResponderRelease: (event, gestureState) => {
-          const next = ratingAtX(event.nativeEvent.locationX);
-          onChange(next);
-
-          if (Math.hypot(gestureState.dx, gestureState.dy) < DRAG_THRESHOLD) {
-            triggerHaptic();
-          }
-
+        onPanResponderRelease: (event) => {
+          const next = ratingAtPageX(event.nativeEvent.pageX);
+          onChangeRef.current(next);
+          triggerHaptic();
           resetDrag();
         },
         onPanResponderTerminate: resetDrag
       }),
-    [onChange, trackWidth]
+    []
   );
 
   function handleLayout(event: LayoutChangeEvent) {
-    setTrackWidth(event.nativeEvent.layout.width);
+    widthRef.current = event.nativeEvent.layout.width;
+    rememberTrackFrame();
   }
 
-  return (
-    <View style={[styles.wrap, sendStyle && styles.wrapSend]}>
-      {!compact && !sendStyle ? <Text style={styles.label}>Your rating</Text> : null}
+  const compactStars = sendStyle || dense;
+  const starSize = dense ? 18 : sendStyle ? 24 : STAR_SIZE;
 
-      {!sendStyle ? (
+  return (
+    <View style={[styles.wrap, compactStars && styles.wrapSend, dense && styles.wrapDense]}>
+      {!compact && !compactStars ? <Text style={styles.label}>Your rating</Text> : null}
+
+      {!compactStars ? (
         <View style={[styles.display, compact && styles.displayCompact]}>
           <Text style={[styles.number, compact && styles.numberCompact]}>{formatStarRating(activeValue || value)}</Text>
           {(activeValue || value) > 0 ? <Text style={styles.caption}>{starLabel(activeValue || value)}</Text> : null}
         </View>
       ) : null}
 
-      <View style={[styles.trackSlot, sendStyle && styles.trackSlotSend]}>
-        <View onLayout={handleLayout} style={[styles.track, sendStyle && styles.trackSend]} {...panResponder.panHandlers}>
+      <View style={[styles.trackSlot, compactStars && styles.trackSlotSend, dense && styles.trackSlotDense]}>
+        <View
+          ref={trackRef}
+          collapsable={false}
+          onLayout={handleLayout}
+          style={[styles.track, compactStars && styles.trackSend, dense && styles.trackDense]}
+          {...panResponder.panHandlers}
+        >
           {Array.from({ length: STAR_COUNT }, (_, index) => {
             const icon = iconForStar(index, activeValue);
             const filled = activeValue >= index + 0.5;
 
             return (
-              <View key={index} style={[styles.starButton, sendStyle && styles.starButtonSend]}>
+              <View key={index} style={[styles.starButton, sendStyle && styles.starButtonSend, dense && styles.starButtonDense]}>
                 <Ionicons
                   name={icon}
-                  size={sendStyle ? 24 : STAR_SIZE}
+                  size={starSize}
                   color={filled ? colors.star : resolvedStarEmptyColor}
                 />
               </View>
@@ -164,11 +181,13 @@ export function StarRatingPicker({
         </View>
       </View>
 
-      {sendStyle ? (
-        <Text style={styles.sendLabel}>{(activeValue || value) > 0 ? starLabel(activeValue || value) : emptyLabel}</Text>
+      {compactStars ? (
+        <Text style={[styles.sendLabel, dense && styles.sendLabelDense]}>
+          {(activeValue || value) > 0 ? starLabel(activeValue || value) : emptyLabel}
+        </Text>
       ) : null}
 
-      {!sendStyle && (showClear || (showFavorite && onFavoriteChange)) && (
+      {!compactStars && (showClear || (showFavorite && onFavoriteChange)) && (
         <View style={styles.footer}>
           {showClear ? (
             <Pressable disabled={!value} onPress={() => onChange(0)} style={[styles.clearBtn, !value && styles.clearBtnDisabled]}>
@@ -195,6 +214,11 @@ function createStyles(colors: ColorScheme) {
     },
     wrapSend: {
       gap: spacing.xs
+    },
+    wrapDense: {
+      alignItems: "stretch",
+      gap: 2,
+      width: "100%"
     },
     label: {
       color: colors.muted,
@@ -235,10 +259,17 @@ function createStyles(colors: ColorScheme) {
     trackSlotSend: {
       minHeight: 28
     },
+    trackSlotDense: {
+      minHeight: 22
+    },
     sendLabel: {
       color: colors.muted,
       fontSize: 11,
       fontWeight: "600"
+    },
+    sendLabelDense: {
+      fontSize: 10,
+      textAlign: "center"
     },
     track: {
       flexDirection: "row",
@@ -249,6 +280,12 @@ function createStyles(colors: ColorScheme) {
       gap: 4,
       paddingVertical: spacing.xs
     },
+    trackDense: {
+      gap: 2,
+      justifyContent: "space-between",
+      paddingVertical: 0,
+      width: "100%"
+    },
     starButton: {
       alignItems: "center",
       height: STAR_SIZE,
@@ -258,6 +295,10 @@ function createStyles(colors: ColorScheme) {
     starButtonSend: {
       height: 28,
       width: 28
+    },
+    starButtonDense: {
+      height: 22,
+      width: 22
     },
     footer: {
       alignItems: "center",

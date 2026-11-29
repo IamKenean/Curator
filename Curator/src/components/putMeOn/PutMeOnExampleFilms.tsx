@@ -1,20 +1,22 @@
 import { useMemo } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { posterBaseUrl, spacing } from "../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 type PutMeOnExampleFilmsProps = {
   films: TmdbSearchResult[];
+  onOpenFilm?: (film: TmdbSearchResult) => void;
 };
 
 const POSTER_WIDTH = 34;
-const POSTER_HEIGHT = 50;
 
-export function PutMeOnExampleFilms({ films }: PutMeOnExampleFilmsProps) {
+export function PutMeOnExampleFilms({ films, onOpenFilm }: PutMeOnExampleFilmsProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const height = posterHeight(POSTER_WIDTH);
 
   if (films.length === 0) {
     return null;
@@ -28,13 +30,18 @@ export function PutMeOnExampleFilms({ films }: PutMeOnExampleFilmsProps) {
           const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
 
           return (
-            <View key={`${film.media_type}-${film.id}`} style={styles.item}>
+            <Pressable
+              key={`${film.media_type}-${film.id}`}
+              disabled={!onOpenFilm}
+              onPress={() => onOpenFilm?.(film)}
+              style={({ pressed }) => [styles.item, onOpenFilm && pressed && styles.itemPressed]}
+            >
               {uri ? (
-                <Image source={{ uri }} style={styles.poster} />
+                <Image source={{ uri }} style={[styles.poster, { height }]} />
               ) : (
-                <View style={[styles.poster, styles.posterFallback]} />
+                <View style={[styles.poster, styles.posterFallback, { height }]} />
               )}
-            </View>
+            </Pressable>
           );
         })}
       </View>
@@ -60,12 +67,14 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs
     },
     item: {
-      borderRadius: 4,
+      borderRadius: POSTER_RADIUS,
       overflow: "hidden"
+    },
+    itemPressed: {
+      opacity: 0.85
     },
     poster: {
       backgroundColor: colors.border,
-      height: POSTER_HEIGHT,
       width: POSTER_WIDTH
     },
     posterFallback: {

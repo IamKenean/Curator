@@ -1,21 +1,28 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../../src/components/AppText";
+import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
 import { FilmDetailModal } from "../../src/components/FilmDetailModal";
 import { CreatePutMeOnRequestModal } from "../../src/components/putMeOn/CreatePutMeOnRequestModal";
-import { PutMeOnGauntletCard } from "../../src/components/putMeOn/PutMeOnGauntletCard";
+import { FilmSwapSelectSheet } from "../../src/components/FilmSwapSelectSheet";
+import { FilmSwapCard } from "../../src/components/putMeOn/FilmSwapCard";
+import { FilmSwapDevControls } from "../../src/components/putMeOn/FilmSwapDevControls";
 import { PutMeOnLeaderboard } from "../../src/components/putMeOn/PutMeOnLeaderboard";
 import { PutMeOnRequestsPanel } from "../../src/components/putMeOn/PutMeOnRequestsPanel";
+import { PutMeOnYourRequestsSection } from "../../src/components/putMeOn/PutMeOnYourRequestsSection";
 import { RecOfWeekLeaderboard } from "../../src/components/putMeOn/RecOfWeekLeaderboard";
 import { Screen } from "../../src/components/Screen";
+import { loadFilmSwap, type FilmSwap, type FilmSwapState } from "../../src/lib/filmSwaps";
 import { getPutMeOnFeed, type PutMeOnFeed, type PutMeOnSort } from "../../src/lib/putMeOnFeed";
+import { loadPutMeOnMosaicPools } from "../../src/lib/putMeOnMosaics";
 import { queuePutMeOnRequestNotifications } from "../../src/lib/putMeOnNotifications";
 import {
   createPutMeOnRequest,
   deletePutMeOnRequest,
+  MAX_USER_PUT_ME_ON_REQUESTS,
   type CreatePutMeOnRequestInput
 } from "../../src/lib/putMeOnRequests";
 import { getRecOfWeekBoard, submitRecOfWeekPick, voteRecOfWeek, type RecOfWeekBoard } from "../../src/lib/recOfWeek";
@@ -27,9 +34,16 @@ import type { ColorScheme } from "../../src/theme";
 import { spacing } from "../../src/theme";
 import type { TmdbSearchResult, UserProfile } from "../../src/types";
 
+const REQUEST_TABS = ["Yours", "Open"] as const;
+type RequestTab = (typeof REQUEST_TABS)[number];
+
+const SORT_LABELS: Record<PutMeOnSort, string> = {
+  most_responses: "Most responses",
+  ending_soon: "Ending soon"
+};
+
 export default function PutMeOnScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { user, profile } = useAuth();
   const { revision } = useMockData();
   const { colors } = useTheme();
@@ -40,12 +54,32 @@ export default function PutMeOnScreen() {
   const [loading, setLoading] = useState(true);
   const [recOfWeekLoading, setRecOfWeekLoading] = useState(true);
   const [votingRecId, setVotingRecId] = useState(false);
-  const [sortBy, setSortBy] = useState<PutMeOnSort>("newest");
+  const [sortBy, setSortBy] = useState<PutMeOnSort>("ending_soon");
   const [createOpen, setCreateOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
   const [recOfWeekPostOpen, setRecOfWeekPostOpen] = useState(false);
   const [submittingPick, setSubmittingPick] = useState(false);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
+  const [appMosaic, setAppMosaic] = useState<string[]>([]);
+  const [rankingMosaic, setRankingMosaic] = useState<string[]>([]);
+  const [mosaicSeed, setMosaicSeed] = useState(0);
+  const [requestTab, setRequestTab] = useState<RequestTab>("Yours");
+  const [swapState, setSwapState] = useState<FilmSwapState | null>(null);
+  const [swapSheetOpen, setSwapSheetOpen] = useState(false);
+  const friendIds = useMemo(() => new Set(friends.map((friend) => friend.id)), [friends]);
+  const hasSwapPicks = (profile?.swap_picks?.length ?? 0) > 0;
+
+  const loadSwap = useCallback(async () => {
+    if (!user) {
+      return;
+    }
+
+    try {
+      setSwapState(await loadFilmSwap(user.id, hasSwapPicks));
+    } catch (error) {
+      console.warn("Film swap load failed:", (error as Error).message);
+      setSwapState(null);
+    }
+  }, [hasSwapPicks, user]);
 
   const loadRecOfWeek = useCallback(
     async (friendList: UserProfile[]) => {
@@ -80,14 +114,33 @@ export default function PutMeOnScreen() {
         .filter((friend): friend is UserProfile => Boolean(friend));
 
       setFriends(nextFriends);
-      setFeed(await getPutMeOnFeed(user.id, nextFriends));
+      const [nextFeed] = await Promise.all([getPutMeOnFeed(user.id, nextFriends), loadSwap()]);
+      setFeed(nextFeed);
       await loadRecOfWeek(nextFriends);
     } catch (error) {
       Alert.alert("Could not load Put Me On", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [loadRecOfWeek, revision, user]);
+  }, [loadRecOfWeek, loadSwap, revision, user]);
+
+  const loadMosaics = useCallback(async () => {
+    if (!user) {
+      return;
+    }
+
+    try {
+      const pools = await loadPutMeOnMosaicPools(user.id);
+      setAppMosaic(pools.app);
+      setRankingMosaic(pools.rankings);
+      await Promise.all(
+        [...new Set([...pools.app, ...pools.rankings])].map((uri) => Image.prefetch(uri).catch(() => false))
+      );
+    } catch {
+      setAppMosaic([]);
+      setRankingMosaic([]);
+    }
+  }, [user]);
 
   useEffect(() => {
     void load();
@@ -95,13 +148,13 @@ export default function PutMeOnScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      setMosaicSeed(Date.now());
       void load();
-    }, [load])
+      return () => {
+        void loadMosaics();
+      };
+    }, [load, loadMosaics])
   );
-
-  function showComingSoon(feature: string) {
-    Alert.alert("Coming soon", `${feature} is under development.`);
-  }
 
   function putThemOn(ownerId: string, requestId: string) {
     router.push({
@@ -111,7 +164,7 @@ export default function PutMeOnScreen() {
   }
 
   function cycleSort() {
-    const order: PutMeOnSort[] = ["newest", "most_responses", "ending_soon"];
+    const order: PutMeOnSort[] = ["ending_soon", "most_responses"];
     setSortBy((current) => order[(order.indexOf(current) + 1) % order.length]);
   }
 
@@ -198,20 +251,7 @@ export default function PutMeOnScreen() {
 
   return (
     <>
-      <Screen edges={["left", "right"]} contentContainerStyle={styles.screenContent}>
-        <View style={[styles.topBar, { paddingTop: insets.top + spacing.xs }]}>
-          <Text style={styles.topBarTitle}>Put Me On</Text>
-          <View style={styles.topBarActions}>
-            <Pressable hitSlop={8} onPress={() => setSearchOpen(true)} style={styles.topBarIcon}>
-              <Ionicons name="search-outline" size={21} color={colors.text} />
-            </Pressable>
-            <Pressable hitSlop={8} onPress={() => showComingSoon("Notifications")} style={styles.topBarIcon}>
-              <Ionicons name="notifications-outline" size={21} color={colors.text} />
-              <View style={styles.noticeDot} />
-            </Pressable>
-          </View>
-        </View>
-
+      <Screen edges={["top", "left", "right"]} contentContainerStyle={styles.screenContent}>
         {loading && !feed ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accent} />
@@ -229,15 +269,21 @@ export default function PutMeOnScreen() {
               </View>
             ) : null}
 
-            <PutMeOnRequestsPanel
-              yourRequests={feed.yourRequests}
-              openRequests={feed.openRequests}
-              sortBy={sortBy}
-              onCreatePress={() => setCreateOpen(true)}
-              onDeleteRequest={confirmDeleteRequest}
-              onPutThemOn={putThemOn}
-              onCycleSort={cycleSort}
-            />
+            {user ? (
+              <FilmSwapCard
+                state={swapState}
+                userId={user.id}
+                username={profile?.username}
+                friendIds={friendIds}
+                onChanged={() => void loadSwap()}
+                onOpenSwap={(swap: FilmSwap) => {
+                  setSwapState((current) => (current ? { ...current, swap } : current));
+                  setSwapSheetOpen(true);
+                }}
+              />
+            ) : null}
+
+            <FilmSwapDevControls state={swapState} onChanged={() => void loadSwap()} />
 
             <RecOfWeekLeaderboard
               board={recOfWeek}
@@ -248,13 +294,57 @@ export default function PutMeOnScreen() {
               onOpenFilm={setFilmDetailTarget}
             />
 
-            {feed.gauntlet ? (
-              <PutMeOnGauntletCard gauntlet={feed.gauntlet} onAnswer={() => showComingSoon("Genre Gauntlet")} />
-            ) : null}
+            <View style={styles.requestSwitch}>
+              <View style={styles.requestTabs}>
+                <ContentSubTabs
+                  align="start"
+                  tabs={REQUEST_TABS}
+                  activeTab={requestTab}
+                  onTabPress={setRequestTab}
+                  tone="quiet"
+                />
+              </View>
+              {requestTab === "Yours" ? (
+                feed.yourRequests.length < MAX_USER_PUT_ME_ON_REQUESTS ? (
+                  <Pressable onPress={() => setCreateOpen(true)} style={styles.requestAction}>
+                    <Ionicons name="add" size={16} color={colors.accent} />
+                    <Text style={styles.requestActionText}>Create</Text>
+                  </Pressable>
+                ) : (
+                  <Text style={styles.requestActionMuted}>2/2</Text>
+                )
+              ) : (
+                <Pressable onPress={cycleSort} style={styles.requestAction}>
+                  <Text style={styles.requestActionMuted}>{SORT_LABELS[sortBy]}</Text>
+                  <Ionicons name="chevron-down" size={12} color={colors.text} />
+                </Pressable>
+              )}
+            </View>
 
-            {feed.leaderboard.length > 0 ? (
-              <PutMeOnLeaderboard entries={feed.leaderboard} onViewAll={() => showComingSoon("Leaderboards")} />
-            ) : null}
+            {requestTab === "Yours" ? (
+              <PutMeOnYourRequestsSection
+                hideHeader
+                mosaicPool={appMosaic}
+                mosaicSeed={mosaicSeed}
+                requests={feed.yourRequests}
+                onCreatePress={() => setCreateOpen(true)}
+                onDeleteRequest={confirmDeleteRequest}
+                onOpenFilm={setFilmDetailTarget}
+              />
+            ) : (
+              <PutMeOnRequestsPanel
+                hideHeader
+                mosaicPool={rankingMosaic}
+                mosaicSeed={mosaicSeed}
+                openRequests={feed.openRequests}
+                sortBy={sortBy}
+                onOpenFilm={setFilmDetailTarget}
+                onPutThemOn={putThemOn}
+                onCycleSort={cycleSort}
+              />
+            )}
+
+            {feed.leaderboard.length > 0 ? <PutMeOnLeaderboard entries={feed.leaderboard} /> : null}
           </>
         ) : null}
       </Screen>
@@ -266,8 +356,6 @@ export default function PutMeOnScreen() {
         onClose={() => setCreateOpen(false)}
         onCreate={handleCreateRequest}
       />
-
-      <MovieSearchModal visible={searchOpen} onClose={() => setSearchOpen(false)} />
 
       <MovieSearchModal
         visible={recOfWeekPostOpen}
@@ -286,6 +374,16 @@ export default function PutMeOnScreen() {
         title={filmDetailTarget}
         onClose={() => setFilmDetailTarget(null)}
       />
+
+      {user ? (
+        <FilmSwapSelectSheet
+          visible={swapSheetOpen && swapState?.swap != null}
+          swap={swapState?.swap ?? null}
+          userId={user.id}
+          onClose={() => setSwapSheetOpen(false)}
+          onChanged={() => void loadSwap()}
+        />
+      ) : null}
     </>
   );
 }
@@ -297,38 +395,6 @@ function createStyles(colors: ColorScheme) {
       paddingBottom: spacing.xl * 2,
       paddingHorizontal: spacing.sm,
       paddingTop: 0
-    },
-    topBar: {
-      alignItems: "center",
-      flexDirection: "row",
-      justifyContent: "space-between",
-      marginBottom: spacing.xs
-    },
-    topBarTitle: {
-      color: colors.text,
-      fontSize: 26,
-      fontWeight: "800",
-      letterSpacing: -0.4
-    },
-    topBarActions: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.sm
-    },
-    topBarIcon: {
-      alignItems: "center",
-      height: 32,
-      justifyContent: "center",
-      width: 32
-    },
-    noticeDot: {
-      backgroundColor: colors.accent,
-      borderRadius: 999,
-      height: 7,
-      position: "absolute",
-      right: 4,
-      top: 4,
-      width: 7
     },
     loading: {
       alignItems: "center",
@@ -351,6 +417,32 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 13,
       lineHeight: 18
+    },
+    requestSwitch: {
+      alignItems: "flex-end",
+      flexDirection: "row",
+      gap: spacing.sm,
+      justifyContent: "space-between"
+    },
+    requestTabs: {
+      flex: 1,
+      minWidth: 0
+    },
+    requestAction: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 2,
+      paddingBottom: 6
+    },
+    requestActionText: {
+      color: colors.accent,
+      fontSize: 12,
+      fontWeight: "800"
+    },
+    requestActionMuted: {
+      color: colors.muted,
+      fontSize: 11,
+      fontWeight: "700"
     }
   });
 }

@@ -1,14 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   MAX_PUT_ME_ON_EXAMPLE_FILMS,
@@ -331,7 +323,7 @@ function createStyles(colors: ColorScheme) {
     justifyContent: "flex-end"
   },
   backdrop: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.72)"
   },
   sheet: {
@@ -360,13 +352,13 @@ function createStyles(colors: ColorScheme) {
     fontWeight: "700"
   },
   pickerOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     alignItems: "center",
     justifyContent: "center",
     zIndex: 20
   },
   pickerScrim: {
-    ...StyleSheet.absoluteFillObject,
+    ...StyleSheet.absoluteFill,
     backgroundColor: "rgba(0,0,0,0.62)"
   },
   pickerCenter: {

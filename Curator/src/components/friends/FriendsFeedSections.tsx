@@ -1,21 +1,21 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { formatStarRating } from "../../lib/ratings";
 import { timeAgoLabel } from "../../lib/friendsFeed";
 import type {
   FriendReviewItem,
-  FriendsLeaderboardPreview,
   LovedThisWeekItem,
   TrendingCircleItem
 } from "../../lib/friendsFeed";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { posterBaseUrl, spacing } from "../../theme";
+import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { FriendActivityFeedItem, TmdbSearchResult } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 
-const LOVED_POSTER_WIDTH = 108;
+const LOVED_POSTER_WIDTH = POSTER_CARD_WIDTH;
 const TRENDING_CARD_WIDTH = 248;
 const ACTIVITY_POSTER_WIDTH = 44;
 
@@ -24,7 +24,6 @@ type FriendsFeedSectionsProps = {
   reviews: FriendReviewItem[];
   trending: TrendingCircleItem[];
   latestActivity: FriendActivityFeedItem[];
-  leaderboard: FriendsLeaderboardPreview;
   onSeeAll: (slug: string) => void;
   onOpenProfile: (userId: string) => void;
   onOpenFilm: (tmdb: TmdbSearchResult) => void;
@@ -117,7 +116,7 @@ function PosterThumb({
   styles: ReturnType<typeof createStyles>;
 }) {
   const uri = tmdb?.poster_path ? `${posterBaseUrl}${tmdb.poster_path}` : undefined;
-  const height = width * 1.45;
+  const height = posterHeight(width);
 
   return uri ? (
     <Image source={{ uri }} style={[styles.poster, { width, height }]} />
@@ -133,7 +132,6 @@ export function FriendsFeedSections({
   reviews,
   trending,
   latestActivity,
-  leaderboard,
   onSeeAll,
   onOpenProfile,
   onOpenFilm
@@ -303,52 +301,6 @@ export function FriendsFeedSections({
           <View style={styles.sectionDivider} />
         </View>
       ) : null}
-
-      <View style={styles.section}>
-        <SectionHeader
-          emoji="🏆"
-          title="Leaderboard preview"
-          onSeeAll={() => onSeeAll("high-trust-friends")}
-          styles={styles}
-        />
-        <View style={styles.leaderboardRow}>
-          <Pressable
-            disabled={!leaderboard.topTrust}
-            onPress={() => leaderboard.topTrust && onOpenProfile(leaderboard.topTrust.friendId)}
-            style={styles.leaderboardCard}
-          >
-            <Ionicons name="star" size={14} color={colors.star} />
-            <Text style={styles.leaderboardLabel}>Top trust</Text>
-            <Text numberOfLines={1} style={styles.leaderboardValue}>
-              {leaderboard.topTrust ? `${leaderboard.topTrust.username} ${leaderboard.topTrust.percent}%` : "—"}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            disabled={!leaderboard.topTaste}
-            onPress={() => leaderboard.topTaste && onOpenProfile(leaderboard.topTaste.friendId)}
-            style={styles.leaderboardCard}
-          >
-            <Ionicons name="heart" size={14} color={colors.accent} />
-            <Text style={styles.leaderboardLabel}>Taste match</Text>
-            <Text numberOfLines={1} style={styles.leaderboardValue}>
-              {leaderboard.topTaste ? `${leaderboard.topTaste.username} ${leaderboard.topTaste.percent}%` : "—"}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            disabled={!leaderboard.mostActive}
-            onPress={() => leaderboard.mostActive && onOpenProfile(leaderboard.mostActive.friendId)}
-            style={styles.leaderboardCard}
-          >
-            <Ionicons name="pulse" size={14} color={colors.success} />
-            <Text style={styles.leaderboardLabel}>Most active</Text>
-            <Text numberOfLines={2} style={styles.leaderboardValue}>
-              {leaderboard.mostActive?.username ?? "—"}
-            </Text>
-          </Pressable>
-        </View>
-      </View>
     </View>
   );
 }
@@ -480,9 +432,9 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "800"
     },
     reviewQuote: {
+      ...type.quote,
       color: colors.muted,
       fontSize: 12,
-      fontStyle: "italic",
       lineHeight: 16
     },
     activityList: {
@@ -542,37 +494,9 @@ function createStyles(colors: ColorScheme) {
       fontSize: 11,
       fontWeight: "600"
     },
-    leaderboardRow: {
-      flexDirection: "row",
-      gap: spacing.sm
-    },
-    leaderboardCard: {
-      alignItems: "flex-start",
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
-      flex: 1,
-      gap: spacing.xs,
-      minHeight: 88,
-      padding: spacing.sm
-    },
-    leaderboardLabel: {
-      color: colors.muted,
-      fontSize: 10,
-      fontWeight: "700",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
-    },
-    leaderboardValue: {
-      color: colors.text,
-      fontSize: 12,
-      fontWeight: "800",
-      lineHeight: 15
-    },
     poster: {
       backgroundColor: colors.border,
-      borderRadius: 10
+      borderRadius: POSTER_RADIUS
     },
     posterFallback: {
       alignItems: "center",

@@ -1,19 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  Dimensions,
-  Image,
-  Linking,
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View
-} from "react-native";
+import { ActivityIndicator, Alert, Dimensions, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTmdbTitleDetail } from "../lib/tmdb";
 import { getTitleRating, saveTitleRating } from "../lib/titleRatings";
@@ -21,13 +10,13 @@ import { addToWatchlist, isInWatchlist, removeFromWatchlist } from "../lib/watch
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { backdropBaseUrl, posterBaseUrl, spacing } from "../theme";
+import { backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { MediaType, TmdbSearchResult, TmdbTitleDetail } from "../types";
 import { QuickRatingModal } from "./QuickRatingModal";
 
 const HERO_HEIGHT = Math.round(Dimensions.get("window").height * 0.46);
-const POSTER_WIDTH = 128;
-const POSTER_HEIGHT = 192;
+const POSTER_WIDTH = POSTER_CARD_WIDTH;
+const POSTER_HEIGHT = posterHeight(POSTER_WIDTH);
 const POSTER_OVERHANG = 56;
 const POSTER_RIGHT = spacing.xl + 10;
 const TITLE_POSTER_ANCHOR = POSTER_HEIGHT * (2 / 12);
@@ -227,14 +216,6 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
             >
               <Ionicons name="chevron-back" size={20} color={colors.text} />
             </Pressable>
-            <Pressable
-              hitSlop={12}
-              onPress={() => Alert.alert("Coming soon", "More options is under development.")}
-              style={[styles.iconButton, styles.iconButtonRight, { top: insets.top + spacing.sm }]}
-            >
-              <Ionicons name="ellipsis-horizontal" size={18} color={colors.text} />
-            </Pressable>
-
             {posterUri ? (
               <View style={styles.posterFrame}>
                 <Image source={{ uri: posterUri }} style={styles.posterThumb} />
@@ -352,17 +333,17 @@ function createStyles(colors: ColorScheme) {
       position: "relative"
     },
     bannerClip: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       overflow: "hidden"
     },
     banner: {
-      ...StyleSheet.absoluteFillObject
+      ...StyleSheet.absoluteFill
     },
     bannerFallback: {
       backgroundColor: colors.card
     },
     bannerTopShade: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.18)"
     },
     iconButton: {
@@ -375,10 +356,6 @@ function createStyles(colors: ColorScheme) {
       position: "absolute",
       width: 32,
       zIndex: 2
-    },
-    iconButtonRight: {
-      left: undefined,
-      right: spacing.lg
     },
     heroContent: {
       left: 0,
@@ -415,7 +392,7 @@ function createStyles(colors: ColorScheme) {
     },
     posterFrame: {
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       bottom: -POSTER_OVERHANG,
       overflow: "hidden",

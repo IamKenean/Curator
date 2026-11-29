@@ -33,7 +33,8 @@ export const COLOR_ROLE_LABELS: Record<keyof ColorScheme, string> = {
   accent: "Accent",
   star: "Stars",
   text: "Text",
-  muted: "Muted",
+  muted: "Secondary",
+  subtle: "Tertiary",
   border: "Borders",
   success: "Success"
 };
@@ -132,7 +133,11 @@ function buildStar(swatches: string[], accent: string): string {
 }
 
 function buildMuted(accentHue: number): string {
-  return fromHsl(accentHue, 0.15, 0.6);
+  return fromHsl(accentHue, 0.06, 0.69);
+}
+
+function buildSubtle(accentHue: number): string {
+  return fromHsl(accentHue, 0.04, 0.52);
 }
 
 function buildSuccess(swatches: string[]): string {
@@ -154,9 +159,14 @@ function finalizeContrast(palette: ColorScheme): ColorScheme {
   let star = ensureContrast(palette.star, palette.background, MIN_ACCENT_CONTRAST, "foreground");
   star = ensureContrast(text, star, MIN_TEXT_CONTRAST, "background");
 
+  const muted = ensureContrast(palette.muted, palette.background, MIN_TEXT_CONTRAST, "foreground");
+  const subtle = ensureContrast(palette.subtle, palette.background, MIN_TEXT_CONTRAST, "foreground");
+
   return {
     ...palette,
     text,
+    muted,
+    subtle,
     accent,
     star
   };
@@ -181,6 +191,7 @@ export function buildColorSchemeFromSwatches(swatches: string[]): ColorScheme {
     star: buildStar(colors, accent),
     text: buildText(colors, background, card),
     muted: buildMuted(accentHue),
+    subtle: buildSubtle(accentHue),
     border,
     success: buildSuccess(colors)
   };

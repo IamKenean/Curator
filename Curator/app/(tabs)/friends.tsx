@@ -1,64 +1,63 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, StyleSheet } from "react-native";
+import { Text } from "../../src/components/AppText";
 import { AddFriendModal } from "../../src/components/AddFriendModal";
 import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal } from "../../src/components/FilmDetailModal";
-import { FriendsFeedSections } from "../../src/components/friends/FriendsFeedSections";
-import { FriendsTrustCarousel } from "../../src/components/friends/FriendsTrustCarousel";
+import { FriendsJournal } from "../../src/components/friends/FriendsJournal";
+import { FriendsTheater } from "../../src/components/friends/FriendsTheater";
+import type { TheaterOccupant } from "../../src/lib/friendsTheaterMock";
+import { trustScoreToPercent } from "../../src/lib/ratings";
+import { MockDataToggle } from "../../src/components/MockDataToggle";
 import { Screen } from "../../src/components/Screen";
-import { TabTopBar, TabTopBarSide } from "../../src/components/TabTopBar";
-import { UserAvatar } from "../../src/components/UserAvatar";
-import { buildFriendsFeedSections } from "../../src/lib/friendsFeed";
+import {
+  loadFriendsComparatorCandidates,
+  selectComparatorPages,
+  type ComparatorCandidate,
+  type ComparatorTrust
+} from "../../src/lib/friendsComparator";
+import { ContentSubTabs } from "../../src/components/ContentSubTabs";
+import { FeedSkeleton } from "../../src/components/Skeletons";
+import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../../src/components/TabTopBar";
 import { getFriendListInsights } from "../../src/lib/friendInsights";
 import { getHomeFeed } from "../../src/lib/homeFeed";
-import type { HomeCategorySlug } from "../../src/lib/homeCategories";
 import { getTrustScores } from "../../src/lib/recommendations";
-import {
-  acceptFriendRequest,
-  declineFriendRequest,
-  getFriendships,
-  getOtherUser
-} from "../../src/lib/social";
+import { getFriendships, getOtherUser } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { spacing } from "../../src/theme";
-import type { Friendship, HomeFeed, TmdbSearchResult } from "../../src/types";
-
-const emptyFeed: HomeFeed = {
-  friendsRatedHighly: [],
-  popularThisWeek: [],
-  newFromFriends: [],
-  highTrustFriends: [],
-  trustedRecommenders: [],
-  tasteMatches: [],
-  friendsTop10: []
-};
+import type { FriendActivityFeedItem, Friendship, TmdbSearchResult, UserProfile } from "../../src/types";
 
 export default function FriendsScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { revision } = useMockData();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [friendships, setFriendships] = useState<Friendship[]>([]);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
-  const [displaySections, setDisplaySections] = useState(() => buildFriendsFeedSections([], emptyFeed));
+  const [loading, setLoading] = useState(true);
+  const [acceptedFriends, setAcceptedFriends] = useState<UserProfile[]>([]);
+  const [friendActivity, setFriendActivity] = useState<FriendActivityFeedItem[]>([]);
+  const [comparatorCandidates, setComparatorCandidates] = useState<ComparatorCandidate[]>([]);
+  const [seatOccupant, setSeatOccupant] = useState<TheaterOccupant | null>(null);
 
-  const incoming = useMemo(
-    () => friendships.filter((friendship) => friendship.status === "pending" && friendship.friend_id === user?.id),
-    [friendships, user?.id]
-  );
+  const onSelectOccupant = useCallback((occupant: TheaterOccupant) => {
+    setSeatOccupant(occupant);
+  }, []);
 
   const load = useCallback(async () => {
     if (!user) {
+      setLoading(false);
       return;
     }
 
     try {
+      setLoading(true);
       const [loadedFriendships, loadedTrustScores, loadedFeed] = await Promise.all([
         getFriendships(user.id),
         getTrustScores(user.id),
@@ -70,12 +69,30 @@ export default function FriendsScreen() {
       const friends = loadedFriendships
         .filter((friendship) => friendship.status === "accepted")
         .map((friendship) => getOtherUser(friendship, user.id))
-        .filter((friend): friend is NonNullable<typeof friend> => Boolean(friend));
+        .filter((friend): friend is NonNullable<typeof friend> => Boolean(friend?.id && friend.username));
 
-      const friendItems = await getFriendListInsights(user.id, friends, loadedTrustScores);
-      setDisplaySections(buildFriendsFeedSections(friendItems, loadedFeed));
+      const uniqueFriends = [...new Map(friends.map((friend) => [friend.id, friend])).values()].filter(
+        (friend) => !friend.id.startsWith("mock-")
+      );
+      setAcceptedFriends(uniqueFriends);
+      setFriendActivity(loadedFeed.newFromFriends.filter((item) => !item.user_id.startsWith("mock-") && !item.is_mock));
+
+      const friendItems = await getFriendListInsights(user.id, uniqueFriends, loadedTrustScores);
+      const nextTrust: Record<string, ComparatorTrust> = {};
+      for (const item of friendItems) {
+        if (!item.friend.id) {
+          continue;
+        }
+        nextTrust[item.friend.id] = {
+          percent: item.trustScore ? trustScoreToPercent(item.trustScore.score) : null,
+          totalRecs: item.trustScore?.total_recs ?? 0
+        };
+      }
+      setComparatorCandidates(await loadFriendsComparatorCandidates(user.id, uniqueFriends, nextTrust));
     } catch (error) {
       Alert.alert("Could not load friends", (error as Error).message);
+    } finally {
+      setLoading(false);
     }
   }, [revision, user]);
 
@@ -89,114 +106,87 @@ export default function FriendsScreen() {
     }, [load])
   );
 
-  async function respond(friendship: Friendship, accept: boolean) {
-    try {
-      if (accept) {
-        await acceptFriendRequest(friendship.id);
-      } else {
-        await declineFriendRequest(friendship.id);
-      }
-      await load();
-    } catch (error) {
-      Alert.alert("Could not update request", (error as Error).message);
-    }
-  }
-
   function openProfile(userId: string) {
     router.push({ pathname: "/user/[id]", params: { id: userId } });
   }
 
-  function openCategory(slug: string) {
-    router.push({ pathname: "/category/[slug]", params: { slug } });
-  }
-
-  const hasFriends = displaySections.trustCarousel.length > 0;
-  const hasFeedContent =
-    displaySections.lovedThisWeek.length > 0 ||
-    displaySections.trending.length > 0 ||
-    displaySections.reviews.length > 0 ||
-    displaySections.latestActivity.length > 0;
-
+  const hasFriends = acceptedFriends.length > 0;
+  const journalFriendId = seatOccupant && !seatOccupant.isYou ? seatOccupant.id : null;
+  const journalPages = useMemo(
+    () => selectComparatorPages(comparatorCandidates, { friendId: journalFriendId }),
+    [comparatorCandidates, journalFriendId]
+  );
   return (
     <>
-      <Screen fill edges={["left", "right"]} contentContainerStyle={styles.screenContent}>
-        <TabTopBar
-          title="Friends"
-          left={<TabTopBarSide icon="search-outline" onPress={() => router.push("/(tabs)/search")} />}
-          right={<TabTopBarSide icon="person-add-outline" onPress={() => setAddFriendOpen(true)} />}
-        />
+      <Screen
+        fill
+        edges={["left", "right"]}
+        contentContainerStyle={styles.screenContent}
+        headerStyle={styles.screenHeader}
+        header={
+          <TabTopBar
+            left={<TabTopBarSpacer />}
+            center={
+              <ContentSubTabs
+                tabs={["Friends"] as const}
+                activeTab="Friends"
+                onTabPress={() => undefined}
+                tone="quiet"
+              />
+            }
+            right={
+              <TabTopBarSide
+                icon="person-add-outline"
+                size={18}
+                onPress={() => setAddFriendOpen(true)}
+              />
+            }
+          />
+        }
+      >
 
-        <Text style={styles.subtitle}>See what your friends are watching and loving.</Text>
-
-        {incoming.length > 0 ? (
-          <View style={styles.requestsBlock}>
-            {incoming.map((friendship) => {
-              const requester = friendship.user;
-              return (
-                <View key={friendship.id} style={styles.requestRow}>
-                  <Pressable
-                    onPress={() => requester && openProfile(requester.id)}
-                    style={styles.requestMain}
-                  >
-                    <UserAvatar profile={requester} size={40} />
-                    <View style={styles.requestCopy}>
-                      <Text style={styles.requestName}>@{requester?.username ?? "Unknown"}</Text>
-                      <Text style={styles.requestHint}>Wants to be friends</Text>
-                    </View>
-                  </Pressable>
-                  <View style={styles.requestActions}>
-                    <Pressable onPress={() => respond(friendship, true)}>
-                      <Text style={styles.requestAccept}>Accept</Text>
-                    </Pressable>
-                    <Pressable onPress={() => respond(friendship, false)}>
-                      <Text style={styles.requestDecline}>Decline</Text>
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })}
-          </View>
+        {user ? (
+          <FriendsTheater
+            you={{
+              id: user.id,
+              username: profile?.username ?? "you",
+              avatar_url: profile?.avatar_url ?? null
+            }}
+            friends={acceptedFriends}
+            activity={friendActivity}
+            onOpenFilm={setFilmDetailTarget}
+            onOpenProfile={openProfile}
+            onSelectOccupant={onSelectOccupant}
+          />
         ) : null}
 
-        {!hasFriends && incoming.length === 0 ? (
+        {loading && journalPages.length === 0 ? (
+          <FeedSkeleton sections={2} cards={2} />
+        ) : null}
+
+        {journalPages.length > 0 ? (
+          <FriendsJournal pages={journalPages} onOpenFilm={setFilmDetailTarget} onOpenProfile={openProfile} />
+        ) : !loading && hasFriends ? (
+          <EmptyState
+            title={journalFriendId ? "Nothing from this seat" : "Nothing tonight"}
+            body={
+              journalFriendId
+                ? "They haven't put a number on something you haven't seen."
+                : "When a friend rates a film 4★ or higher that you haven't seen, it lands here."
+            }
+          />
+        ) : !loading && !hasFriends ? (
           <EmptyState
             title="No friends yet"
-            body="Add friends to see what they're watching, rating, and putting you on to."
-          />
-        ) : null}
-
-        {hasFriends ? (
-          <>
-            <View style={styles.divider} />
-            <FriendsTrustCarousel
-              items={displaySections.trustCarousel}
-              onPressFriend={openProfile}
-            />
-            <View style={styles.divider} />
-          </>
-        ) : null}
-
-        {hasFeedContent ? (
-          <FriendsFeedSections
-            lovedThisWeek={displaySections.lovedThisWeek}
-            reviews={displaySections.reviews}
-            trending={displaySections.trending}
-            latestActivity={displaySections.latestActivity}
-            leaderboard={displaySections.leaderboard}
-            onSeeAll={(slug) => openCategory(slug as HomeCategorySlug)}
-            onOpenProfile={openProfile}
-            onOpenFilm={setFilmDetailTarget}
-          />
-        ) : hasFriends ? (
-          <EmptyState
-            title="No friend activity yet"
-            body="When friends rate films, their picks and reviews will show up here."
+            body="Add people and they take a seat. Films they loved that you haven't seen show up under the room."
           />
         ) : null}
 
         <Pressable hitSlop={8} onPress={() => setAddFriendOpen(true)} style={styles.addFriendLink}>
           <Text style={styles.addFriendText}>Add friend</Text>
         </Pressable>
+
+        <MockDataToggle />
       </Screen>
 
       {user ? (
@@ -220,72 +210,15 @@ export default function FriendsScreen() {
 
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
+    screenHeader: {
+      paddingHorizontal: spacing.sm
+    },
     screenContent: {
       flexGrow: 1,
       gap: spacing.md,
       paddingBottom: spacing.xl,
       paddingHorizontal: spacing.sm,
       paddingTop: 0
-    },
-    subtitle: {
-      color: colors.muted,
-      fontSize: 13,
-      lineHeight: 18,
-      paddingHorizontal: spacing.xs,
-      textAlign: "center"
-    },
-    divider: {
-      backgroundColor: colors.border,
-      height: 1
-    },
-    requestsBlock: {
-      gap: spacing.sm
-    },
-    requestRow: {
-      alignItems: "center",
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      flexDirection: "row",
-      gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
-    },
-    requestMain: {
-      alignItems: "center",
-      flex: 1,
-      flexDirection: "row",
-      gap: spacing.sm,
-      minWidth: 0
-    },
-    requestCopy: {
-      flex: 1,
-      gap: 2,
-      minWidth: 0
-    },
-    requestName: {
-      color: colors.text,
-      fontSize: 15,
-      fontWeight: "800"
-    },
-    requestHint: {
-      color: colors.muted,
-      fontSize: 12
-    },
-    requestActions: {
-      alignItems: "flex-end",
-      gap: spacing.xs
-    },
-    requestAccept: {
-      color: colors.accent,
-      fontSize: 12,
-      fontWeight: "800"
-    },
-    requestDecline: {
-      color: colors.muted,
-      fontSize: 12,
-      fontWeight: "700"
     },
     addFriendLink: {
       alignSelf: "center",

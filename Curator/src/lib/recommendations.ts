@@ -72,6 +72,19 @@ export async function sendRecommendation(input: {
     status: "pending" as const
   };
 
+  const { error: deleteDuplicateError } = await supabase
+    .from("recommendations")
+    .delete()
+    .eq("from_user_id", input.fromUserId)
+    .eq("to_user_id", input.toUserId)
+    .eq("tmdb_id", input.tmdbId)
+    .eq("media_type", input.mediaType)
+    .eq("status", "pending");
+
+  if (deleteDuplicateError) {
+    throw new Error(formatRecommendationError(deleteDuplicateError));
+  }
+
   let { error } = await supabase.from("recommendations").insert({
     ...baseRow,
     sender_rating: senderRating
@@ -348,6 +361,37 @@ export async function getSentRecommendations(
 
 export async function getSentRatedRecommendations(currentUserId: string): Promise<RatedRecommendation[]> {
   return getSentRecommendations(currentUserId, { status: "watched" });
+}
+
+export type RecentSentGroup = {
+  item: RatedRecommendation;
+  count: number;
+  waitingCount: number;
+};
+
+/** Newest-first unique titles. `waitingCount` is still pending a friend rating. */
+export function groupRecentSentByTitle(items: RatedRecommendation[]): RecentSentGroup[] {
+  const groups: RecentSentGroup[] = [];
+  const indexByKey = new Map<string, number>();
+
+  for (const item of items) {
+    const key = `${item.media_type}-${item.tmdb_id}`;
+    const waiting = item.status !== "watched";
+    const existing = indexByKey.get(key);
+    if (existing == null) {
+      indexByKey.set(key, groups.length);
+      groups.push({ item, count: 1, waitingCount: waiting ? 1 : 0 });
+      continue;
+    }
+
+    const group = groups[existing]!;
+    group.count += 1;
+    if (waiting) {
+      group.waitingCount += 1;
+    }
+  }
+
+  return groups;
 }
 
 export async function getReceivedRecommendations(

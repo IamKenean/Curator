@@ -1,47 +1,60 @@
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
-import { Alert, Dimensions, ScrollView, StyleSheet, View } from "react-native";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, ScrollView, StyleSheet, View } from "react-native";
 import { AddFriendsBanner, DimmedFeedOverlay } from "../../src/components/AddFriendsBanner";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { CalibrationJournalPanel } from "../../src/components/CalibrationJournalPanel";
 import { FilmDetailModal, filmTargetFromItem } from "../../src/components/FilmDetailModal";
+import { FilmSynopsisPreviewModal } from "../../src/components/FilmSynopsisPreviewModal";
 import { FeedTitleCard, TrustFriendCard } from "../../src/components/FeedTitleCard";
+import { FilmSwapInboxCard } from "../../src/components/FilmSwapInboxCard";
+import { FilmSwapSelectSheet } from "../../src/components/FilmSwapSelectSheet";
 import { HomeFeedSetupBanner } from "../../src/components/HomeFeedSetupBanner";
 import { HomeSection } from "../../src/components/HomeSection";
 import { InboxFilmCard } from "../../src/components/InboxFilmCard";
+import { InboxUpdateCard } from "../../src/components/InboxUpdateCard";
 import { ListsPanel } from "../../src/components/lists/ListsPanel";
 import { MockDataToggle } from "../../src/components/MockDataToggle";
-import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
-import { RatingModal } from "../../src/components/RatingModal";
+import { SplashQuoteDevControls } from "../../src/components/SplashQuoteDevControls";
+import { RankingsArenaFeed } from "../../src/components/rankings/arena/RankingsArenaFeed";
 import { RecommendationActionModal } from "../../src/components/RecommendationActionModal";
 import { Screen } from "../../src/components/Screen";
-import { TabTopBar, TabTopBarSpacer } from "../../src/components/TabTopBar";
+import { FeedSkeleton } from "../../src/components/Skeletons";
+import { SHOW_LISTS_IN_BETA } from "../../src/lib/betaFeatures";
 import { getListsFeed, hydrateListEntries, type CuratorList } from "../../src/lib/curatorLists";
 import { formatComparison, formatStarRating } from "../../src/lib/ratings";
 import { buildCalibrationAlertMessage } from "../../src/lib/calibrationEvents";
+import { isFilmSwapRecommendation, loadFilmSwap, type FilmSwap } from "../../src/lib/filmSwaps";
 import { loadHomeFeed } from "../../src/lib/homeFeed";
 import { getTmdbTitle } from "../../src/lib/tmdb";
 import { getIncomingPendingRecommendations, markRecommendationWatchedAndRate } from "../../src/lib/recommendations";
+import { addToWatchlist } from "../../src/lib/watchlist";
 import { syncInboxNotifications } from "../../src/lib/notifications";
 import { getFriendships } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
+import { HOME_HIERARCHY_INBOX_WIDTH } from "../../src/lib/homeHierarchyDemoSettings";
+import { hasSeenUpdateNotes, markUpdateNotesSeen } from "../../src/lib/updateNotes";
+import { HomeHierarchyDemoProvider } from "../../src/providers/HomeHierarchyDemoProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { spacing } from "../../src/theme";
-import { formatFriendsTop10Meta } from "../../src/lib/userRankings";
+import { formatFriendsTop10Caption } from "../../src/lib/userRankings";
 import type { HomeCategorySlug } from "../../src/lib/homeCategories";
 
 import type { HomeFeed, Recommendation, TmdbSearchResult } from "../../src/types";
 
-const HOME_SUB_TABS = ["Films", "Rankings", "Lists", "Journal"] as const;
+type HomeSubTab = "Films" | "Rankings" | "Lists" | "Journal";
+const HOME_SUB_TABS: HomeSubTab[] = SHOW_LISTS_IN_BETA
+  ? ["Films", "Rankings", "Lists", "Journal"]
+  : ["Films", "Rankings", "Journal"];
 
 type HydratedRecommendation = Recommendation & {
   tmdb?: TmdbSearchResult;
 };
 
-const INBOX_CARD_WIDTH = Dimensions.get("window").width * 0.68 * 0.3;
-const INBOX_GAP = spacing.lg;
+const INBOX_GAP = spacing.sm;
 
 const emptyFeed: HomeFeed = {
   friendsRatedHighly: [],
@@ -55,8 +68,9 @@ const emptyFeed: HomeFeed = {
 
 export default function HomeScreen() {
   const router = useRouter();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const { revision, mockDataEnabled } = useMockData();
+  const hasSwapPicks = (profile?.swap_picks?.length ?? 0) > 0;
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [inbox, setInbox] = useState<HydratedRecommendation[]>([]);
@@ -64,14 +78,50 @@ export default function HomeScreen() {
   const [memberLists, setMemberLists] = useState<CuratorList[]>([]);
   const [friendCount, setFriendCount] = useState(0);
   const [homeFeedBackendReady, setHomeFeedBackendReady] = useState(true);
-  const [activeSubTab, setActiveSubTab] = useState<(typeof HOME_SUB_TABS)[number]>("Films");
+  const [activeSubTab, setActiveSubTab] = useState<HomeSubTab>("Films");
   const [loading, setLoading] = useState(false);
   const [selectedRecommendation, setSelectedRecommendation] = useState<HydratedRecommendation | null>(null);
-  const [ratingTarget, setRatingTarget] = useState<HydratedRecommendation | null>(null);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
+  const [synopsisTarget, setSynopsisTarget] = useState<TmdbSearchResult | null>(null);
+  const [showUpdateNote, setShowUpdateNote] = useState(false);
+  const [inboxSwap, setInboxSwap] = useState<FilmSwap | null>(null);
+  const [swapQueued, setSwapQueued] = useState(false);
+  const [swapPaused, setSwapPaused] = useState(false);
+  const [swapSheetOpen, setSwapSheetOpen] = useState(false);
+  const showSwapCard = inboxSwap != null || swapQueued || swapPaused;
+
+  useEffect(() => {
+    if (!user?.id) {
+      setShowUpdateNote(false);
+      return;
+    }
+
+    let cancelled = false;
+    void hasSeenUpdateNotes(user.id).then((seen) => {
+      if (!cancelled) {
+        setShowUpdateNote(!seen);
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
+
+  const inboxCardWidth = HOME_HIERARCHY_INBOX_WIDTH;
 
   const shouldDimFeed = friendCount === 0 && !mockDataEnabled && !loading;
-
+  const hasFilmsContent =
+    showUpdateNote ||
+    showSwapCard ||
+    inbox.length > 0 ||
+    feed.friendsRatedHighly.length > 0 ||
+    feed.popularThisWeek.length > 0 ||
+    feed.newFromFriends.length > 0 ||
+    feed.highTrustFriends.length > 0 ||
+    feed.trustedRecommenders.length > 0 ||
+    feed.tasteMatches.length > 0 ||
+    feed.friendsTop10.length > 0;
   const load = useCallback(async () => {
     if (!user) {
       return;
@@ -86,11 +136,15 @@ export default function HomeScreen() {
 
       setFriendCount(friendIds.length);
 
-      const [recommendations, homeFeedResult, listsFeed] = await Promise.all([
+      const [recommendations, homeFeedResult, listsFeed, swapState] = await Promise.all([
         getIncomingPendingRecommendations(user.id),
         loadHomeFeed(user.id),
-        getListsFeed(user.id, friendIds)
+        SHOW_LISTS_IN_BETA ? getListsFeed(user.id, friendIds) : Promise.resolve([]),
+        loadFilmSwap(user.id, hasSwapPicks).catch(() => null)
       ]);
+      setInboxSwap(swapState?.swap ?? null);
+      setSwapQueued(Boolean(swapState?.queued));
+      setSwapPaused(Boolean(swapState?.paused));
 
       const hydratedInbox = await Promise.all(
         recommendations.map(async (recommendation) => ({
@@ -115,7 +169,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user, revision]);
+  }, [user, revision, hasSwapPicks]);
 
   useFocusEffect(
     useCallback(() => {
@@ -123,21 +177,24 @@ export default function HomeScreen() {
     }, [load])
   );
 
-  async function submitRating(input: { stars: number; notes: string; isFavorite: boolean }) {
-    if (!user || !ratingTarget) {
+  async function submitInboxRating(
+    recommendation: HydratedRecommendation,
+    input: { stars: number; notes: string; isFavorite: boolean }
+  ) {
+    if (!user) {
       return;
     }
 
     const summary = await markRecommendationWatchedAndRate({
-      recommendation: ratingTarget,
+      recommendation,
       currentUserId: user.id,
       stars: input.stars,
       notes: input.notes,
       isFavorite: input.isFavorite
     });
 
-    const comparison = formatComparison(ratingTarget.estimated_rating, input.stars);
-    const hadEstimate = ratingTarget.estimated_rating != null && ratingTarget.estimated_rating > 0;
+    const comparison = formatComparison(recommendation.estimated_rating, input.stars);
+    const hadEstimate = recommendation.estimated_rating != null && recommendation.estimated_rating > 0;
     if (comparison || summary || !hadEstimate) {
       Alert.alert(
         "Review sent",
@@ -145,8 +202,22 @@ export default function HomeScreen() {
       );
     }
 
-    setRatingTarget(null);
+    closeRecommendationSheet();
     await load();
+  }
+
+  function handleJoinSwap() {
+    router.push({ pathname: "/onboarding", params: { mode: "swap" } } as Href);
+  }
+
+  function handleSwapCardPress() {
+    if (swapPaused) {
+      handleJoinSwap();
+      return;
+    }
+    if (inboxSwap) {
+      setSwapSheetOpen(true);
+    }
   }
 
   function openCategory(slug: HomeCategorySlug) {
@@ -169,21 +240,47 @@ export default function HomeScreen() {
     setFilmDetailTarget(filmTargetFromItem(item));
   }
 
+  function openSynopsis(tmdb?: TmdbSearchResult) {
+    if (shouldDimFeed || !tmdb) {
+      return;
+    }
+
+    void Haptics.selectionAsync();
+    setSynopsisTarget(tmdb);
+  }
+
+  function sendFromSynopsis() {
+    if (!synopsisTarget) {
+      return;
+    }
+
+    const { id, media_type } = synopsisTarget;
+    setSynopsisTarget(null);
+    router.push({
+      pathname: "/(tabs)/send",
+      params: { tmdbId: String(id), mediaType: media_type }
+    });
+  }
+
   function closeRecommendationSheet() {
     setSelectedRecommendation(null);
     setFilmDetailTarget(null);
   }
 
-  return (
-    <Screen
-      scroll={activeSubTab !== "Rankings"}
-      fill={activeSubTab === "Rankings"}
-      edges={["left", "right"]}
-      contentContainerStyle={styles.screenContent}
-    >
-      <TabTopBar title="Curator" left={<TabTopBarSpacer />} right={<TabTopBarSpacer />} />
+  async function handleWatchLater() {
+    if (!user || !selectedRecommendation?.tmdb) {
+      closeRecommendationSheet();
+      return;
+    }
 
-      <ContentSubTabs tabs={HOME_SUB_TABS} activeTab={activeSubTab} onTabPress={setActiveSubTab} />
+    await addToWatchlist(user.id, selectedRecommendation.tmdb);
+    Alert.alert("Saved to watchlist", `${selectedRecommendation.tmdb.title} is on your watchlist.`);
+    closeRecommendationSheet();
+  }
+
+  return (
+    <Screen scroll edges={["top", "left", "right"]} contentContainerStyle={styles.screenContent}>
+      <ContentSubTabs tabs={HOME_SUB_TABS} activeTab={activeSubTab} onTabPress={setActiveSubTab} tone="quiet" />
 
       {activeSubTab === "Films" ? (
         <>
@@ -191,35 +288,75 @@ export default function HomeScreen() {
 
       {!homeFeedBackendReady ? <HomeFeedSetupBanner /> : null}
 
-      <DimmedFeedOverlay dimmed={shouldDimFeed}>
+      {loading && !hasFilmsContent ? (
+        <FeedSkeleton />
+      ) : (
+      <HomeHierarchyDemoProvider enabled>
+      <View style={styles.feedSections}>
       <HomeSection
+        tone="primary"
         title="Inbox"
-        count={inbox.length}
-        emptyMessage={!loading ? "Inbox is clear." : undefined}
-        onHeaderPress={shouldDimFeed ? undefined : () => openCategory("inbox")}
+        count={inbox.length + (showUpdateNote ? 1 : 0) + (showSwapCard ? 1 : 0)}
+        emptyMessage={
+          !loading && !showUpdateNote && !showSwapCard
+            ? "Nobody's put you on yet."
+            : undefined
+        }
+        onHeaderPress={inbox.length > 0 ? () => openCategory("inbox") : undefined}
       >
-        {inbox.length > 0 ? (
-          <ScrollView
-            horizontal
-            nestedScrollEnabled
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.inboxContent}
-          >
-            {inbox.map((item) => (
-              <View key={item.id} style={styles.inboxItem}>
-                <InboxFilmCard
-                  recommendation={item}
-                  tmdb={item.tmdb}
-                  width={INBOX_CARD_WIDTH}
-                  onPress={shouldDimFeed ? () => {} : () => setSelectedRecommendation(item)}
-                />
-              </View>
-            ))}
-          </ScrollView>
+        {showUpdateNote || inbox.length > 0 || showSwapCard ? (
+          <View style={styles.inboxLayout}>
+            {showUpdateNote && user ? (
+              <InboxUpdateCard
+                userId={user.id}
+                onDismiss={() => {
+                  setShowUpdateNote(false);
+                  void markUpdateNotesSeen(user.id);
+                }}
+              />
+            ) : null}
+            {inbox.length > 0 || showSwapCard ? (
+              <ScrollView
+                horizontal
+                nestedScrollEnabled
+                showsHorizontalScrollIndicator={false}
+                style={styles.carouselBleed}
+                contentContainerStyle={styles.inboxContent}
+              >
+                {showSwapCard ? (
+                  <View style={styles.inboxItem}>
+                    <FilmSwapInboxCard
+                      swap={inboxSwap}
+                      joinable={swapPaused}
+                      myPicks={profile?.swap_picks ?? []}
+                      width={inboxCardWidth}
+                      onPress={handleSwapCardPress}
+                    />
+                  </View>
+                ) : null}
+                {inbox.map((item) => (
+                  <View key={item.id} style={styles.inboxItem}>
+                    <InboxFilmCard
+                      recommendation={item}
+                      tmdb={item.tmdb}
+                      width={inboxCardWidth}
+                      primary
+                      fromSwap={isFilmSwapRecommendation(item)}
+                      onPress={() => setSelectedRecommendation(item)}
+                    />
+                  </View>
+                ))}
+              </ScrollView>
+            ) : null}
+          </View>
         ) : null}
       </HomeSection>
 
+      <DimmedFeedOverlay dimmed={shouldDimFeed}>
+      <View style={styles.feedSections}>
+
       <HomeSection
+        tone="archive"
         title="In Friends' Top 10"
         subtitle="Films your friends hold in their personal canon."
         emptyMessage="No friends have ranked films yet."
@@ -229,18 +366,15 @@ export default function HomeScreen() {
         renderItem={(item) => (
           <FeedTitleCard
             tmdb={item.tmdb}
-            subtitle={
-              item.friends.length === 1
-                ? "In 1 friend's top 10"
-                : `In ${item.friends.length} friends' top 10`
-            }
-            meta={formatFriendsTop10Meta(item)}
+            caption={formatFriendsTop10Caption(item)}
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
       <HomeSection
+        tone="archive"
         title="Friends Rated Highly"
         subtitle="Loved in your network — not sent to you yet."
         emptyMessage="No high ratings from friends yet."
@@ -250,14 +384,21 @@ export default function HomeScreen() {
         renderItem={(item) => (
           <FeedTitleCard
             tmdb={item.tmdb}
-            subtitle={item.avg_rating ? `${formatStarRating(Number(item.avg_rating))} ★ avg` : undefined}
-            meta={item.rating_count ? `${item.rating_count} ratings` : undefined}
+            caption={
+              item.avg_rating
+                ? item.rating_count && item.rating_count > 1
+                  ? `${formatStarRating(Number(item.avg_rating))} ★ · ${item.rating_count}`
+                  : `${formatStarRating(Number(item.avg_rating))} ★`
+                : undefined
+            }
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
       <HomeSection
+        tone="archive"
         title="Popular This Week"
         subtitle="Trending on Curator."
         emptyMessage="Nothing trending yet."
@@ -267,14 +408,15 @@ export default function HomeScreen() {
         renderItem={(item) => (
           <FeedTitleCard
             tmdb={item.tmdb}
-            subtitle={item.avg_rating ? `${formatStarRating(Number(item.avg_rating))} ★ avg` : undefined}
-            meta={item.rating_count ? `${item.rating_count} ratings` : undefined}
+            caption={item.avg_rating ? `${formatStarRating(Number(item.avg_rating))} ★` : undefined}
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
       <HomeSection
+        tone="archive"
         title="New From Friends"
         subtitle="Recently watched or rated in your network."
         emptyMessage="No recent friend activity yet."
@@ -284,14 +426,17 @@ export default function HomeScreen() {
         renderItem={(item) => (
           <FeedTitleCard
             tmdb={item.tmdb}
-            subtitle={`${formatStarRating(Number(item.rating_value))} ★`}
+            caption={`${formatStarRating(Number(item.rating_value))} ★`}
+            avatarUrl={item.avatar_url}
             user={{ username: item.username, avatar_url: item.avatar_url }}
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
       <HomeSection
+        tone="archive"
         title="Friends With High Trust Scores"
         subtitle="Your best taste matches and their latest picks."
         emptyMessage="Rate more recommendations to build trust scores."
@@ -306,11 +451,13 @@ export default function HomeScreen() {
             trustScore={Number(item.trust_score)}
             rating={Number(item.rating_value)}
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
       <HomeSection
+        tone="archive"
         title="From People With High Trust Scores"
         subtitle="Platform-wide picks from trusted recommenders."
         emptyMessage="Not enough trust data yet."
@@ -320,14 +467,15 @@ export default function HomeScreen() {
         renderItem={(item) => (
           <FeedTitleCard
             tmdb={item.tmdb}
-            subtitle={item.avg_rating ? `${formatStarRating(Number(item.avg_rating))} ★ avg` : undefined}
-            meta={item.rating_count ? `${item.rating_count} ratings` : undefined}
+            caption={item.avg_rating ? `${formatStarRating(Number(item.avg_rating))} ★` : undefined}
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
       <HomeSection
+        tone="archive"
         title="From People With Your Taste"
         subtitle="Titles from users whose ratings match yours."
         emptyMessage="Rate a few titles to unlock taste matches."
@@ -337,19 +485,30 @@ export default function HomeScreen() {
         renderItem={(item) => (
           <FeedTitleCard
             tmdb={item.tmdb}
-            subtitle={item.avg_rating ? `${formatStarRating(Number(item.avg_rating))} ★ avg` : undefined}
-            meta={item.match_score ? `${Math.round(Number(item.match_score) * 100)}% taste match` : undefined}
+            caption={
+              item.match_score
+                ? `${Math.round(Number(item.match_score) * 100)}% match`
+                : item.avg_rating
+                  ? `${formatStarRating(Number(item.avg_rating))} ★`
+                  : undefined
+            }
             onPress={() => openFilmDetail(item)}
+            onLongPress={() => openSynopsis(item.tmdb)}
           />
         )}
       />
 
+      </View>
       </DimmedFeedOverlay>
+      </View>
+      </HomeHierarchyDemoProvider>
+      )}
 
       <MockDataToggle />
+      <SplashQuoteDevControls />
 
         </>
-      ) : activeSubTab === "Lists" ? (
+      ) : SHOW_LISTS_IN_BETA && activeSubTab === "Lists" ? (
         <View style={styles.tabPanel}>
           <ListsPanel
             lists={memberLists}
@@ -370,12 +529,28 @@ export default function HomeScreen() {
           />
         </View>
       ) : activeSubTab === "Rankings" ? (
-        <View style={styles.rankingsPanel}>
-          <RankingsPanel
+        <View style={styles.rankingsArenaFeed}>
+          <RankingsArenaFeed
             active={activeSubTab === "Rankings"}
-            onGoToInbox={() => setActiveSubTab("Films")}
+            onManageRankings={() => router.push("/(tabs)/profile")}
+            onOpenFilm={setFilmDetailTarget}
+            onOpenProfile={(userId) => router.push({ pathname: "/user/[id]", params: { id: userId } })}
           />
+          <MockDataToggle />
+          <SplashQuoteDevControls />
         </View>
+      ) : null}
+
+      {user ? (
+        <FilmSwapSelectSheet
+          visible={swapSheetOpen && inboxSwap != null}
+          swap={inboxSwap}
+          userId={user.id}
+          onClose={() => setSwapSheetOpen(false)}
+          onChanged={() => {
+            void load();
+          }}
+        />
       ) : null}
 
       <RecommendationActionModal
@@ -383,12 +558,13 @@ export default function HomeScreen() {
         recommendation={selectedRecommendation}
         tmdb={selectedRecommendation?.tmdb}
         onClose={closeRecommendationSheet}
-        onWatchLater={closeRecommendationSheet}
-        onMarkWatched={() => {
+        onWatchLater={() => {
+          void handleWatchLater();
+        }}
+        onSubmitRating={async (input) => {
           if (selectedRecommendation) {
-            setRatingTarget(selectedRecommendation);
+            await submitInboxRating(selectedRecommendation, input);
           }
-          setSelectedRecommendation(null);
         }}
         onPosterPress={() => {
           if (selectedRecommendation) {
@@ -397,19 +573,19 @@ export default function HomeScreen() {
         }}
       />
 
+      <FilmSynopsisPreviewModal
+        visible={Boolean(synopsisTarget) && !filmDetailTarget}
+        title={synopsisTarget}
+        onClose={() => setSynopsisTarget(null)}
+        onSend={sendFromSynopsis}
+      />
+
       <FilmDetailModal
         visible={Boolean(filmDetailTarget)}
         title={filmDetailTarget}
         onClose={() => setFilmDetailTarget(null)}
       />
 
-      <RatingModal
-        visible={Boolean(ratingTarget)}
-        recommendation={ratingTarget}
-        tmdb={ratingTarget?.tmdb}
-        onClose={() => setRatingTarget(null)}
-        onSubmit={submitRating}
-      />
     </Screen>
   );
 }
@@ -420,20 +596,28 @@ function createStyles(colors: ColorScheme) {
       flexGrow: 1,
       gap: spacing.sm,
       paddingBottom: spacing.md,
-      paddingHorizontal: spacing.sm,
-      paddingTop: 0
+      paddingHorizontal: spacing.lg,
+      paddingTop: spacing.xs
+    },
+    feedSections: {
+      gap: spacing.xl
+    },
+    rankingsArenaFeed: {
+      gap: spacing.xl
     },
     tabPanel: {
       gap: spacing.sm,
       paddingBottom: spacing.md
     },
-    rankingsPanel: {
-      flex: 1,
-      minHeight: 0
+    inboxLayout: {
+      gap: spacing.sm
     },
     inboxContent: {
       gap: INBOX_GAP,
-      paddingRight: spacing.lg
+      paddingHorizontal: spacing.lg
+    },
+    carouselBleed: {
+      marginHorizontal: -spacing.lg
     },
     inboxItem: {
       flexShrink: 0

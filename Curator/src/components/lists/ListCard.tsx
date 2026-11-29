@@ -1,15 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import type { CuratorList } from "../../lib/curatorLists";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { posterBaseUrl, spacing } from "../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import { UserAvatar } from "../UserAvatar";
 
 const PREVIEW_COUNT = 4;
 const PREVIEW_WIDTH = 48;
-
 type ListCardProps = {
   list: CuratorList;
   showOwner?: boolean;
@@ -159,13 +159,13 @@ function createStyles(colors: ColorScheme) {
     },
     previewSlot: {
       borderColor: colors.border,
-      borderRadius: 6,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       overflow: "hidden"
     },
     previewPoster: {
       backgroundColor: colors.border,
-      height: PREVIEW_WIDTH * 1.45,
+      height: posterHeight(PREVIEW_WIDTH),
       width: PREVIEW_WIDTH
     },
     previewFallback: {
@@ -183,7 +183,7 @@ function createStyles(colors: ColorScheme) {
       borderColor: colors.border,
       borderRadius: 8,
       borderWidth: 1,
-      height: PREVIEW_WIDTH * 1.45,
+      height: posterHeight(PREVIEW_WIDTH),
       justifyContent: "center",
       width: PREVIEW_WIDTH
     },

@@ -1,4 +1,5 @@
 import type { UserProfile } from "../types";
+import { trustScoreToPercent } from "./ratings";
 import { isMockDataEnabled } from "./mockDataSettings";
 import { supabase } from "./supabase";
 import { getDiscoveryTitlePool } from "./tmdb";
@@ -27,8 +28,8 @@ export type LeaderboardEntry = {
   user: UserProfile;
   badge: string;
   trustPercent: number;
-  gatekeepCorrect: number;
-  gatekeepTotal: number;
+  responseCount: number;
+  responsesToYou: number;
 };
 
 export type PutMeOnFeed = {
@@ -39,14 +40,30 @@ export type PutMeOnFeed = {
   backendReady: boolean;
 };
 
-export type PutMeOnSort = "newest" | "most_responses" | "ending_soon";
+export type PutMeOnSort = "most_responses" | "ending_soon";
 
-const MOCK_USERS: UserProfile[] = [
-  { id: "mock-chris", username: "Chris", avatar_url: null, created_at: "2026-01-01T00:00:00Z" },
-  { id: "mock-maya", username: "Maya Lin", avatar_url: null, created_at: "2026-01-01T00:00:00Z" },
-  { id: "mock-jordan", username: "Jordan", avatar_url: null, created_at: "2026-01-01T00:00:00Z" },
-  { id: "mock-jake", username: "Jake Morrison", avatar_url: null, created_at: "2026-01-01T00:00:00Z" }
-];
+function isMissingRpc(error: { message?: string; code?: string }) {
+  const message = (error.message ?? "").toLowerCase();
+  return (
+    error.code === "PGRST202" ||
+    error.code === "42883" ||
+    message.includes("could not find the function") ||
+    message.includes("does not exist")
+  );
+}
+
+function badgeForRank(rank: number) {
+  if (rank === 1) {
+    return "Top responder";
+  }
+  if (rank === 2) {
+    return "Runner up";
+  }
+  if (rank === 3) {
+    return "On the board";
+  }
+  return `#${rank}`;
+}
 
 function pick(pool: import("../types").TmdbSearchResult[], start: number, count: number) {
   const picks: import("../types").TmdbSearchResult[] = [];
@@ -67,33 +84,43 @@ function buildMockGauntlet(pool: import("../types").TmdbSearchResult[]): GenreGa
   };
 }
 
-function buildMockLeaderboard(): LeaderboardEntry[] {
-  return [
-    {
-      rank: 1,
-      user: MOCK_USERS[3],
-      badge: "Taste God",
-      trustPercent: 94,
-      gatekeepCorrect: 18,
-      gatekeepTotal: 21
-    },
-    {
-      rank: 2,
-      user: MOCK_USERS[1],
-      badge: "Horror Queen",
-      trustPercent: 89,
-      gatekeepCorrect: 15,
-      gatekeepTotal: 17
-    },
-    {
-      rank: 3,
-      user: MOCK_USERS[0],
-      badge: "Comedy King",
-      trustPercent: 86,
-      gatekeepCorrect: 22,
-      gatekeepTotal: 28
+type LeaderboardRow = {
+  friend_id: string;
+  username: string;
+  avatar_url: string | null;
+  trust_score: number;
+  response_count: number;
+  responses_to_you: number;
+};
+
+async function fetchPutMeOnLeaderboard(currentUserId: string): Promise<LeaderboardEntry[]> {
+  const { data, error } = await supabase.rpc("get_put_me_on_leaderboard", {
+    p_user_id: currentUserId
+  });
+
+  if (error) {
+    if (isMissingRpc(error)) {
+      return [];
     }
-  ];
+    throw error;
+  }
+
+  return ((data ?? []) as LeaderboardRow[]).map((row, index) => {
+    const rank = index + 1;
+    return {
+      rank,
+      user: {
+        id: row.friend_id,
+        username: row.username,
+        avatar_url: row.avatar_url,
+        created_at: ""
+      },
+      badge: badgeForRank(rank),
+      trustPercent: trustScoreToPercent(Number(row.trust_score)),
+      responseCount: Number(row.response_count),
+      responsesToYou: Number(row.responses_to_you)
+    };
+  });
 }
 
 export async function getPutMeOnFeed(currentUserId: string, friends: UserProfile[]): Promise<PutMeOnFeed> {
@@ -140,13 +167,22 @@ export async function getPutMeOnFeed(currentUserId: string, friends: UserProfile
   openRequests.sort((a, b) => b.responseCount - a.responseCount);
 
   const useMockData = isMockDataEnabled();
+  let leaderboard: LeaderboardEntry[] = [];
+
+  if (backendReady) {
+    try {
+      leaderboard = await fetchPutMeOnLeaderboard(currentUserId);
+    } catch {
+      leaderboard = [];
+    }
+  }
 
   return {
     yourRequests,
     openRequests,
     backendReady,
     gauntlet: useMockData ? buildMockGauntlet(pool) : null,
-    leaderboard: useMockData ? buildMockLeaderboard() : []
+    leaderboard
   };
 }
 

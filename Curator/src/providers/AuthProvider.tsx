@@ -2,6 +2,7 @@ import type { Session, User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 import { supabase } from "../lib/supabase";
 import { clearNotificationStateForSignOut } from "../lib/notifications";
+import { invalidateUserRankingsCache, preloadUserRankings } from "../lib/rankingsPreload";
 import { clearPutMeOnNotificationStateForSignOut } from "../lib/putMeOnNotifications";
 import type { UserProfile } from "../types";
 
@@ -57,6 +58,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         setSession(data.session);
         if (data.session?.user.id) {
           void loadProfile(data.session.user.id);
+          void preloadUserRankings(data.session.user.id);
         }
       } catch (error) {
         console.warn("Auth init failed:", error);
@@ -79,8 +81,10 @@ export function AuthProvider({ children }: PropsWithChildren) {
       setSession(nextSession);
       if (nextSession?.user.id) {
         void loadProfile(nextSession.user.id);
+        void preloadUserRankings(nextSession.user.id);
       } else {
         setProfile(null);
+        invalidateUserRankingsCache();
       }
     });
 
@@ -103,7 +107,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
         if (userId) {
           await clearPutMeOnNotificationStateForSignOut(userId);
         }
-        await supabase.auth.signOut();
+        invalidateUserRankingsCache();
+        await supabase.auth.signOut({ scope: "global" });
       }
     }),
     [loading, profile, refreshProfile, session]

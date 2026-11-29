@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Text } from "../AppText";
 import { trustColorForPercent } from "../../lib/trustColors";
 import type { FriendsTrustCarouselItem } from "../../lib/friendsFeed";
 import { useTheme } from "../../providers/ThemeProvider";
@@ -17,24 +18,30 @@ const AVATAR_SIZE = 52;
 export function FriendsTrustCarousel({ items, onPressFriend }: FriendsTrustCarouselProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const visibleItems = useMemo(() => {
+    const byFriendId = new Map<string, FriendsTrustCarouselItem>();
+    for (const item of items) {
+      if (item.friend?.id && item.friend.username && !byFriendId.has(item.friend.id)) {
+        byFriendId.set(item.friend.id, item);
+      }
+    }
 
-  if (items.length === 0) {
+    return [...byFriendId.values()];
+  }, [items]);
+
+  if (visibleItems.length === 0) {
     return null;
   }
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.header}>
-        <Text style={styles.headerLabel}>Highest trust</Text>
-        <Text style={styles.headerArrow}>→</Text>
-      </View>
       <ScrollView
         horizontal
         nestedScrollEnabled
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={styles.scroll}
       >
-        {items.map((item) => {
+        {visibleItems.map((item) => {
           const trustColor =
             item.trustPercent != null ? trustColorForPercent(item.trustPercent, colors) : colors.muted;
 
@@ -65,24 +72,6 @@ function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     wrap: {
       gap: spacing.xs
-    },
-    header: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.xs,
-      paddingHorizontal: spacing.xs
-    },
-    headerLabel: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
-    },
-    headerArrow: {
-      color: colors.accent,
-      fontSize: 12,
-      fontWeight: "800"
     },
     scroll: {
       gap: spacing.md,
