@@ -1,13 +1,13 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import type { ActivePutMeOnRequest } from "../../lib/putMeOnRequests";
 import { MAX_PUT_ME_ON_RESPONSES } from "../../lib/putMeOnRequests";
+import { progressiveFillUris, resolveProgressiveFillUris } from "../../lib/putMeOnMosaics";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { spacing } from "../../theme";
 import { BackdropMosaic } from "./BackdropMosaic";
-import { HiddenPosterRow } from "./HiddenPosterRow";
 import { PutMeOnExampleFilms } from "./PutMeOnExampleFilms";
 import { PutMeOnGenreTags } from "./PutMeOnGenreTags";
 
@@ -30,40 +30,86 @@ export function PutMeOnActiveRequestCard({
 }: PutMeOnActiveRequestCardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  const films = request.hiddenPosters.slice(0, MAX_PUT_ME_ON_RESPONSES);
+  const filmKey = films.map((film) => `${film.media_type}-${film.id}`).join("|");
+  const [fillUris, setFillUris] = useState<string[]>(() => progressiveFillUris(films));
+  const putOnHighlight = request.filmCount > 0 || films.length > 0;
+
+  useEffect(() => {
+    let cancelled = false;
+    const nextFilms = request.hiddenPosters.slice(0, MAX_PUT_ME_ON_RESPONSES);
+
+    // Paint whatever we already have, then always resolve by tmdb id (backdrops).
+    setFillUris(progressiveFillUris(nextFilms));
+
+    if (nextFilms.length === 0) {
+      setFillUris([]);
+      return;
+    }
+
+    void resolveProgressiveFillUris(nextFilms)
+      .then((uris) => {
+        if (!cancelled && uris.length > 0) {
+          setFillUris(uris);
+        }
+      })
+      .catch(() => {
+        // Keep whatever instant posters we already painted.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [filmKey, request.hiddenPosters, request.id]);
 
   return (
     <Pressable onLongPress={onLongPress} delayLongPress={450} style={styles.card}>
-      <BackdropMosaic pool={mosaicPool} salt={request.id} seed={mosaicSeed} />
+      <BackdropMosaic
+        fillExpectedCount={films.length}
+        fillUris={fillUris}
+        pool={mosaicPool}
+        salt={request.id}
+        seed={mosaicSeed}
+        onPressSlot={
+          onOpenFilm
+            ? (index) => {
+                const film = request.hiddenPosters[index];
+                if (film) {
+                  onOpenFilm(film);
+                }
+              }
+            : undefined
+        }
+      />
       <View style={styles.cardBody}>
         <Text style={styles.eyebrow}>Your active request</Text>
-        <View style={styles.body}>
-          <View style={styles.copy}>
-            <Text style={styles.label}>You're looking for:</Text>
-            <Text style={styles.prompt}>"{request.prompt}"</Text>
-            <PutMeOnGenreTags genres={request.genres} />
-            <Text style={styles.meta}>
-              {request.audienceLabel} · {request.responseCount}{" "}
-              {request.responseCount === 1 ? "person" : "people"} put you on · {request.filmCount}/
-              {MAX_PUT_ME_ON_RESPONSES} films
-              {request.isFull ? " · Closed" : ` · ${request.daysLeft} days left`}
+        <View style={styles.copy}>
+          <Text style={styles.label}>You're looking for:</Text>
+          <Text style={styles.prompt}>"{request.prompt}"</Text>
+          <PutMeOnGenreTags genres={request.genres} />
+          <Text style={styles.meta}>
+            {request.audienceLabel} ·{" "}
+            <Text style={putOnHighlight ? styles.metaAccent : undefined}>
+              {request.responseCount} {request.responseCount === 1 ? "person" : "people"} put you on
             </Text>
-            {onLongPress ? <Text style={styles.holdHint}>Hold to delete</Text> : null}
-          </View>
-          {request.hiddenPosters.length > 0 || request.extraCount > 0 ? (
-            <HiddenPosterRow
-              extraCount={request.extraCount}
-              hidden={false}
-              posters={request.hiddenPosters}
-              size="sm"
-              onPressPoster={onOpenFilm}
-            />
-          ) : (
-            <View style={styles.emptyPosters}>
-              <Text style={styles.emptyPostersText}>Waiting for recs</Text>
-            </View>
-          )}
+            {" · "}
+            <Text style={putOnHighlight ? styles.metaAccent : undefined}>
+              {Math.max(request.filmCount, films.length)}/{MAX_PUT_ME_ON_RESPONSES} films
+            </Text>
+            {request.isFull ? " · Closed" : ` · ${request.daysLeft} days left`}
+          </Text>
+          {films.length === 0 ? (
+            <Text style={styles.fillHint}>The mosaic fills as people put you on.</Text>
+          ) : null}
+          {onLongPress ? <Text style={styles.holdHint}>Hold to delete</Text> : null}
         </View>
-        <PutMeOnExampleFilms films={request.exampleFilms} onOpenFilm={onOpenFilm} />
+
+        <PutMeOnExampleFilms
+          films={request.exampleFilms}
+          responseExtraCount={request.extraCount}
+          responseFilms={films}
+          onOpenFilm={onOpenFilm}
+        />
       </View>
     </Pressable>
   );
@@ -89,14 +135,7 @@ function createStyles(colors: ColorScheme) {
       letterSpacing: 1,
       textTransform: "uppercase"
     },
-    body: {
-      alignItems: "flex-start",
-      flexDirection: "row",
-      gap: spacing.md,
-      justifyContent: "space-between"
-    },
     copy: {
-      flex: 1,
       gap: spacing.xs,
       minWidth: 0
     },
@@ -118,29 +157,21 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "600",
       marginTop: spacing.xs
     },
-    holdHint: {
+    metaAccent: {
+      color: colors.accent,
+      fontWeight: "800"
+    },
+    fillHint: {
       color: colors.muted,
       fontSize: 10,
       fontStyle: "italic",
       marginTop: spacing.xs
     },
-    emptyPosters: {
-      alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 8,
-      borderStyle: "dashed",
-      borderWidth: 1,
-      height: 64,
-      justifyContent: "center",
-      width: 44
-    },
-    emptyPostersText: {
+    holdHint: {
       color: colors.muted,
-      fontSize: 8,
-      fontWeight: "700",
-      textAlign: "center",
-      textTransform: "uppercase"
+      fontSize: 10,
+      fontStyle: "italic",
+      marginTop: spacing.xs
     }
   });
 }

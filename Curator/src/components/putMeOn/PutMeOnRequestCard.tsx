@@ -10,7 +10,6 @@ import { spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropMosaic } from "./BackdropMosaic";
-import { HiddenPosterRow } from "./HiddenPosterRow";
 import { PutMeOnExampleFilms } from "./PutMeOnExampleFilms";
 import { PutMeOnGenreTags } from "./PutMeOnGenreTags";
 
@@ -60,15 +59,12 @@ export function PutMeOnRequestCard({
         {MAX_PUT_ME_ON_RESPONSES} films
       </Text>
 
-      <HiddenPosterRow
-        extraCount={request.extraCount}
-        hidden={false}
-        posters={request.hiddenPosters}
-        size="md"
-        onPressPoster={onOpenFilm}
+      <PutMeOnExampleFilms
+        films={request.exampleFilms}
+        responseExtraCount={request.extraCount}
+        responseFilms={request.hiddenPosters}
+        onOpenFilm={onOpenFilm}
       />
-
-      <PutMeOnExampleFilms films={request.exampleFilms} onOpenFilm={onOpenFilm} />
 
       <View style={styles.footer}>
         <Pressable onPress={handlePutThemOn} style={styles.action}>

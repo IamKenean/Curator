@@ -163,44 +163,50 @@ export function RankingsPanel({
     }
   }, [active, load]);
 
-  async function handleReorder(next: UserRanking[]) {
-    if (!user || readOnly) {
-      return;
-    }
+  const handleReorder = useCallback(
+    async (next: UserRanking[]) => {
+      if (!user || readOnly) {
+        return;
+      }
 
-    const optimistic = next.map((item, index) => ({
-      ...item,
-      rank_position: index + 1
-    }));
-    setRankings(optimistic);
+      const optimistic = next.map((item, index) => ({
+        ...item,
+        rank_position: index + 1
+      }));
+      setRankings(optimistic);
 
-    try {
-      await reorderTop10(
-        user.id,
-        optimistic.map((item) => ({
-          tmdb_id: item.tmdb_id,
-          media_type: item.media_type
-        })),
-        listType
-      );
-    } catch (error) {
-      Alert.alert("Could not reorder", (error as Error).message);
-      await load();
-    }
-  }
+      try {
+        await reorderTop10(
+          user.id,
+          optimistic.map((item) => ({
+            tmdb_id: item.tmdb_id,
+            media_type: item.media_type
+          })),
+          listType
+        );
+      } catch (error) {
+        Alert.alert("Could not reorder", (error as Error).message);
+        await load();
+      }
+    },
+    [listType, load, readOnly, user]
+  );
 
-  async function handleRemove(item: UserRanking) {
-    if (!user || readOnly) {
-      return;
-    }
+  const handleRemove = useCallback(
+    async (item: UserRanking) => {
+      if (!user || readOnly) {
+        return;
+      }
 
-    try {
-      await removeFromTop10(user.id, item.tmdb_id, item.media_type, listType);
-      await load();
-    } catch (error) {
-      Alert.alert("Could not remove", (error as Error).message);
-    }
-  }
+      try {
+        await removeFromTop10(user.id, item.tmdb_id, item.media_type, listType);
+        await load();
+      } catch (error) {
+        Alert.alert("Could not remove", (error as Error).message);
+      }
+    },
+    [listType, load, readOnly, user]
+  );
 
   async function finalizeAdd(item: TmdbSearchResult) {
     if (!user) {
@@ -414,8 +420,8 @@ export function RankingsPanel({
           items={rankings}
           emptySlots={emptySlots}
           readOnly={readOnly}
-          onReorder={(next) => void handleReorder(next)}
-          onRemove={(item) => void handleRemove(item)}
+          onReorder={handleReorder}
+          onRemove={handleRemove}
         />
       )}
 
@@ -484,30 +490,32 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs
     },
     publishButton: {
-      backgroundColor: colors.accent,
-      borderRadius: 999,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs
+      backgroundColor: colors.text,
+      borderColor: colors.text,
+      borderRadius: 2,
+      borderWidth: 1,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 3
     },
     publishButtonText: {
-      color: "#fff",
-      fontSize: 12,
+      color: colors.background,
+      fontSize: 10,
       fontWeight: "800"
     },
     headerButtonDisabled: {
       opacity: 0.45
     },
     addButton: {
-      backgroundColor: colors.card,
+      backgroundColor: "transparent",
       borderColor: colors.border,
-      borderRadius: 999,
+      borderRadius: 2,
       borderWidth: 1,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs
+      paddingHorizontal: spacing.sm,
+      paddingVertical: 3
     },
     addButtonText: {
       color: colors.text,
-      fontSize: 12,
+      fontSize: 10,
       fontWeight: "800"
     },
     loading: {

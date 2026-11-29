@@ -26,6 +26,7 @@ import { getListsFeed, hydrateListEntries, type CuratorList } from "../../src/li
 import { formatComparison, formatStarRating } from "../../src/lib/ratings";
 import { buildCalibrationAlertMessage } from "../../src/lib/calibrationEvents";
 import { isFilmSwapRecommendation, loadFilmSwap, type FilmSwap } from "../../src/lib/filmSwaps";
+import { isPmoRequestRecommendation } from "../../src/lib/putMeOnRequests";
 import { loadHomeFeed } from "../../src/lib/homeFeed";
 import { getTmdbTitle } from "../../src/lib/tmdb";
 import { getIncomingPendingRecommendations, markRecommendationWatchedAndRate } from "../../src/lib/recommendations";
@@ -136,15 +137,22 @@ export default function HomeScreen() {
 
       setFriendCount(friendIds.length);
 
-      const [recommendations, homeFeedResult, listsFeed, swapState] = await Promise.all([
+      // Stream swap into the inbox as soon as it resolves — don't wait on feed/TMDB hydration.
+      const swapPromise = loadFilmSwap(user.id, hasSwapPicks).catch(() => null);
+      void swapPromise.then((swapState) => {
+        if (!swapState) {
+          return;
+        }
+        setInboxSwap(swapState.swap ?? null);
+        setSwapQueued(Boolean(swapState.queued));
+        setSwapPaused(Boolean(swapState.paused));
+      });
+
+      const [recommendations, homeFeedResult, listsFeed] = await Promise.all([
         getIncomingPendingRecommendations(user.id),
         loadHomeFeed(user.id),
-        SHOW_LISTS_IN_BETA ? getListsFeed(user.id, friendIds) : Promise.resolve([]),
-        loadFilmSwap(user.id, hasSwapPicks).catch(() => null)
+        SHOW_LISTS_IN_BETA ? getListsFeed(user.id, friendIds) : Promise.resolve([])
       ]);
-      setInboxSwap(swapState?.swap ?? null);
-      setSwapQueued(Boolean(swapState?.queued));
-      setSwapPaused(Boolean(swapState?.paused));
 
       const hydratedInbox = await Promise.all(
         recommendations.map(async (recommendation) => ({
@@ -164,6 +172,7 @@ export default function HomeScreen() {
         )
       );
       void syncInboxNotifications(hydratedInbox);
+      await swapPromise;
     } catch (error) {
       Alert.alert("Could not load home", (error as Error).message);
     } finally {
@@ -342,6 +351,7 @@ export default function HomeScreen() {
                       width={inboxCardWidth}
                       primary
                       fromSwap={isFilmSwapRecommendation(item)}
+                      fromPmo={!isFilmSwapRecommendation(item) && isPmoRequestRecommendation(item)}
                       onPress={() => setSelectedRecommendation(item)}
                     />
                   </View>

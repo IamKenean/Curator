@@ -1,35 +1,34 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useState } from "react";
 import { Alert, Dimensions, Image, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { isLightSurface } from "../../lib/colorUtils";
 import { getTmdbTitleDetail } from "../../lib/tmdb";
+import { hasSeenRankingBackdropTip, markRankingBackdropTipSeen } from "../../lib/rankingBackdropTip";
 import { getTitleStill, setTitleStill } from "../../lib/titleStills";
 import { rememberRankingSplashStill, rememberRankingSplashTitles } from "../../lib/rankingSplashIndex";
 import { ensureSplashStillFile } from "../../lib/rankingSplashCard";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
+import { backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { TmdbTitleDetail, UserRanking } from "../../types";
 import { BackdropStillSheet } from "../BackdropStillSheet";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
-const CARD_WIDTH = SCREEN_WIDTH - spacing.sm * 4;
-const CARD_HEIGHT_FIRST = Math.round(CARD_WIDTH * 1.08);
-const CARD_HEIGHT_DEFAULT = Math.round(CARD_WIDTH * 0.94);
-// TMDB backdrops are 16:9; any other hero ratio makes `cover` crop the still.
-const BACKDROP_HEIGHT = Math.round((CARD_WIDTH * 9) / 16);
-const HERO_HEIGHT_FIRST = BACKDROP_HEIGHT;
-const HERO_HEIGHT_DEFAULT = BACKDROP_HEIGHT;
-const POSTER_WIDTH_FIRST = POSTER_CARD_WIDTH;
-const POSTER_HEIGHT_FIRST = posterHeight(POSTER_WIDTH_FIRST);
-const POSTER_WIDTH_DEFAULT = 80;
-const POSTER_HEIGHT_DEFAULT = posterHeight(POSTER_WIDTH_DEFAULT);
+export const RANKING_CARD_WIDTH = SCREEN_WIDTH - spacing.sm * 4;
+// Uniform height for every rank — variable #1 height is what blew open drag gaps
+// (draggable-flatlist measures cells once; height changes invalidate offsets).
+const CARD_MIN_HEIGHT = Math.round(RANKING_CARD_WIDTH * 0.94);
+const BACKDROP_HEIGHT = Math.round((RANKING_CARD_WIDTH * 9) / 16);
+const POSTER_WIDTH = 80;
+const POSTER_HEIGHT = posterHeight(POSTER_WIDTH);
 const POSTER_OVERHANG = 36;
 
 type Top10RankingRowProps = {
   item: UserRanking;
+  /** Visual rank from list index (not stale rank_position during drag). */
+  rankPosition: number;
   drag?: () => void;
   isActive?: boolean;
   onRemove?: () => void;
@@ -55,18 +54,16 @@ const fadeStyles = StyleSheet.create({
   }
 });
 
-export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10RankingRowProps) {
+function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove }: Top10RankingRowProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const lightRoom = isLightSurface(colors.background);
   const [detail, setDetail] = useState<TmdbTitleDetail | null>(null);
   const [chosenStill, setChosenStill] = useState<string | null>(null);
   const [stillPickerOpen, setStillPickerOpen] = useState(false);
-  const isFirst = item.rank_position === 1;
-  const cardHeight = isFirst ? CARD_HEIGHT_FIRST : CARD_HEIGHT_DEFAULT;
-  const heroHeight = isFirst ? HERO_HEIGHT_FIRST : HERO_HEIGHT_DEFAULT;
-  const posterWidth = isFirst ? POSTER_WIDTH_FIRST : POSTER_WIDTH_DEFAULT;
-  const posterHeight = isFirst ? POSTER_HEIGHT_FIRST : POSTER_HEIGHT_DEFAULT;
+  const [showBackdropTip, setShowBackdropTip] = useState(false);
+  const isFirst = rankPosition === 1;
+  const canEditStill = Boolean(onRemove || drag);
 
   useEffect(() => {
     let cancelled = false;
@@ -100,6 +97,23 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
   }, [item.media_type, item.tmdb_id, item.user_id]);
 
   useEffect(() => {
+    if (!isFirst || !canEditStill) {
+      setShowBackdropTip(false);
+      return;
+    }
+
+    let cancelled = false;
+    void hasSeenRankingBackdropTip().then((seen) => {
+      if (!cancelled) {
+        setShowBackdropTip(!seen);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [canEditStill, isFirst]);
+
+  useEffect(() => {
     const path = chosenStill ?? detail?.backdrop_path;
     const title = detail ?? item.tmdb;
     if (title?.title) {
@@ -125,7 +139,6 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
   const backdropPath = chosenStill ?? detail?.backdrop_path ?? null;
   const backdropUri = backdropPath ? `${backdropBaseUrl}${backdropPath}` : null;
   const yearLabel = display?.year && display.year !== "Unknown" ? display.year : null;
-  const canEditStill = Boolean(onRemove || drag);
 
   function confirmRemove() {
     Alert.alert("Remove from Top 10?", "The film stays rated — it just leaves your canon.", [
@@ -144,11 +157,37 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
     }
   }
 
+  function openStillPicker() {
+    setStillPickerOpen(true);
+    if (showBackdropTip) {
+      setShowBackdropTip(false);
+      void markRankingBackdropTipSeen();
+    }
+  }
+
   return (
-    <View style={[styles.card, { minHeight: cardHeight }, isFirst && styles.cardFirst, isActive && styles.cardActive]}>
+    <View
+      style={[
+        styles.card,
+        { minHeight: CARD_MIN_HEIGHT },
+        isFirst && styles.cardFirst,
+        isActive && styles.cardActive
+      ]}
+    >
       <View style={styles.rankHeader}>
+        {drag ? (
+          <Pressable
+            accessibilityLabel={`Reorder ${display?.title ?? "title"}`}
+            accessibilityRole="button"
+            hitSlop={8}
+            onPressIn={drag}
+            style={styles.dragHandle}
+          >
+            <Ionicons name="reorder-three" size={22} color={colors.muted} />
+          </Pressable>
+        ) : null}
         <View style={styles.rankTitleGroup}>
-          <Text style={[styles.rankText, isFirst && styles.rankTextFirst]}>#{item.rank_position}</Text>
+          <Text style={[styles.rankText, isFirst && styles.rankTextFirst]}>#{rankPosition}</Text>
           <View style={styles.titleGroup}>
             <Text numberOfLines={2} style={[styles.headerTitle, isFirst && styles.headerTitleFirst]}>
               {display?.title ?? "Unknown title"}
@@ -166,8 +205,8 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
       <Pressable
         delayLongPress={420}
         disabled={!canEditStill}
-        onLongPress={() => setStillPickerOpen(true)}
-        style={[styles.hero, { height: heroHeight }]}
+        onLongPress={openStillPicker}
+        style={[styles.hero, { height: BACKDROP_HEIGHT }]}
       >
         <View style={styles.bannerClip} pointerEvents="none">
           {backdropUri ? (
@@ -178,11 +217,20 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
             <View style={[styles.banner, styles.bannerFallback]} />
           )}
           <View style={styles.bannerShade} />
-          {lightRoom ? null : <HeroFade backgroundColor={colors.card} height={heroHeight} />}
+          {lightRoom ? null : <HeroFade backgroundColor={colors.card} height={BACKDROP_HEIGHT} />}
         </View>
 
+        {showBackdropTip ? (
+          <View pointerEvents="none" style={styles.backdropTip}>
+            <Text style={styles.backdropTipText}>*Hold to change backdrop</Text>
+          </View>
+        ) : null}
+
         {posterUri ? (
-          <View pointerEvents="none" style={[styles.posterFrame, { width: posterWidth, height: posterHeight, bottom: -POSTER_OVERHANG }]}>
+          <View
+            pointerEvents="none"
+            style={[styles.posterFrame, { width: POSTER_WIDTH, height: POSTER_HEIGHT, bottom: -POSTER_OVERHANG }]}
+          >
             <Image source={{ uri: posterUri }} style={styles.posterImage} />
           </View>
         ) : null}
@@ -195,25 +243,13 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
           </Text>
         ) : null}
         {display?.overview ? (
-          <Text numberOfLines={isFirst ? 4 : 3} style={styles.overview}>
+          <Text numberOfLines={3} style={styles.overview}>
             {display.overview}
           </Text>
         ) : (
           <Text style={styles.overviewMuted}>No summary available yet.</Text>
         )}
       </View>
-
-      {drag ? (
-        <Pressable
-          accessibilityRole="button"
-          delayLongPress={140}
-          onLongPress={drag}
-          style={styles.dragBar}
-        >
-          <Ionicons name="reorder-three" size={18} color={colors.muted} />
-          <Text style={styles.dragText}>Hold to reorder</Text>
-        </Pressable>
-      ) : null}
 
       <BackdropStillSheet
         visible={stillPickerOpen}
@@ -228,35 +264,47 @@ export function Top10RankingRow({ item, drag, isActive, onRemove }: Top10Ranking
   );
 }
 
+export const Top10RankingRow = memo(Top10RankingRowComponent);
+
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
       alignSelf: "center",
       backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 16,
+      borderRadius: 10,
       borderWidth: 1,
-      overflow: "visible",
-      width: CARD_WIDTH
+      // Clip poster overhang inside the measured cell — overflow:visible was inventing drag holes.
+      overflow: "hidden",
+      width: RANKING_CARD_WIDTH
     },
     cardFirst: {
       borderColor: colors.accent,
       borderWidth: 1.5
     },
     cardActive: {
-      opacity: 0.96,
-      transform: [{ scale: 1.01 }]
+      elevation: 6,
+      opacity: 0.98,
+      shadowColor: "#000",
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.18,
+      shadowRadius: 8
     },
     rankHeader: {
       alignItems: "center",
       backgroundColor: colors.background,
-      borderTopLeftRadius: 15,
-      borderTopRightRadius: 15,
+      borderTopLeftRadius: 9,
+      borderTopRightRadius: 9,
       flexDirection: "row",
       gap: spacing.sm,
       justifyContent: "space-between",
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm + 2
+    },
+    dragHandle: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 2
     },
     rankTitleGroup: {
       alignItems: "center",
@@ -278,8 +326,8 @@ function createStyles(colors: ColorScheme) {
       lineHeight: 18
     },
     headerTitleFirst: {
-      fontSize: 18,
-      lineHeight: 21
+      fontSize: 17,
+      lineHeight: 20
     },
     headerYear: {
       color: colors.muted,
@@ -289,6 +337,22 @@ function createStyles(colors: ColorScheme) {
     hero: {
       overflow: "visible",
       position: "relative"
+    },
+    backdropTip: {
+      backgroundColor: "rgba(0,0,0,0.72)",
+      left: spacing.sm,
+      paddingHorizontal: 7,
+      paddingVertical: 4,
+      position: "absolute",
+      top: spacing.sm,
+      zIndex: 3
+    },
+    backdropTipText: {
+      ...type.display,
+      color: "#fff",
+      fontSize: 8,
+      letterSpacing: 0.7,
+      textTransform: "uppercase"
     },
     bannerClip: {
       ...StyleSheet.absoluteFill,
@@ -312,7 +376,7 @@ function createStyles(colors: ColorScheme) {
     },
     rankTextFirst: {
       color: colors.accent,
-      fontSize: 22
+      fontSize: 20
     },
     removeButton: {
       alignItems: "center",
@@ -334,8 +398,8 @@ function createStyles(colors: ColorScheme) {
     },
     body: {
       gap: spacing.xs,
-      paddingHorizontal: spacing.md,
-      paddingBottom: spacing.xs
+      paddingBottom: spacing.md,
+      paddingHorizontal: spacing.md
     },
     tagline: {
       color: colors.muted,
@@ -352,26 +416,12 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 12,
       lineHeight: 17
-    },
-    dragBar: {
-      alignItems: "center",
-      borderTopColor: colors.border,
-      borderTopWidth: 1,
-      flexDirection: "row",
-      gap: spacing.xs,
-      justifyContent: "center",
-      paddingVertical: spacing.sm
-    },
-    dragText: {
-      color: colors.muted,
-      fontSize: 11,
-      fontWeight: "700"
     }
   });
 }
 
 export function Top10EmptySlotCard({
-  isFirstSlot,
+  isFirstSlot: _isFirstSlot,
   readOnly = false
 }: {
   isFirstSlot: boolean;
@@ -379,10 +429,9 @@ export function Top10EmptySlotCard({
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createEmptyStyles(colors), [colors]);
-  const height = isFirstSlot && CARD_HEIGHT_FIRST > CARD_HEIGHT_DEFAULT ? CARD_HEIGHT_FIRST : CARD_HEIGHT_DEFAULT;
 
   return (
-    <View style={[styles.card, { height: height * 0.42 }]}>
+    <View style={[styles.card, { height: CARD_MIN_HEIGHT * 0.42 }]}>
       <Text style={styles.text}>{readOnly ? "Open slot" : "Tap + to add"}</Text>
     </View>
   );
@@ -394,11 +443,11 @@ function createEmptyStyles(colors: ColorScheme) {
       alignItems: "center",
       alignSelf: "center",
       borderColor: colors.border,
-      borderRadius: 16,
+      borderRadius: 10,
       borderStyle: "dashed",
       borderWidth: 1,
       justifyContent: "center",
-      width: CARD_WIDTH
+      width: RANKING_CARD_WIDTH
     },
     text: {
       color: colors.muted,

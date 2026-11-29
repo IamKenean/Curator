@@ -13,7 +13,6 @@ import {
   type FilmSwap,
   type FilmSwapState
 } from "../../lib/filmSwaps";
-import { shareCuratorInvite } from "../../lib/invite";
 import { addFriend } from "../../lib/social";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
@@ -22,7 +21,6 @@ import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../..
 type FilmSwapCardProps = {
   state: FilmSwapState | null;
   userId: string;
-  username?: string | null;
   friendIds: Set<string>;
   onOpenSwap?: (swap: FilmSwap) => void;
   onChanged: () => void;
@@ -36,7 +34,6 @@ const MINI_WIDTH = 28;
 export function FilmSwapCard({
   state,
   userId,
-  username,
   friendIds,
   onOpenSwap,
   onChanged
@@ -75,25 +72,9 @@ export function FilmSwapCard({
     onChanged();
   }
 
+  // Queued / finding-a-match lives on Home inbox — don't duplicate it here.
   if (!swap) {
-    if (!state.queued) {
-      return null;
-    }
-
-    return (
-      <View style={styles.strip}>
-        <Text style={styles.kicker}>Swap</Text>
-        <Text numberOfLines={1} style={styles.line}>
-          Finding a stranger
-        </Text>
-        <Pressable
-          onPress={() => void shareCuratorInvite(username)}
-          style={({ pressed }) => [styles.btn, pressed && styles.pressed]}
-        >
-          <Text style={styles.btnText}>Invite</Text>
-        </Pressable>
-      </View>
-    );
+    return null;
   }
 
   const handle = `@${swap.partner.username}`;

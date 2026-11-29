@@ -6,7 +6,7 @@ import { Screen } from "../../src/components/Screen";
 import { SendHouse } from "../../src/components/SendHouse";
 import { getRecOfWeekBoard } from "../../src/lib/recOfWeek";
 import { getSentRecommendations, sendRecommendation } from "../../src/lib/recommendations";
-import { addPutMeOnResponse, findPutMeOnRequest } from "../../src/lib/putMeOnRequests";
+import { addPutMeOnResponse, findPutMeOnRequest, formatPmoInboxReason } from "../../src/lib/putMeOnRequests";
 import { getFriendships, getOtherUser, getUserProfile } from "../../src/lib/social";
 import { getTmdbTitle } from "../../src/lib/tmdb";
 import { getUserTop10 } from "../../src/lib/userRankings";
@@ -146,6 +146,25 @@ export default function SendScreen() {
     }
   }, [friendId, friends, selectedFriend]);
 
+  const suggestTitle = useCallback(
+    async (friendList: UserProfile[]) => {
+      if (!user || linkedTitle || dismissedSuggestedTitle.current) {
+        return;
+      }
+
+      const title = await suggestedSendTitle(
+        user.id,
+        friendList.map((friend) => friend.id)
+      );
+      if (!title || dismissedSuggestedTitle.current) {
+        return;
+      }
+
+      setSelectedTitle((current) => current ?? title);
+    },
+    [linkedTitle, user]
+  );
+
   const loadFriends = useCallback(async () => {
     if (!user) {
       return;
@@ -201,25 +220,6 @@ export default function SendScreen() {
     }, [loadFriends, loadRecentPutOns])
   );
 
-  const suggestTitle = useCallback(
-    async (friendList: UserProfile[]) => {
-      if (!user || linkedTitle || dismissedSuggestedTitle.current) {
-        return;
-      }
-
-      const title = await suggestedSendTitle(
-        user.id,
-        friendList.map((friend) => friend.id)
-      );
-      if (!title || dismissedSuggestedTitle.current) {
-        return;
-      }
-
-      setSelectedTitle((current) => current ?? title);
-    },
-    [linkedTitle, user]
-  );
-
   const handleSelectTitle = useCallback((item: TmdbSearchResult | null) => {
     if (!item) {
       dismissedSuggestedTitle.current = true;
@@ -273,11 +273,13 @@ export default function SendScreen() {
 
     setSending(true);
     try {
+      const isPmoPutOn = Boolean(requestId && requestOwnerId);
       const result = await sendRecommendation({
         fromUserId: user.id,
         toUserId: selectedFriend.id,
         tmdbId: selectedTitle.id,
         mediaType: selectedTitle.media_type,
+        reason: isPmoPutOn ? formatPmoInboxReason(requestPrompt) : undefined,
         estimatedRating: estimatedRating > 0 ? estimatedRating : null,
         senderRating: senderRating > 0 ? senderRating : null
       });
@@ -285,7 +287,7 @@ export default function SendScreen() {
       const sentFriend = selectedFriend.username;
       const titleSnapshot = selectedTitle;
 
-      if (requestId && requestOwnerId) {
+      if (isPmoPutOn && requestId && requestOwnerId) {
         await addPutMeOnResponse(requestOwnerId, requestId, user.id, titleSnapshot);
       }
 

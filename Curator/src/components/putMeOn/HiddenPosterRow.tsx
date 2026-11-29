@@ -11,6 +11,8 @@ type HiddenPosterRowProps = {
   extraCount?: number;
   size?: "sm" | "md";
   hidden?: boolean;
+  /** Slight accent (red) outline — used for put-ons on your active request. */
+  accentOutline?: boolean;
   onPressPoster?: (film: TmdbSearchResult) => void;
 };
 
@@ -24,10 +26,11 @@ export function HiddenPosterRow({
   extraCount = 0,
   size = "md",
   hidden = true,
+  accentOutline = false,
   onPressPoster
 }: HiddenPosterRowProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors), [colors]);
+  const styles = useMemo(() => createStyles(colors, accentOutline), [accentOutline, colors]);
   const dims = SIZES[size];
   const height = posterHeight(dims.width);
 
@@ -76,13 +79,15 @@ export function HiddenPosterRow({
   );
 }
 
-function createStyles(colors: ColorScheme) {
+function createStyles(colors: ColorScheme, accentOutline: boolean) {
   return StyleSheet.create({
     row: {
       flexDirection: "row",
       gap: spacing.xs + 2
     },
     posterWrap: {
+      borderColor: accentOutline ? colors.accent : "transparent",
+      borderWidth: accentOutline ? 1.5 : 0,
       overflow: "hidden"
     },
     posterPressable: {
@@ -109,8 +114,8 @@ function createStyles(colors: ColorScheme) {
     moreCard: {
       alignItems: "center",
       backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderWidth: 1,
+      borderColor: accentOutline ? colors.accent : colors.border,
+      borderWidth: accentOutline ? 1.5 : 1,
       justifyContent: "center"
     },
     moreText: {

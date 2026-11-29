@@ -273,7 +273,6 @@ export default function PutMeOnScreen() {
               <FilmSwapCard
                 state={swapState}
                 userId={user.id}
-                username={profile?.username}
                 friendIds={friendIds}
                 onChanged={() => void loadSwap()}
                 onOpenSwap={(swap: FilmSwap) => {

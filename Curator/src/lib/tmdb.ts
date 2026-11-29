@@ -230,11 +230,21 @@ export async function listTmdbBackdrops(tmdbId: number, mediaType: MediaType): P
   }
 }
 
+const primaryBackdropCache = new Map<string, string | null>();
+
 export async function getTmdbPrimaryBackdrop(tmdbId: number, mediaType: MediaType): Promise<string | null> {
+  const cacheKey = `${mediaType}-${tmdbId}`;
+  if (primaryBackdropCache.has(cacheKey)) {
+    return primaryBackdropCache.get(cacheKey) ?? null;
+  }
+
   try {
     const item = await tmdbFetch<RawTmdbResult>(`/${mediaType}/${tmdbId}`);
-    return item.backdrop_path ?? null;
+    const path = item.backdrop_path ?? null;
+    primaryBackdropCache.set(cacheKey, path);
+    return path;
   } catch {
+    primaryBackdropCache.set(cacheKey, null);
     return null;
   }
 }
@@ -256,7 +266,15 @@ export async function getTmdbBackdropStill(tmdbId: number, mediaType: MediaType)
   }
 }
 
+const titleDetailCache = new Map<string, TmdbTitleDetail>();
+
 export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): Promise<TmdbTitleDetail> {
+  const cacheKey = `${mediaType}-${tmdbId}`;
+  const cached = titleDetailCache.get(cacheKey);
+  if (cached) {
+    return cached;
+  }
+
   const item = await tmdbFetch<RawDetailResponse>(`/${mediaType}/${tmdbId}`, {
     append_to_response: "credits,videos,release_dates,content_ratings"
   });
@@ -271,7 +289,7 @@ export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): 
       overview: null
     };
 
-  return {
+  const detail: TmdbTitleDetail = {
     ...base,
     backdrop_path: item.backdrop_path ?? null,
     runtime_minutes: runtimeFromDetail(item, mediaType),
@@ -284,6 +302,8 @@ export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): 
     releaseDate: releaseDateFromDetail(item, mediaType),
     genres: genresFromDetail(item)
   };
+  titleDetailCache.set(cacheKey, detail);
+  return detail;
 }
 
 export async function getTrendingThisWeek(): Promise<TmdbSearchResult[]> {

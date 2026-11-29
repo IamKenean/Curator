@@ -80,8 +80,24 @@ function isRequestFull(request: StoredPutMeOnRequest) {
   return request.responses.length >= MAX_PUT_ME_ON_RESPONSES;
 }
 
+function filmFromResponse(response: PutMeOnResponse): TmdbSearchResult {
+  if (response.tmdb) {
+    return response.tmdb;
+  }
+
+  // Never drop a put-on just because TMDB hydrate lagged — mosaic/cards need the id.
+  return {
+    id: response.tmdb_id,
+    media_type: response.media_type === "tv" ? "tv" : "movie",
+    title: "Untitled",
+    year: "Unknown",
+    poster_path: null,
+    overview: null
+  };
+}
+
 function visiblePosters(responses: PutMeOnResponse[]) {
-  const posters = responses.map((response) => response.tmdb).filter((item): item is TmdbSearchResult => Boolean(item));
+  const posters = responses.map(filmFromResponse);
   const preview = posters.slice(0, MAX_PUT_ME_ON_RESPONSES);
   const extraCount = Math.max(0, posters.length - preview.length);
   return { preview, extraCount };
@@ -463,6 +479,34 @@ export async function deletePutMeOnRequest(userId: string, requestId: string) {
     }
     throw error;
   }
+}
+
+export const PMO_REQUEST_REASON = "PMO request";
+const PMO_REASON_PREFIX = "PMO · ";
+
+/** Inbox reason that carries the request prompt (fits recommendations.reason ≤ 150). */
+export function formatPmoInboxReason(prompt?: string | null) {
+  const trimmed = prompt?.trim();
+  if (!trimmed) {
+    return PMO_REQUEST_REASON;
+  }
+
+  const encoded = `${PMO_REASON_PREFIX}${trimmed}`;
+  return encoded.length <= 150 ? encoded : `${encoded.slice(0, 147)}...`;
+}
+
+export function isPmoRequestRecommendation(recommendation: { reason?: string | null }) {
+  const reason = recommendation.reason?.trim() ?? "";
+  return reason === PMO_REQUEST_REASON || reason.startsWith(PMO_REASON_PREFIX);
+}
+
+/** Prompt text embedded in a PMO inbox reason, if any. */
+export function parsePmoInboxPrompt(reason?: string | null) {
+  const trimmed = reason?.trim() ?? "";
+  if (trimmed.startsWith(PMO_REASON_PREFIX)) {
+    return trimmed.slice(PMO_REASON_PREFIX.length).trim() || null;
+  }
+  return null;
 }
 
 export async function addPutMeOnResponse(

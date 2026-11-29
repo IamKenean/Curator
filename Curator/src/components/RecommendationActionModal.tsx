@@ -12,6 +12,8 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./AppText";
 import { formatComparison, formatStarRating } from "../lib/ratings";
+import { isFilmSwapRecommendation } from "../lib/filmSwaps";
+import { isPmoRequestRecommendation, parsePmoInboxPrompt } from "../lib/putMeOnRequests";
 import { getTmdbBackdropStill, getTmdbTitleDetail } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
@@ -65,9 +67,19 @@ export function RecommendationActionModal({
   const backdropUri = !backdropFailed && backdropPath ? `${backdropBaseUrl}${backdropPath}` : null;
   const stillUri = backdropUri ?? posterUri;
   const reason = recommendation?.reason?.trim();
+  const fromPmo = recommendation ? isPmoRequestRecommendation(recommendation) : false;
+  const fromSwap = recommendation ? isFilmSwapRecommendation(recommendation) : false;
+  const pmoPrompt = fromPmo ? parsePmoInboxPrompt(reason) : null;
   const senderName = recommendation?.from_user?.username ?? "unknown";
   const rating = step === "rate";
   const comparison = stars ? formatComparison(recommendation?.estimated_rating, stars) : null;
+  const kicker = rating
+    ? "Your score"
+    : fromPmo
+      ? "From your request"
+      : fromSwap
+        ? "Film swap"
+        : "Put on you";
 
   useEffect(() => {
     if (!visible) {
@@ -140,7 +152,7 @@ export function RecommendationActionModal({
         <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.keyboard}>
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <View style={styles.header}>
-              <Text style={styles.kicker}>{rating ? "Your score" : "Put on you"}</Text>
+              <Text style={[styles.kicker, fromPmo && !rating ? styles.kickerPmo : null]}>{kicker}</Text>
               <Pressable hitSlop={8} onPress={onClose}>
                 <Text style={styles.close}>Close</Text>
               </Pressable>
@@ -199,21 +211,36 @@ export function RecommendationActionModal({
                 ) : null}
               </View>
 
-              <View style={styles.program}>
-                <UserAvatar user={recommendation?.from_user} size={28} />
-                <View style={styles.programCopy}>
-                  <Text numberOfLines={1} style={styles.programName}>
-                    @{senderName}
+              {fromPmo ? (
+                <View style={styles.requestBlock}>
+                  <Text style={styles.requestEyebrow}>Your Put Me On</Text>
+                  <Text numberOfLines={rating ? 2 : 4} style={styles.requestPrompt}>
+                    “{pmoPrompt ?? "Someone answered your request."}”
                   </Text>
-                  {reason ? (
-                    <Text numberOfLines={rating ? 2 : 4} style={styles.reason}>
-                      “{reason}”
-                    </Text>
-                  ) : (
-                    <Text style={styles.programMeta}>put this on you</Text>
-                  )}
+                  <View style={styles.requestSender}>
+                    <UserAvatar user={recommendation?.from_user} size={22} />
+                    <Text style={styles.requestMeta}>@{senderName} put you on</Text>
+                  </View>
                 </View>
-              </View>
+              ) : (
+                <View style={styles.program}>
+                  <UserAvatar user={recommendation?.from_user} size={28} />
+                  <View style={styles.programCopy}>
+                    <Text numberOfLines={1} style={styles.programName}>
+                      @{senderName}
+                    </Text>
+                    {reason ? (
+                      <Text numberOfLines={rating ? 2 : 4} style={styles.reason}>
+                        “{reason}”
+                      </Text>
+                    ) : (
+                      <Text style={styles.programMeta}>
+                        {fromSwap ? "from your film swap" : "put this on you"}
+                      </Text>
+                    )}
+                  </View>
+                </View>
+              )}
 
               {!rating && recommendation?.sender_rating ? (
                 <Text style={styles.ratingLine}>
@@ -330,6 +357,9 @@ function createStyles(colors: ColorScheme) {
       letterSpacing: 1.6,
       textTransform: "uppercase"
     },
+    kickerPmo: {
+      color: colors.accent
+    },
     close: {
       ...type.uiMedium,
       color: colors.text,
@@ -340,6 +370,37 @@ function createStyles(colors: ColorScheme) {
       borderColor: colors.border,
       borderWidth: StyleSheet.hairlineWidth,
       overflow: "hidden"
+    },
+    requestBlock: {
+      borderLeftColor: colors.accent,
+      borderLeftWidth: 2,
+      gap: 6,
+      paddingLeft: spacing.sm
+    },
+    requestEyebrow: {
+      ...type.display,
+      color: colors.accent,
+      fontSize: 10,
+      letterSpacing: 1.4,
+      textTransform: "uppercase"
+    },
+    requestPrompt: {
+      ...type.quote,
+      color: colors.text,
+      fontSize: 16,
+      lineHeight: 22
+    },
+    requestMeta: {
+      ...type.ui,
+      color: colors.muted,
+      flex: 1,
+      fontSize: 13
+    },
+    requestSender: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.xs,
+      marginTop: 2
     },
     rankHeader: {
       gap: 2,

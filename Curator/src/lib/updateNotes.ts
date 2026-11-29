@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /** Bump this when the next Curator drop should land in inbox again. */
-export const UPDATE_NOTES_VERSION = "2026-11-28-film-swap";
+export const UPDATE_NOTES_VERSION = "2026-11-29-rankings-pmo";
 
 export type UpdateNote = {
   title: string;
@@ -10,25 +10,26 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
-    title: "Film swap",
-    body: "Trade three favorites with a stranger each week (Sun–Sun). Match from the inbox, pick what to watch, respond, then rate when you've seen it."
-  },
-  {
-    title: "Onboarding",
-    body: "New users pick their top three, get an app-wide Put Me On, and can say who sent them. Existing accounts see it once."
-  },
-  {
-    title: "Inbox",
-    body: "Swap films land next to normal recs with a slate Swap tag. Tap the swap card to pick films or respond — no hop to Put Me On."
+    title: "Rankings",
+    body: "Hold a row to reorder your top 10 cleanly. Long-press a still to change the backdrop — a one-time tip shows how."
   },
   {
     title: "Put Me On",
-    body: "A compact swap strip sits at the top for status. The full hand and respond sheet stay on Home."
+    body: "Your request mosaic fills as people answer. Put-ons show with a red outline inline next to your example films."
+  },
+  {
+    title: "Inbox",
+    body: "Replies to your request get a PMO badge. Tap one to see the original prompt and who put you on."
+  },
+  {
+    title: "Film swap",
+    body: "Weekly swaps stay in inbox. The Put Me On strip is quieter so status doesn't shout while you wait."
   }
 ];
 
 export const UPDATE_NOTE_HOOK = "What's new";
-export const UPDATE_NOTE_LINE = "Weekly film swaps are live. Deal a hand, pick what to watch, respond from the inbox.";
+export const UPDATE_NOTE_LINE =
+  "Rankings drag is smoother, Put Me On mosaics fill in, and request replies land in inbox with context.";
 
 function storageKey(userId: string) {
   return `curator.update_notes.seen.${userId}`;

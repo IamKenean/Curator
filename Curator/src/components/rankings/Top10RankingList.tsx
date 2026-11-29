@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import DraggableFlatList, { type RenderItemParams } from "react-native-draggable-flatlist";
 import { useTheme } from "../../providers/ThemeProvider";
@@ -15,6 +15,10 @@ type Top10RankingListProps = {
   readOnly?: boolean;
 };
 
+function rankingKey(item: UserRanking) {
+  return `${item.media_type}-${item.tmdb_id}`;
+}
+
 export function Top10RankingList({
   items,
   onReorder,
@@ -24,21 +28,46 @@ export function Top10RankingList({
 }: Top10RankingListProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  // Remount after drop clears leftover cell transforms (blank gaps). Epoch keeps
+  // identity stable during the drag itself so tiles don't flicker mid-move.
+  const [listEpoch, setListEpoch] = useState(0);
 
-  function renderItem({ item, drag, isActive }: RenderItemParams<UserRanking>) {
-    return (
-      <Top10RankingRow
-        item={item}
-        drag={readOnly ? undefined : drag}
-        isActive={isActive}
-        onRemove={readOnly ? undefined : () => onRemove(item)}
-      />
-    );
-  }
+  const handleDragEnd = useCallback(
+    ({ data }: { data: UserRanking[] }) => {
+      onReorder(data.map((item) => ({ ...item })));
+      requestAnimationFrame(() => {
+        setListEpoch((epoch) => epoch + 1);
+      });
+    },
+    [onReorder]
+  );
 
-  function renderReadOnlyItem({ item }: { item: UserRanking }) {
-    return <Top10RankingRow item={item} />;
-  }
+  const renderItem = useCallback(
+    ({ item, drag, isActive, getIndex }: RenderItemParams<UserRanking>) => {
+      const rankPosition = (getIndex() ?? 0) + 1;
+      return (
+        <View style={styles.cell}>
+          <Top10RankingRow
+            item={item}
+            rankPosition={rankPosition}
+            drag={readOnly ? undefined : drag}
+            isActive={isActive}
+            onRemove={readOnly ? undefined : () => onRemove(item)}
+          />
+        </View>
+      );
+    },
+    [onRemove, readOnly, styles.cell]
+  );
+
+  const renderReadOnlyItem = useCallback(
+    ({ item, index }: { item: UserRanking; index: number }) => (
+      <View style={styles.cell}>
+        <Top10RankingRow item={item} rankPosition={index + 1} />
+      </View>
+    ),
+    [styles.cell]
+  );
 
   const footer =
     emptySlots > 0 ? (
@@ -58,31 +87,37 @@ export function Top10RankingList({
       <FlatList
         contentContainerStyle={styles.listContent}
         data={items}
-        keyExtractor={(item) => `${item.media_type}-${item.tmdb_id}`}
+        keyExtractor={rankingKey}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled
         renderItem={renderReadOnlyItem}
         showsVerticalScrollIndicator
         style={styles.list}
-        ListFooterComponent={footer}
+        ListFooterComponent={footer ?? undefined}
       />
     );
   }
 
   return (
     <DraggableFlatList
-      activationDistance={12}
+      key={`rankings-${listEpoch}`}
+      activationDistance={8}
+      // Unanimated scroll applies this every frame — keep it tiny or #1→#3 slingshots to #10.
+      autoscrollSpeed={10}
+      autoscrollThreshold={56}
       containerStyle={styles.listContainer}
       contentContainerStyle={styles.listContent}
       data={items}
-      keyExtractor={(item) => `${item.media_type}-${item.tmdb_id}`}
+      // Let the lifted card travel with the finger past the viewport edge so autoscroll can engage.
+      dragItemOverflow
+      keyExtractor={rankingKey}
       keyboardShouldPersistTaps="handled"
       nestedScrollEnabled
-      onDragEnd={({ data }) => onReorder(data)}
+      onDragEnd={handleDragEnd}
       renderItem={renderItem}
       showsVerticalScrollIndicator
       style={styles.list}
-      ListFooterComponent={footer}
+      ListFooterComponent={footer ?? undefined}
     />
   );
 }
@@ -96,10 +131,12 @@ function createStyles(colors: ColorScheme) {
       flex: 1
     },
     listContent: {
-      gap: spacing.md,
       paddingBottom: spacing.xl * 2,
       paddingHorizontal: spacing.sm,
       paddingTop: spacing.xs
+    },
+    cell: {
+      paddingBottom: spacing.md
     },
     emptySlots: {
       gap: spacing.md,

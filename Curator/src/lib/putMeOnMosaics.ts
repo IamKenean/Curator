@@ -16,7 +16,7 @@ function isMissingTable(error: { message?: string; code?: string }) {
   return error.code === "42P01" || message.includes("title_ratings") || message.includes("does not exist");
 }
 
-async function uriForTitle(tmdbId: number, mediaType: MediaType, posterPath?: string | null): Promise<string | null> {
+export async function uriForTitle(tmdbId: number, mediaType: MediaType, posterPath?: string | null): Promise<string | null> {
   const backdrop = await getTmdbPrimaryBackdrop(tmdbId, mediaType);
   if (backdrop) {
     return `${backdropBaseUrl}${backdrop}`;
@@ -26,6 +26,96 @@ async function uriForTitle(tmdbId: number, mediaType: MediaType, posterPath?: st
   }
   const title = await getTmdbTitle(tmdbId, mediaType).catch(() => null);
   return title?.poster_path ? `${posterBaseUrl}${title.poster_path}` : null;
+}
+
+function posterUri(path?: string | null) {
+  return path ? `${posterBaseUrl}${path}` : null;
+}
+
+/**
+ * Instant paint from whatever path we already have on the film object.
+ * Prefers backdrop (landscape mosaic), then poster — never drops a film silently.
+ */
+export function progressiveFillUris(
+  films: { poster_path?: string | null; backdrop_path?: string | null }[],
+  slotCount = 4
+): string[] {
+  return films
+    .slice(0, slotCount)
+    .map((film) => {
+      if ("backdrop_path" in film && film.backdrop_path) {
+        return `${backdropBaseUrl}${film.backdrop_path}`;
+      }
+      return posterUri(film.poster_path);
+    })
+    .filter((uri): uri is string => Boolean(uri));
+}
+
+/**
+ * Resolve mosaic art by tmdb id. Always tries backdrop first (fits the landscape strip),
+ * then poster. Returns one URI per film in order — length matches films when TMDB works.
+ */
+export async function resolveProgressiveFillUris(
+  films: { id: number; media_type: MediaType; poster_path?: string | null }[],
+  slotCount = 4
+): Promise<string[]> {
+  const limited = films.slice(0, slotCount);
+
+  const uris = await Promise.all(
+    limited.map(async (film) => {
+      try {
+        const backdrop = await getTmdbPrimaryBackdrop(film.id, film.media_type);
+        if (backdrop) {
+          return `${backdropBaseUrl}${backdrop}`;
+        }
+      } catch {
+        // fall through to poster
+      }
+
+      if (film.poster_path) {
+        return posterUri(film.poster_path);
+      }
+
+      try {
+        const title = await getTmdbTitle(film.id, film.media_type);
+        if (title?.poster_path) {
+          return posterUri(title.poster_path);
+        }
+      } catch {
+        // leave slot unresolved
+      }
+
+      return null;
+    })
+  );
+
+  return uris.filter((uri): uri is string => Boolean(uri));
+}
+
+/** @deprecated Prefer progressiveFillUris — kept for any leftover callers. */
+export function posterFillSlots(
+  films: { poster_path?: string | null }[],
+  slotCount = 4
+): (string | null)[] {
+  const filled = progressiveFillUris(films, slotCount);
+  const slots: (string | null)[] = [...filled];
+  while (slots.length < slotCount) {
+    slots.push(null);
+  }
+  return slots;
+}
+
+/** @deprecated Prefer resolveProgressiveFillUris */
+export async function resolvePutMeOnFillSlots(
+  films: { id: number; media_type: MediaType; poster_path?: string | null }[],
+  slotCount = 4
+): Promise<(string | null)[]> {
+  const filled = await resolveProgressiveFillUris(films, slotCount);
+  const slots: (string | null)[] = [...filled];
+  while (slots.length < slotCount) {
+    slots.push(null);
+  }
+  return slots;
 }
 
 async function urisFromSlots(slots: { tmdb_id: number; media_type: MediaType; poster_path?: string | null }[]) {
@@ -38,8 +128,14 @@ async function urisFromSlots(slots: { tmdb_id: number; media_type: MediaType; po
   }
 
   const picked = [...unique.values()].slice(0, POOL_CAP);
+  // Prefer posters already on hand for decorative pools — avoids a backdrop fetch storm on tab open.
   const uris = await Promise.all(
-    picked.map((slot) => uriForTitle(slot.tmdb_id, slot.media_type, slot.poster_path).catch(() => null))
+    picked.map(async (slot) => {
+      if (slot.poster_path) {
+        return `${posterBaseUrl}${slot.poster_path}`;
+      }
+      return uriForTitle(slot.tmdb_id, slot.media_type, slot.poster_path).catch(() => null);
+    })
   );
   return [...new Set(uris.filter((uri): uri is string => Boolean(uri)))];
 }

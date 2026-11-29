@@ -8,30 +8,71 @@ import type { TmdbSearchResult } from "../../types";
 
 type PutMeOnExampleFilmsProps = {
   films: TmdbSearchResult[];
+  /** Put-on responses — same size as examples, with accent outline. */
+  responseFilms?: TmdbSearchResult[];
+  responseExtraCount?: number;
   onOpenFilm?: (film: TmdbSearchResult) => void;
 };
 
 const POSTER_WIDTH = 34;
 
-export function PutMeOnExampleFilms({ films, onOpenFilm }: PutMeOnExampleFilmsProps) {
+export function PutMeOnExampleFilms({
+  films,
+  responseFilms = [],
+  responseExtraCount = 0,
+  onOpenFilm
+}: PutMeOnExampleFilmsProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const height = posterHeight(POSTER_WIDTH);
+  const showResponses = responseFilms.length > 0 || responseExtraCount > 0;
+  const showExamples = films.length > 0;
 
-  if (films.length === 0) {
+  if (!showResponses && !showExamples) {
     return null;
   }
 
   return (
     <View style={styles.wrap}>
-      <Text style={styles.label}>In the vein of</Text>
+      <Text style={styles.label}>
+        {showResponses ? <Text style={styles.labelAccent}>Put on you</Text> : null}
+        {showResponses && showExamples ? " · " : null}
+        {showExamples ? "In the vein of" : null}
+      </Text>
       <View style={styles.row}>
+        {responseFilms.map((film) => {
+          const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
+
+          return (
+            <Pressable
+              key={`response-${film.media_type}-${film.id}`}
+              disabled={!onOpenFilm}
+              onPress={() => onOpenFilm?.(film)}
+              style={({ pressed }) => [
+                styles.item,
+                styles.itemAccent,
+                onOpenFilm && pressed && styles.itemPressed
+              ]}
+            >
+              {uri ? (
+                <Image source={{ uri }} style={[styles.poster, { height }]} />
+              ) : (
+                <View style={[styles.poster, styles.posterFallback, { height }]} />
+              )}
+            </Pressable>
+          );
+        })}
+        {responseExtraCount > 0 ? (
+          <View style={[styles.more, styles.itemAccent, { height }]}>
+            <Text style={styles.moreText}>+{responseExtraCount}</Text>
+          </View>
+        ) : null}
         {films.map((film) => {
           const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
 
           return (
             <Pressable
-              key={`${film.media_type}-${film.id}`}
+              key={`example-${film.media_type}-${film.id}`}
               disabled={!onOpenFilm}
               onPress={() => onOpenFilm?.(film)}
               style={({ pressed }) => [styles.item, onOpenFilm && pressed && styles.itemPressed]}
@@ -62,12 +103,23 @@ function createStyles(colors: ColorScheme) {
       letterSpacing: 0.4,
       textTransform: "lowercase"
     },
+    labelAccent: {
+      color: colors.accent,
+      fontWeight: "800"
+    },
     row: {
       flexDirection: "row",
+      flexWrap: "wrap",
       gap: spacing.xs
     },
     item: {
       borderRadius: POSTER_RADIUS,
+      overflow: "hidden"
+    },
+    itemAccent: {
+      borderColor: colors.accent,
+      borderRadius: POSTER_RADIUS,
+      borderWidth: 1.5,
       overflow: "hidden"
     },
     itemPressed: {
@@ -79,6 +131,17 @@ function createStyles(colors: ColorScheme) {
     },
     posterFallback: {
       backgroundColor: colors.border
+    },
+    more: {
+      alignItems: "center",
+      backgroundColor: colors.background,
+      justifyContent: "center",
+      width: POSTER_WIDTH
+    },
+    moreText: {
+      color: colors.muted,
+      fontSize: 10,
+      fontWeight: "800"
     }
   });
 }

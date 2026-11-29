@@ -16,6 +16,8 @@ type InboxFilmCardProps = {
   primary?: boolean;
   /** Accent outline + Swap badge — same language as the film-swap inbox container. */
   fromSwap?: boolean;
+  /** Accent outline + PMO request badge for put-me-on responses. */
+  fromPmo?: boolean;
 };
 
 export function InboxFilmCard({
@@ -24,12 +26,17 @@ export function InboxFilmCard({
   width,
   onPress,
   primary = false,
-  fromSwap = false
+  fromSwap = false,
+  fromPmo = false
 }: InboxFilmCardProps) {
   const { colors } = useTheme();
-  const styles = useMemo(() => createStyles(colors, primary, fromSwap), [colors, primary, fromSwap]);
+  const styles = useMemo(
+    () => createStyles(colors, primary, fromSwap, fromPmo),
+    [colors, primary, fromSwap, fromPmo]
+  );
   const posterUri = tmdb?.poster_path ? `${posterBaseUrl}${tmdb.poster_path}` : undefined;
   const height = posterHeight(width);
+  const badgeLabel = fromSwap ? "Film swap" : fromPmo ? "PMO request" : null;
 
   return (
     <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, { width }]}>
@@ -41,9 +48,9 @@ export function InboxFilmCard({
             <Text style={styles.posterFallbackText}>No Poster</Text>
           </View>
         )}
-        {fromSwap ? (
-          <View style={styles.swapBadge}>
-            <Text style={styles.swapBadgeText}>Swap</Text>
+        {badgeLabel ? (
+          <View style={[styles.badge, fromPmo && styles.badgePmo]}>
+            <Text style={styles.badgeText}>{badgeLabel}</Text>
           </View>
         ) : null}
       </View>
@@ -51,7 +58,7 @@ export function InboxFilmCard({
         <UserAvatar user={recommendation.from_user} size={14} />
         <Text numberOfLines={1} style={styles.username}>
           {[
-            fromSwap ? "Swap" : null,
+            fromSwap ? "Swap" : fromPmo ? "Request" : null,
             `@${recommendation.from_user?.username ?? "unknown"}`,
             recommendation.sender_rating
               ? `${formatStarRating(recommendation.sender_rating)} ★`
@@ -67,18 +74,21 @@ export function InboxFilmCard({
   );
 }
 
-function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean) {
+function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean, fromPmo: boolean) {
+  const borderColor = fromPmo ? colors.accent : fromSwap ? colors.text : colors.border;
+  const borderWidth = fromSwap || fromPmo ? 1.5 : 1;
+
   return StyleSheet.create({
     card: {
       gap: spacing.xs
     },
     poster: {
       backgroundColor: colors.border,
-      borderColor: fromSwap ? colors.text : colors.border,
+      borderColor,
       borderRadius: POSTER_RADIUS,
-      borderWidth: fromSwap ? 1.5 : 1
+      borderWidth
     },
-    swapBadge: {
+    badge: {
       backgroundColor: "rgba(0,0,0,0.78)",
       left: spacing.xs,
       paddingHorizontal: 7,
@@ -86,7 +96,10 @@ function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean) 
       position: "absolute",
       top: spacing.xs
     },
-    swapBadgeText: {
+    badgePmo: {
+      backgroundColor: colors.accent
+    },
+    badgeText: {
       ...type.display,
       color: "#fff",
       fontSize: 9,

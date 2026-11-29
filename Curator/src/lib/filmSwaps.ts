@@ -256,12 +256,18 @@ export async function loadFilmSwap(userId: string, hasPicks: boolean): Promise<F
     }
   }
 
-  if (!hasPicks) {
-    return { backendReady: true, queued: false, swap: null };
-  }
-
   if (await isFilmSwapPaused(userId)) {
     return { backendReady: true, queued: false, paused: true, swap: null };
+  }
+
+  // Already waiting — skip join_film_swap on every home focus (that RPC was the extra second).
+  const queued = await isInFilmSwapQueue(userId);
+  if (queued) {
+    return { backendReady: true, queued: true, swap: null };
+  }
+
+  if (!hasPicks) {
+    return { backendReady: true, queued: false, swap: null };
   }
 
   const { data: swapId, error } = await supabase.rpc("join_film_swap");
@@ -278,6 +284,23 @@ export async function loadFilmSwap(userId: string, hasPicks: boolean): Promise<F
 
   const row = await fetchSwapById(String(swapId));
   return { backendReady: true, queued: false, swap: row ? await toFilmSwap(row, userId) : null };
+}
+
+async function isInFilmSwapQueue(userId: string) {
+  const { data, error } = await supabase
+    .from("film_swap_queue")
+    .select("user_id")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    if (isMissingBackend(error)) {
+      return false;
+    }
+    throw error;
+  }
+
+  return Boolean(data);
 }
 
 export async function respondToFilmSwap(swapId: string, response: FilmSwapResponse) {
