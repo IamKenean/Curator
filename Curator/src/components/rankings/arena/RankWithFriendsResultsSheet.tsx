@@ -10,7 +10,7 @@ import type {
 } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 import { UserAvatar } from "../../UserAvatar";
 
 export type FriendPromptRanking = {
@@ -88,7 +88,7 @@ function RankingList({
             onPress={() => onOpenFilm(film)}
             style={styles.rankingRow}
           >
-            <Text style={styles.rank}>#{film.rank_position}</Text>
+            <Text style={styles.rank}>{film.rank_position}</Text>
             {uri ? (
               <Image source={{ uri }} style={styles.poster} />
             ) : (
@@ -207,24 +207,22 @@ function createStyles(colors: ColorScheme) {
       minWidth: 0
     },
     eyebrow: {
+      ...type.display,
       color: colors.accent,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
     },
     title: {
+      ...type.display,
       color: colors.text,
       fontSize: 20,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: -0.3,
       lineHeight: 24
     },
     close: {
+      ...type.uiMedium,
       color: colors.accent,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 14
     },
     content: {
       gap: spacing.lg,
@@ -236,10 +234,11 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm
     },
     sectionLabel: {
+      ...type.display,
       color: colors.muted,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
     },
     friendHeader: {
       alignItems: "center",
@@ -252,36 +251,34 @@ function createStyles(colors: ColorScheme) {
       minWidth: 0
     },
     friendName: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 15,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 15
     },
     friendMeta: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 12
     },
     rankingList: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      gap: spacing.xs,
-      padding: spacing.sm
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth
     },
     rankingRow: {
       alignItems: "center",
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
-      gap: spacing.sm
+      gap: spacing.md,
+      paddingVertical: spacing.sm
     },
     rank: {
+      ...type.display,
       color: colors.accent,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      width: 28
+      fontSize: 16,
+      fontVariant: ["tabular-nums"],
+      textAlign: "right",
+      width: 22
     },
     poster: {
       backgroundColor: colors.border,
@@ -294,17 +291,15 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "center"
     },
     posterFallbackText: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 12
     },
     filmTitle: {
+      ...type.uiMedium,
       color: colors.text,
       flex: 1,
       fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
       lineHeight: 18
     }
   });

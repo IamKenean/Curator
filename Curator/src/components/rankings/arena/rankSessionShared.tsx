@@ -4,7 +4,7 @@ import { Text } from "../../AppText";
 import { Easing } from "react-native-reanimated";
 import type { ArenaFilmRef } from "../../../lib/rankingsArenaTypes";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 import type { LayoutRectangle } from "react-native";
 
 export const RANK_SLOT_COUNT = 5;
@@ -95,13 +95,9 @@ export function RankSessionResults({
 }) {
   return (
     <View style={styles.results}>
-      {practiceMode ? (
-        <View style={styles.practiceBadge}>
-          <Text style={styles.practiceBadgeText}>Practice mode</Text>
-        </View>
-      ) : null}
+      {practiceMode ? <Text style={styles.practiceBadgeText}>Practice mode</Text> : null}
       <View style={styles.resultsBadge}>
-        <Ionicons name="checkmark-circle" size={28} color={styles.resultsAccent.color} />
+        <Ionicons name="checkmark-circle-outline" size={28} color={styles.resultsAccent.color} />
       </View>
       <Text style={styles.resultsTitle}>{title}</Text>
       <Text style={styles.resultsCopy}>{copy}</Text>
@@ -110,7 +106,7 @@ export function RankSessionResults({
         {slots.map((film, index) =>
           film ? (
             <View key={filmKey(film)} style={styles.resultsRow}>
-              <Text style={styles.resultsRank}>#{index + 1}</Text>
+              <Text style={styles.resultsRank}>{index + 1}</Text>
               <RankSessionFilmPoster film={film} styles={styles} width={40} />
               <Text numberOfLines={1} style={styles.resultsFilmTitle}>
                 {film.title}
@@ -120,7 +116,7 @@ export function RankSessionResults({
         )}
       </View>
 
-      <Pressable onPress={onClose} style={styles.doneButton}>
+      <Pressable onPress={onClose} style={({ pressed }) => [styles.doneButton, pressed && styles.doneButtonPressed]}>
         <Text style={styles.doneButtonText}>Done</Text>
       </Pressable>
     </View>
@@ -148,32 +144,30 @@ export function createRankSessionStyles(colors: ColorScheme) {
       gap: 2
     },
     eyebrow: {
-      color: colors.accent,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      ...type.display,
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase",
+      color: colors.accent
     },
     eyebrowBlind: {
       color: colors.text
     },
     title: {
+      ...type.display,
       color: colors.text,
       fontSize: 22,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
       lineHeight: 26
     },
     subtitle: {
+      ...type.quote,
       color: colors.muted,
-      fontSize: 13,
+      fontSize: 14,
+      lineHeight: 19,
       marginTop: 2
     },
     closeButton: {
       alignItems: "center",
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
       height: 36,
       justifyContent: "center",
       width: 36
@@ -186,8 +180,7 @@ export function createRankSessionStyles(colors: ColorScheme) {
     },
     progressDot: {
       backgroundColor: colors.border,
-      borderRadius: 999,
-      height: 8,
+      height: 2,
       width: 28
     },
     progressDotDone: {
@@ -206,12 +199,11 @@ export function createRankSessionStyles(colors: ColorScheme) {
       paddingBottom: spacing.xl
     },
     stageHint: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      fontSize: 13,
       marginTop: spacing.sm,
-      textAlign: "center",
+      textAlign: "center"
     },
     heroWrap: {
       alignItems: "center",
@@ -229,7 +221,7 @@ export function createRankSessionStyles(colors: ColorScheme) {
       width: 28
     },
     posterFrame: {
-      borderRadius: POSTER_RADIUS + 2,
+      borderRadius: POSTER_RADIUS,
       overflow: "hidden"
     },
     posterFrameElevated: {
@@ -248,10 +240,9 @@ export function createRankSessionStyles(colors: ColorScheme) {
       justifyContent: "center"
     },
     posterFallbackText: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 24,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 24
     },
     poolRow: {
       flexDirection: "row",
@@ -274,11 +265,10 @@ export function createRankSessionStyles(colors: ColorScheme) {
     },
     slot: {
       alignItems: "center",
-      backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 12,
+      borderRadius: POSTER_RADIUS,
       borderStyle: "dashed",
-      borderWidth: 1.5,
+      borderWidth: 1,
       gap: spacing.xs,
       paddingBottom: spacing.sm,
       paddingTop: spacing.xs
@@ -293,20 +283,19 @@ export function createRankSessionStyles(colors: ColorScheme) {
       opacity: 1
     },
     slotLabel: {
+      ...type.display,
       color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 11,
+      fontVariant: ["tabular-nums"]
     },
     slotLabelFilled: {
       color: colors.accent
     },
     slotEmpty: {
       alignItems: "center",
-      backgroundColor: colors.background,
       borderColor: colors.border,
       borderRadius: POSTER_RADIUS,
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       justifyContent: "center"
     },
     results: {
@@ -316,19 +305,12 @@ export function createRankSessionStyles(colors: ColorScheme) {
       justifyContent: "center",
       paddingBottom: spacing.xl
     },
-    practiceBadge: {
-      backgroundColor: `${colors.accent}22`,
-      borderColor: colors.accent,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 4
-    },
     practiceBadgeText: {
-      color: colors.accent,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      ...type.display,
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase",
+      color: colors.accent
     },
     resultsBadge: {
       marginBottom: spacing.xs
@@ -337,60 +319,63 @@ export function createRankSessionStyles(colors: ColorScheme) {
       color: colors.accent
     },
     resultsTitle: {
+      ...type.display,
       color: colors.text,
       fontSize: 26,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      lineHeight: 30,
+      textAlign: "center"
     },
     resultsCopy: {
+      ...type.quote,
       color: colors.muted,
-      fontSize: 14,
-      lineHeight: 20,
+      fontSize: 15,
+      lineHeight: 21,
       marginBottom: spacing.lg,
       maxWidth: 280,
       textAlign: "center"
     },
     resultsList: {
       alignSelf: "stretch",
-      gap: spacing.sm
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth
     },
     resultsRow: {
       alignItems: "center",
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
-      gap: spacing.sm,
-      paddingHorizontal: spacing.md,
+      gap: spacing.md,
       paddingVertical: spacing.sm
     },
     resultsRank: {
+      ...type.display,
       color: colors.accent,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      width: 28
+      fontSize: 18,
+      fontVariant: ["tabular-nums"],
+      textAlign: "right",
+      width: 24
     },
     resultsFilmTitle: {
+      ...type.uiMedium,
       color: colors.text,
       flex: 1,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 15
     },
     doneButton: {
+      alignItems: "center",
       alignSelf: "stretch",
-      backgroundColor: colors.accent,
-      borderRadius: 999,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       marginTop: spacing.lg,
       paddingVertical: spacing.md
     },
+    doneButtonPressed: {
+      opacity: 0.6
+    },
     doneButtonText: {
-      color: "#fff",
-      fontSize: 15,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      ...type.uiMedium,
+      color: colors.accent,
+      fontSize: 16,
       textAlign: "center"
     }
   });

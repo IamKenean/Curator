@@ -16,9 +16,8 @@ import { useAuth } from "../../../providers/AuthProvider";
 import { useMockData } from "../../../providers/MockDataProvider";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { fonts, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 import type { TmdbSearchResult } from "../../../types";
-import { UserAvatar } from "../../UserAvatar";
 import { TasteMatchArenaCard } from "./TasteMatchArenaCard";
 import { TasteMatchDetailSheet } from "./TasteMatchDetailSheet";
 import { SearchField } from "../../SearchField";
@@ -140,13 +139,12 @@ function EdgeDuelPoster({
       ]}
     >
       {uri ? (
-        <Image source={{ uri }} style={[styles.edgePosterImage, isWinner && styles.edgePosterWinner, { width, height }]} />
+        <Image source={{ uri }} style={[styles.edgePosterImage, { width, height }]} />
       ) : (
         <View
           style={[
             styles.edgePosterImage,
             styles.edgePosterFallback,
-            isWinner && styles.edgePosterWinner,
             { width, height }
           ]}
         >
@@ -160,148 +158,15 @@ function EdgeDuelPoster({
   );
 }
 
-function RankedDisagreementPlaceholderCard({
-  styles,
-  mutedColor
-}: {
-  styles: ReturnType<typeof createStyles>;
-  mutedColor: string;
-}) {
-  const thumbHeight = posterHeight(THUMB_WIDTH);
-
-  return (
-    <View style={[styles.disagreementCard, styles.arenaCardPlaceholder]}>
-      <View
-        style={[styles.thumb, styles.thumbFallback, styles.thumbPlaceholder, { width: THUMB_WIDTH, height: thumbHeight }]}
-      >
-        <Ionicons name="film-outline" size={18} color={mutedColor} />
-      </View>
-      <View style={styles.disagreementCopy}>
-        <Text style={styles.disagreementTitlePlaceholder}>Same film, very different slots</Text>
-        <View style={styles.placementRow}>
-          <Text style={styles.placementTextPlaceholder}>@friend #2</Text>
-          <Text style={styles.placementTextPlaceholder}>You #8</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function TasteTrailPlaceholderCard({
-  styles,
-  mutedColor
-}: {
-  styles: ReturnType<typeof createStyles>;
-  mutedColor: string;
-}) {
-  const thumbHeight = posterHeight(THUMB_WIDTH);
-
-  return (
-    <View style={[styles.trailCard, styles.arenaCardPlaceholder]}>
-      <View style={styles.trailHeader}>
-        <View
-          style={[styles.thumb, styles.thumbFallback, styles.thumbPlaceholder, { width: THUMB_WIDTH, height: thumbHeight }]}
-        >
-          <Ionicons name="film-outline" size={18} color={mutedColor} />
-        </View>
-        <View style={styles.trailCopy}>
-          <Text style={styles.trailTitlePlaceholder}>You ranked a favorite highly</Text>
-          <Text style={styles.trailMetaPlaceholder}>Your all-time #3</Text>
-        </View>
-      </View>
-      <Text style={styles.trailLabel}>It appears in</Text>
-      <View style={styles.trailChipRow}>
-        <View style={[styles.trailChip, styles.trailChipPlaceholder]}>
-          <Text style={styles.trailChipTextPlaceholder}>Top 10 Sci-Fi · @friend</Text>
-        </View>
-        <View style={[styles.trailChip, styles.trailChipPlaceholder]}>
-          <Text style={styles.trailChipTextPlaceholder}>Best of 2024</Text>
-        </View>
-      </View>
-    </View>
-  );
-}
-
-function EdgeOutPlaceholderCard({
-  styles,
-  mutedColor
-}: {
-  styles: ReturnType<typeof createStyles>;
-  mutedColor: string;
-}) {
-  const winnerHeight = posterHeight(EDGE_WINNER_WIDTH);
-  const loserHeight = posterHeight(EDGE_LOSER_WIDTH);
-  const heroHeight = EDGE_BANNER_HEIGHT + winnerHeight - 18;
-
-  return (
-    <View style={[styles.edgeCard, styles.arenaCardPlaceholder, { width: EDGE_CARD_WIDTH }]}>
-      <View style={[styles.edgeHero, { height: heroHeight }]}>
-        <View style={[styles.edgeBanner, { height: EDGE_BANNER_HEIGHT }]}>
-          <View style={[styles.edgeBannerHalf, styles.edgePlaceholderBannerHalf]} />
-          <View style={[styles.edgeBannerHalf, styles.edgePlaceholderBannerHalf]} />
-          <View style={styles.edgeBannerShade} />
-          <View style={styles.edgeBannerSeam} />
-        </View>
-
-        <View style={styles.edgeDuel}>
-          <View
-            style={[
-              styles.edgeDuelPoster,
-              styles.edgeDuelPosterLoser,
-              { width: EDGE_LOSER_WIDTH, height: loserHeight }
-            ]}
-          >
-            <View style={[styles.edgePosterImage, styles.edgePosterPlaceholder, { width: EDGE_LOSER_WIDTH, height: loserHeight }]}>
-              <Ionicons name="film-outline" size={16} color={mutedColor} />
-            </View>
-            <View style={styles.edgeRankPillMuted}>
-              <Text style={styles.edgeRankPillTextMuted}>#4</Text>
-            </View>
-          </View>
-          <View style={styles.edgeDuelGap} />
-          <View
-            style={[
-              styles.edgeDuelPoster,
-              styles.edgeDuelPosterWinner,
-              { width: EDGE_WINNER_WIDTH, height: winnerHeight }
-            ]}
-          >
-            <View
-              style={[
-                styles.edgePosterImage,
-                styles.edgePosterPlaceholder,
-                styles.edgePosterPlaceholderWinner,
-                { width: EDGE_WINNER_WIDTH, height: winnerHeight }
-              ]}
-            >
-              <Ionicons name="film-outline" size={20} color={mutedColor} />
-            </View>
-            <View style={styles.edgeRankPill}>
-              <Text style={styles.edgeRankPillText}>#4</Text>
-            </View>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.edgeCopy}>
-        <Text numberOfLines={2} style={styles.edgeHeadlinePlaceholder}>
-          When a friend edges out your pick at the same rank
-        </Text>
-        <Text numberOfLines={1} style={styles.edgeMetaPlaceholder}>
-          Rank with friends to unlock
-        </Text>
-      </View>
-    </View>
-  );
-}
-
 function EdgeOutArenaCard({
   edge,
+  first,
   styles,
   onPress,
   onOpenFilm
 }: {
   edge: EdgeOutCard;
+  first: boolean;
   styles: ReturnType<typeof createStyles>;
   onPress: () => void;
   onOpenFilm: (film: ArenaFilmRef) => void;
@@ -310,7 +175,7 @@ function EdgeOutArenaCard({
   const heroHeight = EDGE_BANNER_HEIGHT + winnerHeight - 18;
 
   return (
-    <Pressable onPress={onPress} style={[styles.edgeCard, { width: EDGE_CARD_WIDTH }]}>
+    <Pressable onPress={onPress} style={[styles.column, first && styles.columnFirst, { width: EDGE_CARD_WIDTH }]}>
       <View style={[styles.edgeHero, { height: heroHeight }]}>
         <View style={[styles.edgeBanner, { height: EDGE_BANNER_HEIGHT }]}>
           <EdgeBannerCrop film={edge.losing_film} side="left" styles={styles} />
@@ -359,18 +224,16 @@ function EdgeOutArenaCard({
 function ArenaSection({
   title,
   subtitle,
-  tone = "active",
   children,
   styles
 }: {
   title: string;
   subtitle?: string;
-  tone?: "active" | "relaxed";
   children: ReactNode;
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
-    <View style={[styles.section, tone === "relaxed" && styles.sectionRelaxed]}>
+    <View style={styles.section}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{title}</Text>
         {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
@@ -448,6 +311,7 @@ export function RankingsArenaFeed({
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [feed, setFeed] = useState<RankingsArenaFeed | null>(null);
   const [backendReady, setBackendReady] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<TasteMatchCard | null>(null);
   const [devFeaturedOpen, setDevFeaturedOpen] = useState(false);
@@ -480,10 +344,13 @@ export function RankingsArenaFeed({
       const [result] = await Promise.all([loadRankingsArenaFeed(user.id), loadPublishedCatalog()]);
       setFeed(result.feed);
       setBackendReady(result.backendReady);
+      setLoadError(null);
     } catch (error) {
-      console.warn("Rankings arena load failed:", (error as Error).message);
+      // Not a setup problem: the backend answered with an error (or the network failed).
+      const message = (error as Error).message;
+      console.warn("Rankings arena load failed:", message);
       setFeed(EMPTY_RANKINGS_ARENA_FEED);
-      setBackendReady(false);
+      setLoadError(message);
     } finally {
       setLoading(false);
     }
@@ -654,9 +521,17 @@ export function RankingsArenaFeed({
           {onManageRankings ? (
             <Pressable hitSlop={8} onPress={onManageRankings} style={styles.topLink}>
               <Text style={styles.topLinkText}>Top 10s</Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.accent} />
             </Pressable>
           ) : null}
         </View>
+
+        {loadError ? (
+          <Pressable onPress={() => void load()} style={styles.setupBanner}>
+            <Text style={styles.setupTitle}>Couldn’t load rankings</Text>
+            <Text style={styles.setupBody}>Tap to try again. ({loadError})</Text>
+          </Pressable>
+        ) : null}
 
         {!backendReady ? (
           <View style={styles.setupBanner}>
@@ -740,12 +615,10 @@ export function RankingsArenaFeed({
       >
         {feed.tasteMatches.length > 0 ? (
           <HorizontalCarousel styles={styles}>
-            {feed.tasteMatches.map((item) => (
-              <TasteMatchArenaCard
-                key={item.id}
-                match={item}
-                onPress={() => setSelectedMatch(item)}
-              />
+            {feed.tasteMatches.map((item, index) => (
+              <View key={item.id} style={[styles.column, index === 0 && styles.columnFirst]}>
+                <TasteMatchArenaCard match={item} onPress={() => setSelectedMatch(item)} />
+              </View>
             ))}
           </HorizontalCarousel>
         ) : (
@@ -771,11 +644,14 @@ export function RankingsArenaFeed({
       >
         {feed.rankWithFriends.length > 0 ? (
           <HorizontalCarousel styles={styles}>
-            {feed.rankWithFriends.map((prompt) => {
+            {feed.rankWithFriends.map((prompt, index) => {
               const isBlind = prompt.mode === "blind_rank";
               const completed = promptResults[prompt.id];
               return (
-            <View key={prompt.id} style={[styles.promptCard, { width: PROMPT_CARD_WIDTH }]}>
+            <View
+              key={prompt.id}
+              style={[styles.column, index === 0 && styles.columnFirst, { width: PROMPT_CARD_WIDTH }]}
+            >
               <Text style={styles.promptKicker}>{isBlind ? "Blind" : "Open"}</Text>
               <Text style={styles.promptTitle}>{prompt.title}</Text>
               <Text style={styles.promptSubtitle}>{prompt.subtitle}</Text>
@@ -803,15 +679,14 @@ export function RankingsArenaFeed({
                 </ScrollView>
               )}
               {completed ? (
-                <Pressable
-                  onPress={() => setSelectedPromptResult(completed)}
-                  style={[styles.promptButton, styles.promptCompareButton]}
-                >
+                <Pressable onPress={() => setSelectedPromptResult(completed)} style={styles.promptButton}>
                   <Text style={styles.promptButtonText}>See the house</Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.accent} />
                 </Pressable>
               ) : (
                 <Pressable onPress={() => setRankSession(prompt)} style={styles.promptButton}>
                   <Text style={styles.promptButtonText}>{isBlind ? "Take a seat" : "Rank these"}</Text>
+                  <Ionicons name="arrow-forward" size={14} color={colors.accent} />
                 </Pressable>
               )}
             </View>
@@ -826,10 +701,11 @@ export function RankingsArenaFeed({
       {feed.edgesOut.length > 0 ? (
         <ArenaSection title="Split bill" subtitle="The same slot, different pictures" styles={styles}>
           <HorizontalCarousel styles={styles}>
-            {feed.edgesOut.map((edge) => (
+            {feed.edgesOut.map((edge, index) => (
               <EdgeOutArenaCard
                 key={edge.id}
                 edge={edge}
+                first={index === 0}
                 styles={styles}
                 onPress={() => openProfile(edge.friend.user_id)}
                 onOpenFilm={openFilm}
@@ -850,13 +726,11 @@ export function RankingsArenaFeed({
               <PosterThumb film={item.film} styles={styles} onPress={() => openFilm(item.film)} />
               <View style={styles.disagreementCopy}>
                 <Text style={styles.disagreementTitle}>{item.title}</Text>
-                <View style={styles.placementRow}>
-                  {item.placements.map((placement) => (
-                    <Text key={placement.friend.user_id} style={styles.placementText}>
-                      @{placement.friend.username} #{placement.rank_position}
-                    </Text>
-                  ))}
-                </View>
+                <Text style={styles.placementText}>
+                  {item.placements
+                    .map((placement) => `@${placement.friend.username} #${placement.rank_position}`)
+                    .join("  ·  ")}
+                </Text>
               </View>
             </View>
           ))}
@@ -877,14 +751,12 @@ export function RankingsArenaFeed({
                 </View>
               </View>
               <Text style={styles.trailLabel}>It appears in</Text>
-              <View style={styles.trailChipRow}>
+              <View style={styles.trailList}>
                 {trail.appears_in.map((entry) => (
-                  <View key={entry.list_title} style={styles.trailChip}>
-                    <Text style={styles.trailChipText}>
-                      {entry.list_title}
-                      {entry.owner ? ` · @${entry.owner.username}` : ""}
-                    </Text>
-                  </View>
+                  <Text key={entry.list_title} style={styles.trailEntry}>
+                    {entry.list_title}
+                    {entry.owner ? <Text style={styles.trailOwner}>  @{entry.owner.username}</Text> : null}
+                  </Text>
                 ))}
               </View>
             </View>
@@ -972,11 +844,12 @@ function createStyles(colors: ColorScheme) {
       paddingTop: spacing.xs
     },
     setupBanner: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       gap: spacing.xs,
-      padding: spacing.md
+      paddingVertical: spacing.md
     },
     setupTitle: {
       ...type.uiMedium,
@@ -984,6 +857,7 @@ function createStyles(colors: ColorScheme) {
       fontSize: 15
     },
     setupBody: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 13,
       lineHeight: 18
@@ -1009,14 +883,16 @@ function createStyles(colors: ColorScheme) {
       width: "100%"
     },
     topLink: {
+      alignItems: "center",
+      flexDirection: "row",
       flexShrink: 0,
+      gap: 2,
       paddingVertical: spacing.xs
     },
     topLinkText: {
       ...type.uiMedium,
-      color: colors.text,
-      fontSize: 12,
-      letterSpacing: 0.4
+      color: colors.accent,
+      fontSize: 13
     },
     featuredRankingsBlock: {
       gap: spacing.sm
@@ -1025,37 +901,37 @@ function createStyles(colors: ColorScheme) {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     featuredRankingsList: {
-      gap: 0
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth
     },
     searchResultsBox: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       gap: spacing.sm,
-      padding: spacing.md
+      paddingBottom: spacing.sm
     },
     searchResultsLabel: {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     searchResultsList: {
       gap: spacing.sm
     },
     section: {
-      gap: spacing.sm
-    },
-    sectionRelaxed: {
-      opacity: 0.98
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      gap: spacing.md,
+      paddingTop: spacing.lg
     },
     sectionHeader: {
-      gap: 2
+      gap: spacing.xs
     },
     sectionTitle: {
       ...type.display,
@@ -1074,21 +950,36 @@ function createStyles(colors: ColorScheme) {
       marginHorizontal: -spacing.lg
     },
     carouselContent: {
-      gap: spacing.sm,
       paddingHorizontal: spacing.lg
     },
-    promptCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
+    column: {
+      borderLeftColor: colors.border,
+      borderLeftWidth: StyleSheet.hairlineWidth,
       gap: spacing.sm,
-      padding: spacing.md
+      paddingHorizontal: spacing.md
+    },
+    columnFirst: {
+      borderLeftWidth: 0,
+      paddingLeft: 0
+    },
+    trailList: {
+      gap: spacing.xs
+    },
+    trailEntry: {
+      ...type.ui,
+      color: colors.text,
+      fontSize: 13
+    },
+    trailOwner: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 13
     },
     promptKicker: {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     promptTitle: {
@@ -1115,9 +1006,10 @@ function createStyles(colors: ColorScheme) {
     },
     blindPosterSlot: {
       alignItems: "center",
-      backgroundColor: colors.background,
       borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderRadius: POSTER_RADIUS,
+      borderStyle: "dashed",
+      borderWidth: 1,
       height: posterHeight(36),
       justifyContent: "center",
       width: 36
@@ -1128,53 +1020,21 @@ function createStyles(colors: ColorScheme) {
       fontSize: 12
     },
     promptButton: {
+      alignItems: "center",
       alignSelf: "flex-start",
+      flexDirection: "row",
+      gap: spacing.xs,
+      marginTop: "auto",
       paddingVertical: spacing.xs
     },
-    promptCompareButton: {},
     promptButtonText: {
       ...type.uiMedium,
-      color: colors.text,
-      fontSize: 13
-    },
-    edgeCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
-      overflow: "hidden"
-    },
-    arenaCardPlaceholder: {
-      opacity: 0.72
-    },
-    edgePlaceholderBannerHalf: {
-      backgroundColor: colors.border
-    },
-    edgePosterPlaceholder: {
-      alignItems: "center",
-      borderColor: colors.border,
-      borderWidth: 1,
-      justifyContent: "center"
-    },
-    edgePosterPlaceholderWinner: {
-      borderColor: colors.border,
-      borderStyle: "dashed",
-      borderWidth: StyleSheet.hairlineWidth
-    },
-    edgeHeadlinePlaceholder: {
-      color: colors.muted,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 17
-    },
-    edgeMetaPlaceholder: {
-      color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      opacity: 0.85,
+      color: colors.accent,
+      fontSize: 14
     },
     edgeHero: {
+      borderRadius: POSTER_RADIUS,
+      overflow: "hidden",
       position: "relative"
     },
     edgeBanner: {
@@ -1211,10 +1071,9 @@ function createStyles(colors: ColorScheme) {
       width: "100%"
     },
     edgeBannerFallbackText: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 18,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 18
     },
     edgeBannerShade: {
       ...StyleSheet.absoluteFill,
@@ -1254,61 +1113,60 @@ function createStyles(colors: ColorScheme) {
       zIndex: 2
     },
     edgePosterImage: {
-      backgroundColor: colors.border
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS
     },
-    edgePosterWinner: {},
     edgePosterFallback: {
       alignItems: "center",
       justifyContent: "center"
     },
     edgePosterFallbackText: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 14
     },
     edgeRankPill: {
-      backgroundColor: colors.background,
-      bottom: 4,
-      left: 4,
+      backgroundColor: "rgba(0,0,0,0.72)",
+      bottom: 3,
+      left: 3,
       paddingHorizontal: 4,
-      paddingVertical: 2,
+      paddingVertical: 1,
       position: "absolute"
     },
     edgeRankPillMuted: {
-      backgroundColor: colors.background,
-      bottom: 4,
-      left: 4,
+      backgroundColor: "rgba(0,0,0,0.72)",
+      bottom: 3,
+      left: 3,
       paddingHorizontal: 4,
-      paddingVertical: 2,
+      paddingVertical: 1,
       position: "absolute"
     },
     edgeRankPillText: {
-      ...type.ui,
-      color: colors.text,
-      fontSize: 9
+      ...type.uiMedium,
+      color: "#fff",
+      fontSize: 10,
+      fontVariant: ["tabular-nums"]
     },
     edgeRankPillTextMuted: {
       ...type.ui,
-      color: colors.text,
-      fontSize: 9
+      color: "rgba(255,255,255,0.72)",
+      fontSize: 10,
+      fontVariant: ["tabular-nums"]
     },
     edgeCopy: {
-      gap: 2,
-      paddingBottom: spacing.sm,
-      paddingHorizontal: spacing.sm,
-      paddingTop: spacing.xs + 2
+      gap: spacing.xs,
+      paddingTop: spacing.sm
     },
     edgeHeadline: {
       ...type.uiMedium,
       color: colors.text,
-      fontSize: 13,
-      lineHeight: 17
+      fontSize: 14,
+      lineHeight: 19
     },
     edgeMeta: {
       ...type.ui,
       color: colors.muted,
-      fontSize: 10,
+      fontSize: 12
     },
     featuredEmpty: {
       gap: spacing.sm
@@ -1317,7 +1175,7 @@ function createStyles(colors: ColorScheme) {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     featuredBuildButton: {
@@ -1326,13 +1184,13 @@ function createStyles(colors: ColorScheme) {
     },
     featuredBuildButtonText: {
       ...type.uiMedium,
-      color: colors.text,
-      fontSize: 13
+      color: colors.accent,
+      fontSize: 14
     },
     disagreementCard: {
       alignItems: "center",
-      borderBottomColor: colors.border,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.md,
       paddingVertical: spacing.md
@@ -1344,35 +1202,18 @@ function createStyles(colors: ColorScheme) {
     disagreementTitle: {
       ...type.uiMedium,
       color: colors.text,
-      fontSize: 14,
-      lineHeight: 19
-    },
-    disagreementTitlePlaceholder: {
-      color: colors.muted,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 19
-    },
-    placementRow: {
-      gap: 2
+      fontSize: 15,
+      lineHeight: 20
     },
     placementText: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    placementTextPlaceholder: {
-      color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      opacity: 0.85
+      fontSize: 13,
+      fontVariant: ["tabular-nums"]
     },
     trailCard: {
-      borderBottomColor: colors.border,
-      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       gap: spacing.sm,
       paddingVertical: spacing.md
     },
@@ -1391,83 +1232,47 @@ function createStyles(colors: ColorScheme) {
       fontSize: 15,
       lineHeight: 20
     },
-    trailTitlePlaceholder: {
-      color: colors.muted,
-      fontSize: 15,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 20
-    },
     trailMeta: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 12
-    },
-    trailMetaPlaceholder: {
-      color: colors.muted,
-      fontSize: 12,
-      opacity: 0.85
+      fontSize: 13
     },
     trailLabel: {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
-    },
-    trailChipRow: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: spacing.sm
-    },
-    trailChip: {
-      paddingVertical: 2
-    },
-    trailChipPlaceholder: {
-      borderStyle: "dashed"
-    },
-    trailChipText: {
-      ...type.ui,
-      color: colors.text,
-      fontSize: 12
-    },
-    trailChipTextPlaceholder: {
-      color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
     },
     thumbWrap: {
       position: "relative"
     },
     thumb: {
-      backgroundColor: colors.border
-    },
-    thumbPlaceholder: {
-      borderColor: colors.border,
-      borderWidth: 1
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS
     },
     thumbFallback: {
       alignItems: "center",
       justifyContent: "center"
     },
     thumbFallbackText: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 14
     },
     rankBadge: {
-      backgroundColor: colors.background,
-      bottom: 4,
-      left: 4,
+      backgroundColor: "rgba(0,0,0,0.72)",
+      bottom: 3,
+      left: 3,
       paddingHorizontal: 4,
       paddingVertical: 1,
       position: "absolute"
     },
     rankBadgeText: {
-      ...type.ui,
-      color: colors.text,
-      fontSize: 9
+      ...type.uiMedium,
+      color: "#fff",
+      fontSize: 10,
+      fontVariant: ["tabular-nums"]
     }
   });
 }

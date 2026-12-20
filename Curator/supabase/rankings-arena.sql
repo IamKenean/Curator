@@ -15,6 +15,19 @@ create table if not exists public.ranking_prompts (
   created_at timestamptz not null default now()
 );
 
+-- Bring an older ranking_prompts table up to date: "create table if not exists"
+-- skips a table that already exists, so add each newer column on its own.
+alter table public.ranking_prompts
+  add column if not exists subtitle text not null default '',
+  add column if not exists source text not null default 'app',
+  add column if not exists films jsonb not null default '[]'::jsonb,
+  add column if not exists active boolean not null default true,
+  add column if not exists sort_order integer not null default 0,
+  add column if not exists is_featured boolean not null default false,
+  add column if not exists hook text,
+  add column if not exists created_by uuid references public.users(id) on delete set null,
+  add column if not exists created_at timestamptz not null default now();
+
 alter table public.ranking_prompts
   add column if not exists mode text not null default 'open_rank'
   check (mode in ('open_rank', 'blind_rank'));

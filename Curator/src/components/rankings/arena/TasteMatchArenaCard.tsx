@@ -4,7 +4,7 @@ import { Text } from "../../AppText";
 import type { TasteMatchCard } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 
 const CARD_WIDTH = 248;
 const STILL_WIDTH = 48;
@@ -31,7 +31,7 @@ export function TasteMatchArenaCard({ match, onPress }: TasteMatchArenaCardProps
       <Text numberOfLines={1} style={styles.names}>
         You & @{friendName}
       </Text>
-      <Text style={styles.quote}>
+      <Text style={styles.count}>
         {shared.length === 1
           ? "One film on both lists"
           : `${shared.length} films on both lists`}
@@ -60,7 +60,7 @@ export function TasteMatchArenaCard({ match, onPress }: TasteMatchArenaCardProps
 
       {split ? (
         <Text numberOfLines={1} style={styles.split}>
-          Split on {split.title}
+          Split on “{split.title}”
         </Text>
       ) : null}
     </Pressable>
@@ -70,26 +70,21 @@ export function TasteMatchArenaCard({ match, onPress }: TasteMatchArenaCardProps
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
       gap: spacing.sm,
-      padding: spacing.md,
       width: CARD_WIDTH
     },
     pressed: {
-      opacity: 0.94
+      opacity: 0.7
     },
     names: {
       ...type.uiMedium,
       color: colors.text,
       fontSize: 16
     },
-    quote: {
-      ...type.quote,
-      color: colors.text,
-      fontSize: 15,
-      lineHeight: 21
+    count: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 13
     },
     stills: {
       flexDirection: "row",
@@ -99,7 +94,8 @@ function createStyles(colors: ColorScheme) {
       flexShrink: 0
     },
     still: {
-      backgroundColor: colors.border
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS
     },
     stillFallback: {
       alignItems: "center",
@@ -111,9 +107,9 @@ function createStyles(colors: ColorScheme) {
       fontSize: 12
     },
     split: {
-      ...type.ui,
+      ...type.quote,
       color: colors.muted,
-      fontSize: 12
+      fontSize: 14
     }
   });
 }

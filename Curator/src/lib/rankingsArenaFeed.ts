@@ -29,7 +29,14 @@ function isMissingTable(error: { message?: string; code?: string }) {
 }
 
 async function hydrateArenaFilm(tmdbId: number, mediaType: MediaType): Promise<ArenaFilmRef | null> {
-  const tmdb = await getTmdbTitle(tmdbId, mediaType);
+  // One failed TMDB lookup (rate limit, removed title) must not take down the whole feed.
+  let tmdb: Awaited<ReturnType<typeof getTmdbTitle>> | null = null;
+  try {
+    tmdb = await getTmdbTitle(tmdbId, mediaType);
+  } catch (error) {
+    console.warn(`Rankings arena: skipped ${mediaType} ${tmdbId}:`, (error as Error).message);
+    return null;
+  }
   if (!tmdb) {
     return null;
   }
@@ -47,6 +54,7 @@ async function fetchRankings(userId: string): Promise<{ rows: RawRankingRow[]; r
   const { data, error } = await supabase.rpc("get_rankings_arena_rankings", { p_user_id: userId });
   if (error) {
     if (isMissingRpc(error)) {
+      console.warn("Rankings arena setup:", error.message);
       return { rows: [], ready: false };
     }
     throw new Error(error.message);
@@ -59,6 +67,7 @@ async function fetchCustomLists(userId: string): Promise<{ rows: RawCustomListRo
   const { data, error } = await supabase.rpc("get_rankings_arena_custom_lists", { p_user_id: userId });
   if (error) {
     if (isMissingRpc(error)) {
+      console.warn("Rankings arena setup:", error.message);
       return { rows: [], ready: false };
     }
     throw new Error(error.message);
@@ -83,6 +92,7 @@ async function fetchPrompts(): Promise<{ rows: RankingPromptRow[]; ready: boolea
 
   if (error) {
     if (isMissingTable(error)) {
+      console.warn("Rankings arena setup:", error.message);
       return { rows: [], ready: false };
     }
     throw new Error(error.message);

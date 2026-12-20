@@ -6,7 +6,7 @@ import { isLightSurface } from "../../../lib/colorUtils";
 import { getTmdbBackdropStill } from "../../../lib/tmdb";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { backdropBaseUrl, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { POSTER_RADIUS, backdropBaseUrl, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 import { UserAvatar } from "../../UserAvatar";
 
 const SCREEN_HEIGHT = 148;
@@ -140,7 +140,7 @@ export function HotSeatArenaCard({ hotSeat, onPress, onOpenProfile, onOpenFilm }
 
       {rest.length > 0 ? (
         <View style={styles.stripBlock}>
-          <Text style={styles.stripLabel}>Also playing</Text>
+          <Text style={styles.stripLabel}>On the bill</Text>
           <ScrollView
             horizontal
             nestedScrollEnabled
@@ -166,15 +166,13 @@ export function HotSeatArenaCard({ hotSeat, onPress, onOpenProfile, onOpenFilm }
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
-      overflow: "hidden"
+      gap: 0
     },
     pressed: {
-      opacity: 0.94
+      opacity: 0.85
     },
     screen: {
+      borderRadius: POSTER_RADIUS,
       height: SCREEN_HEIGHT,
       justifyContent: "flex-end",
       overflow: "hidden"
@@ -198,9 +196,11 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: "#000"
     },
     screenRank: {
-      ...type.ui,
+      ...type.display,
       color: "rgba(255,255,255,0.72)",
       fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
     },
     screenTitle: {
       ...type.display,
@@ -214,8 +214,7 @@ function createStyles(colors: ColorScheme) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.sm,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
+      paddingVertical: spacing.md
     },
     programCopy: {
       flex: 1,
@@ -225,36 +224,34 @@ function createStyles(colors: ColorScheme) {
     programName: {
       ...type.uiMedium,
       color: colors.text,
-      fontSize: 14
+      fontSize: 15
     },
     programList: {
       ...type.ui,
       color: colors.muted,
-      fontSize: 12
+      fontSize: 13
     },
     stripBlock: {
-      gap: spacing.xs,
-      paddingBottom: spacing.md,
-      paddingTop: spacing.sm
+      gap: spacing.sm,
+      paddingTop: spacing.md
     },
     stripLabel: {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
-      paddingHorizontal: spacing.md,
+      letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     stripContent: {
-      gap: spacing.xs,
-      paddingHorizontal: spacing.md
+      gap: spacing.sm
     },
     stripItem: {
       gap: 4,
       width: STRIP_POSTER_WIDTH
     },
     stripPoster: {
-      backgroundColor: colors.border
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS
     },
     stripFallback: {
       alignItems: "center",
@@ -268,7 +265,8 @@ function createStyles(colors: ColorScheme) {
     stripRank: {
       ...type.ui,
       color: colors.muted,
-      fontSize: 10
+      fontSize: 11,
+      fontVariant: ["tabular-nums"]
     }
   });
 }

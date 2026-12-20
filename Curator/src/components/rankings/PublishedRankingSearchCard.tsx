@@ -4,7 +4,7 @@ import { Text } from "../AppText";
 import type { PublishedRanking } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { fonts, spacing } from "../../theme";
+import { spacing, type } from "../../theme";
 import { RankingPosterGrid, SEARCH_GRID_POSTER_WIDTH } from "./RankingPosterGrid";
 
 type PublishedRankingSearchCardProps = {
@@ -49,8 +49,8 @@ function createStyles(colors: ColorScheme) {
       paddingBottom: spacing.sm
     },
     cardDivider: {
-      borderColor: colors.border,
-      borderTopWidth: 1,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       paddingTop: spacing.sm
     },
     copy: {
@@ -60,17 +60,15 @@ function createStyles(colors: ColorScheme) {
       width: 104
     },
     title: {
+      ...type.uiMedium,
       color: colors.text,
       fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
       lineHeight: 18
     },
     meta: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 12
     }
   });
 }

@@ -365,7 +365,7 @@ function createStyles(colors: ColorScheme) {
       ...type.display,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 1.4,
+      letterSpacing: 1.6,
       marginBottom: spacing.sm,
       textTransform: "uppercase"
     },

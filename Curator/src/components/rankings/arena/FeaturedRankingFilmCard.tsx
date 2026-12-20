@@ -7,7 +7,7 @@ import { getTmdbTitleDetail } from "../../../lib/tmdb";
 import type { ArenaRankedFilm } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { fonts, backdropBaseUrl, posterBaseUrl, spacing } from "../../../theme";
+import { POSTER_RADIUS, backdropBaseUrl, posterBaseUrl, spacing, type } from "../../../theme";
 import type { TmdbTitleDetail } from "../../../types";
 
 export const FEATURED_RANK_CARD_WIDTH_FIRST = 200;
@@ -17,6 +17,8 @@ const HERO_HEIGHT_DEFAULT = 60;
 
 type FeaturedRankingFilmCardProps = {
   film: ArenaRankedFilm;
+  /** First in the strip: no divider on its left. */
+  first?: boolean;
   onPress?: () => void;
 };
 
@@ -40,7 +42,7 @@ const fadeStyles = StyleSheet.create({
   }
 });
 
-export function FeaturedRankingFilmCard({ film, onPress }: FeaturedRankingFilmCardProps) {
+export function FeaturedRankingFilmCard({ film, first = false, onPress }: FeaturedRankingFilmCardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const lightRoom = isLightSurface(colors.background);
@@ -77,48 +79,42 @@ export function FeaturedRankingFilmCard({ film, onPress }: FeaturedRankingFilmCa
     <Pressable
       disabled={!onPress}
       onPress={onPress}
-      style={[styles.card, { width: cardWidth }, isFirst && styles.cardFirst]}
+      style={({ pressed }) => [
+        styles.card,
+        first && styles.cardFirst,
+        { width: cardWidth },
+        pressed && onPress && styles.pressed
+      ]}
     >
       <View style={styles.rankHeader}>
-        <View style={styles.rankTitleGroup}>
-          <Text style={[styles.rankText, isFirst && styles.rankTextFirst]}>#{film.rank_position}</Text>
-          <View style={styles.titleGroup}>
-            <Text numberOfLines={2} style={[styles.headerTitle, isFirst && styles.headerTitleFirst]}>
-              {film.title}
-            </Text>
-            {yearLabel ? <Text style={styles.headerYear}>{yearLabel}</Text> : null}
-          </View>
+        <Text style={[styles.rankText, isFirst && styles.rankTextFirst]}>{film.rank_position}</Text>
+        <View style={styles.titleGroup}>
+          <Text numberOfLines={2} style={[styles.headerTitle, isFirst && styles.headerTitleFirst]}>
+            {film.title}
+          </Text>
+          {yearLabel ? <Text style={styles.headerYear}>{yearLabel}</Text> : null}
         </View>
       </View>
 
-      <View style={[styles.hero, { height: heroHeight }]}>
-        <View style={styles.bannerClip} pointerEvents="none">
-          {backdropUri ? (
-            <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.banner} />
-          ) : posterUri ? (
-            <Image resizeMode="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
-          ) : (
-            <View style={[styles.banner, styles.bannerFallback]} />
-          )}
-          <View style={styles.bannerShade} />
-          {lightRoom ? null : <HeroFade backgroundColor={colors.card} height={heroHeight} />}
-        </View>
-      </View>
-
-      <View style={styles.body}>
-        {detail?.tagline ? (
-          <Text numberOfLines={1} style={styles.tagline}>
-            {detail.tagline.toUpperCase()}
-          </Text>
-        ) : null}
-        {overview ? (
-          <Text numberOfLines={isFirst ? 3 : 2} style={styles.overview}>
-            {overview}
-          </Text>
+      <View style={[styles.hero, { height: heroHeight }]} pointerEvents="none">
+        {backdropUri ? (
+          <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.banner} />
+        ) : posterUri ? (
+          <Image resizeMode="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
         ) : (
-          <Text style={styles.overviewMuted}>No summary available yet.</Text>
+          <View style={[styles.banner, styles.bannerFallback]} />
         )}
+        <View style={styles.bannerShade} />
+        {lightRoom ? null : <HeroFade backgroundColor={colors.background} height={heroHeight} />}
       </View>
+
+      {overview ? (
+        <Text numberOfLines={isFirst ? 3 : 2} style={styles.overview}>
+          {overview}
+        </Text>
+      ) : (
+        <Text style={styles.overviewMuted}>No summary yet</Text>
+      )}
     </Pressable>
   );
 }
@@ -126,59 +122,59 @@ export function FeaturedRankingFilmCard({ film, onPress }: FeaturedRankingFilmCa
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      overflow: "hidden"
+      borderLeftColor: colors.border,
+      borderLeftWidth: StyleSheet.hairlineWidth,
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md
     },
     cardFirst: {
-      borderColor: colors.accent,
-      borderWidth: 1.5
+      borderLeftWidth: 0,
+      paddingLeft: 0
+    },
+    pressed: {
+      opacity: 0.7
     },
     rankHeader: {
-      alignItems: "center",
-      backgroundColor: colors.background,
+      alignItems: "flex-start",
       flexDirection: "row",
-      gap: spacing.sm,
-      paddingHorizontal: spacing.sm + 2,
-      paddingVertical: spacing.sm
+      gap: spacing.sm
     },
-    rankTitleGroup: {
-      alignItems: "center",
-      flex: 1,
-      flexDirection: "row",
-      gap: spacing.sm,
-      minWidth: 0
+    rankText: {
+      ...type.display,
+      color: colors.muted,
+      fontSize: 18,
+      fontVariant: ["tabular-nums"],
+      lineHeight: 20
+    },
+    rankTextFirst: {
+      color: colors.accent,
+      fontSize: 24,
+      lineHeight: 26
     },
     titleGroup: {
       flex: 1,
-      gap: 1,
+      gap: 2,
       minWidth: 0
     },
     headerTitle: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 16
-    },
-    headerTitleFirst: {
-      fontSize: 15,
+      fontSize: 14,
       lineHeight: 18
     },
+    headerTitleFirst: {
+      fontSize: 16,
+      lineHeight: 20
+    },
     headerYear: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 12
     },
     hero: {
+      borderRadius: POSTER_RADIUS,
+      overflow: "hidden",
       position: "relative"
-    },
-    bannerClip: {
-      ...StyleSheet.absoluteFill,
-      overflow: "hidden"
     },
     banner: {
       ...StyleSheet.absoluteFill
@@ -190,38 +186,17 @@ function createStyles(colors: ColorScheme) {
       ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.2)"
     },
-    rankText: {
-      color: colors.text,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-    },
-    rankTextFirst: {
-      color: colors.accent,
-      fontSize: 18
-    },
-    body: {
-      gap: spacing.xs,
-      paddingBottom: spacing.sm,
-      paddingHorizontal: spacing.sm + 2,
-      paddingTop: spacing.sm
-    },
-    tagline: {
-      color: colors.muted,
-      fontSize: 9,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: 0.5
-    },
     overview: {
+      ...type.ui,
       color: colors.text,
-      fontSize: 11,
-      lineHeight: 15
+      fontSize: 12,
+      lineHeight: 17
     },
     overviewMuted: {
+      ...type.quote,
       color: colors.muted,
-      fontSize: 11,
-      lineHeight: 15
+      fontSize: 13,
+      lineHeight: 17
     }
   });
 }

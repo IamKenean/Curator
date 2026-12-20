@@ -5,7 +5,7 @@ import type { ArenaFilmRef } from "../../../lib/rankingsArenaTypes";
 import type { PublishedRanking } from "../../../lib/publishedRankings";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { fonts, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 
 import { UserAvatar } from "../../UserAvatar";
 
@@ -32,8 +32,11 @@ export function FeaturedPublishedRankingRow({
 
   return (
     <View style={styles.wrap}>
-      <View style={styles.line} />
-      <Pressable disabled={!onPress} onPress={onPress} style={styles.body}>
+      <Pressable
+        disabled={!onPress}
+        onPress={onPress}
+        style={({ pressed }) => [styles.body, pressed && onPress && styles.pressed]}
+      >
         <View style={styles.titleRow}>
           <Text numberOfLines={2} style={styles.title}>
             {ranking.title}
@@ -88,7 +91,6 @@ export function FeaturedPublishedRankingRow({
           })}
         </ScrollView>
       </Pressable>
-      <View style={styles.line} />
     </View>
   );
 }
@@ -96,11 +98,11 @@ export function FeaturedPublishedRankingRow({
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     wrap: {
-      gap: 0
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth
     },
-    line: {
-      backgroundColor: colors.border,
-      height: 1
+    pressed: {
+      opacity: 0.7
     },
     body: {
       gap: spacing.sm,
@@ -126,24 +128,24 @@ function createStyles(colors: ColorScheme) {
       marginHorizontal: -spacing.lg
     },
     posterRow: {
-      gap: 1,
+      gap: 2,
       paddingHorizontal: spacing.lg
     },
     posterSlot: {
       flexShrink: 0
     },
     poster: {
-      backgroundColor: colors.border
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS
     },
     posterFallback: {
       alignItems: "center",
       justifyContent: "center"
     },
     posterFallbackText: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 9,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 9
     }
   });
 }
