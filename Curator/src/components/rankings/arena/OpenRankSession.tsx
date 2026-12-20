@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import { Modal, Pressable, View, useWindowDimensions } from "react-native";
 import { Text } from "../../AppText";
 import { Gesture, GestureDetector, GestureHandlerRootView } from "react-native-gesture-handler";
@@ -60,8 +60,8 @@ export function OpenRankSession({
 
   const slotsRef = useRef(slots);
   const draggingFilmRef = useRef<ArenaFilmRef | null>(null);
-  const slotRowRef = useRef<View>(null);
-  const dragAnchorRef = useRef<View>(null);
+  const slotRowRef = useRef<ComponentRef<typeof View>>(null);
+  const dragAnchorRef = useRef<ComponentRef<typeof View>>(null);
   const slotRowBounds = useRef<SlotBounds | null>(null);
 
   const translateX = useSharedValue(0);

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { forwardRef, useMemo } from "react";
+import { forwardRef, useMemo, type ComponentRef } from "react";
 import { StyleSheet, TextInput, type TextInputProps, View } from "react-native";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
@@ -10,7 +10,7 @@ type SearchFieldProps = TextInputProps & {
   fill?: boolean;
 };
 
-export const SearchField = forwardRef<TextInput, SearchFieldProps>(function SearchField(
+export const SearchField = forwardRef<ComponentRef<typeof TextInput>, SearchFieldProps>(function SearchField(
   { style, compact = false, fill = false, ...props },
   ref
 ) {

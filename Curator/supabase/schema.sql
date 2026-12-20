@@ -247,3 +247,20 @@ create policy "Users can update their own trust scores"
   to authenticated
   using (auth.uid() = user_id)
   with check (auth.uid() = user_id);
+
+-- Refuses calls where the user id argument is not the signed-in caller.
+-- Security-definer feed RPCs bypass row-level security, so each one checks this first.
+create or replace function public.require_viewer(p_user_id uuid)
+returns void
+language plpgsql
+stable
+set search_path = public
+as $$
+begin
+  if p_user_id is null or p_user_id is distinct from auth.uid() then
+    raise exception 'Unauthorized' using errcode = '42501';
+  end if;
+end;
+$$;
+
+grant execute on function public.require_viewer(uuid) to authenticated;

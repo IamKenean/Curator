@@ -183,8 +183,7 @@ export default function CategoryScreen() {
         options={{
           title: config.title,
           headerBackTitle: "",
-          headerBackVisible: false,
-          headerLeftBackgroundVisible: false,
+          headerBackVisible: false,
           unstable_headerLeftItems: () => [
             {
               type: "custom",

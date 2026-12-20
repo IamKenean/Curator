@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActionSheetIOS, Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { Button } from "../../src/components/Button";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
@@ -33,6 +33,7 @@ import {
   type ProfileBackdrops
 } from "../../src/lib/profileBackdrops";
 import { getFriendships, getOtherUser, getUserProfile } from "../../src/lib/social";
+import { confirmBlockUser, getBlockedUserIds, openReportFlow, unblockUser } from "../../src/lib/moderation";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
@@ -157,6 +158,7 @@ export default function FriendProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
   const [backdrops, setBackdrops] = useState<ProfileBackdrops>([null, null, null]);
+  const [blocked, setBlocked] = useState(false);
   const recentSentGroups = useMemo(
     () => groupRecentSentByTitle(recentPutOns).slice(0, RECENT_PUT_ONS_LIMIT),
     [recentPutOns]
@@ -179,14 +181,16 @@ export default function FriendProfileScreen() {
 
       setFriendProfile(profile);
 
-      const [friendships, trustScores, stats, sentRecs, userLists, nextBackdrops] = await Promise.all([
+      const [friendships, trustScores, stats, sentRecs, userLists, nextBackdrops, blockedIds] = await Promise.all([
         getFriendships(user.id),
         getTrustScores(user.id),
         getRecommendationStats(id),
         getSentRecommendations(id),
         SHOW_LISTS_IN_BETA ? getUserLists(id) : Promise.resolve([]),
-        getProfileBackdrops(id)
+        getProfileBackdrops(id),
+        getBlockedUserIds(user.id)
       ]);
+      setBlocked(blockedIds.has(id));
 
       const acceptedFriendIds = new Set(
         friendships
@@ -226,6 +230,41 @@ export default function FriendProfileScreen() {
     router.push({ pathname: "/(tabs)/send", params: { friendId: id } });
   }
 
+  function openProfileMenu() {
+    if (!id || !friendProfile) {
+      return;
+    }
+    const username = friendProfile.username;
+    const options = ["Put them on", `Report @${username}`, blocked ? `Unblock @${username}` : `Block @${username}`, "Cancel"];
+
+    ActionSheetIOS.showActionSheetWithOptions(
+      { options, cancelButtonIndex: 3, destructiveButtonIndex: blocked ? undefined : 2 },
+      (index) => {
+        if (index === 0) {
+          putMeOn();
+        } else if (index === 1) {
+          openReportFlow({
+            reportedUserId: id,
+            username,
+            contentType: "user",
+            excerpt: friendProfile.bio ?? undefined,
+            onBlocked: () => router.back()
+          });
+        } else if (index === 2 && blocked) {
+          void unblockUser(id)
+            .then(() => setBlocked(false))
+            .catch((error: Error) => Alert.alert("Could not unblock", error.message));
+        } else if (index === 2) {
+          void confirmBlockUser(id, username).then((didBlock) => {
+            if (didBlock) {
+              router.back();
+            }
+          });
+        }
+      }
+    );
+  }
+
   function openList(listId: string) {
     router.push({ pathname: "/list/[id]", params: { id: listId } });
   }
@@ -257,7 +296,13 @@ export default function FriendProfileScreen() {
           <TabTopBar
             title={headerTitle}
             left={<TabTopBarSide icon="chevron-back" onPress={() => router.back()} />}
-            right={<TabTopBarSide icon="paper-plane-outline" onPress={putMeOn} />}
+            right={
+              id === user.id ? (
+                <TabTopBarSide icon="paper-plane-outline" onPress={putMeOn} />
+              ) : (
+                <TabTopBarSide icon="ellipsis-horizontal" onPress={openProfileMenu} />
+              )
+            }
           />
           <ContentSubTabs tabs={PROFILE_SUB_TABS} activeTab={activeSubTab} onTabPress={setActiveSubTab} tone="quiet" />
         </>

@@ -47,6 +47,8 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
+
   select
     ur.user_id,
     u.username,
@@ -79,6 +81,8 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
+
   select
     url.id,
     url.user_id,

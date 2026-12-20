@@ -1,3 +1,4 @@
+import { getBlockedUserIds } from "./moderation";
 import { supabase } from "./supabase";
 import type { Friendship, UserProfile } from "../types";
 
@@ -28,7 +29,8 @@ export async function searchUsers(username: string, currentUserId: string): Prom
     throw error;
   }
 
-  return data ?? [];
+  const blockedIds = await getBlockedUserIds(currentUserId);
+  return (data ?? []).filter((profile) => !blockedIds.has(profile.id));
 }
 
 function friendshipPairFilter(currentUserId: string, friendId: string) {

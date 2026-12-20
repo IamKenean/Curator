@@ -36,7 +36,7 @@ export function ratingFromTouchX(x: number, width: number): StarRating {
   return clampStarRating(ratio * 5);
 }
 
-export function formatStarRating(value: number) {
+export function formatStarRating(value: number | null | undefined) {
   if (!value) {
     return "—";
   }

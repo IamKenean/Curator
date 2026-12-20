@@ -17,6 +17,8 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
+
   select
     activity.tmdb_id,
     activity.media_type,

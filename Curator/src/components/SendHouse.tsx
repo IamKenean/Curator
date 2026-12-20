@@ -1,5 +1,5 @@
 import { LinearGradient } from "expo-linear-gradient";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   Image,
@@ -148,7 +148,7 @@ export function SendHouse({
   const [backdropPaths, setBackdropPaths] = useState<string[]>([]);
   const [screenWidth, setScreenWidth] = useState(0);
   const [reelIndex, setReelIndex] = useState(0);
-  const reelRef = useRef<ScrollView>(null);
+  const reelRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const pauseAutoUntil = useRef(0);
 
   useEffect(() => {

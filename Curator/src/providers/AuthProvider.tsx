@@ -1,6 +1,7 @@
 import type { Session, User } from "@supabase/supabase-js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type PropsWithChildren } from "react";
 import { supabase } from "../lib/supabase";
+import { deleteMyAccount } from "../lib/account";
 import { clearNotificationStateForSignOut } from "../lib/notifications";
 import { invalidateUserRankingsCache, preloadUserRankings } from "../lib/rankingsPreload";
 import { clearPutMeOnNotificationStateForSignOut } from "../lib/putMeOnNotifications";
@@ -13,9 +14,19 @@ type AuthContextValue = {
   loading: boolean;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
+  /** Permanently deletes the account and its data, then signs out on this device. */
+  deleteAccount: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
+
+async function clearLocalUserState(userId: string | undefined) {
+  await clearNotificationStateForSignOut();
+  if (userId) {
+    await clearPutMeOnNotificationStateForSignOut(userId);
+  }
+  invalidateUserRankingsCache();
+}
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const [session, setSession] = useState<Session | null>(null);
@@ -103,12 +114,18 @@ export function AuthProvider({ children }: PropsWithChildren) {
       refreshProfile,
       signOut: async () => {
         const userId = session?.user.id;
-        await clearNotificationStateForSignOut();
-        if (userId) {
-          await clearPutMeOnNotificationStateForSignOut(userId);
-        }
-        invalidateUserRankingsCache();
+        await clearLocalUserState(userId);
         await supabase.auth.signOut({ scope: "global" });
+      },
+      deleteAccount: async () => {
+        const userId = session?.user.id;
+        if (!userId) {
+          throw new Error("You're not signed in.");
+        }
+        await deleteMyAccount(userId);
+        await clearLocalUserState(userId);
+        // The user no longer exists on the server, so only drop the session stored here.
+        await supabase.auth.signOut({ scope: "local" });
       }
     }),
     [loading, profile, refreshProfile, session]

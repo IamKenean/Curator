@@ -1,3 +1,4 @@
+import { getBlockedUserIds } from "./moderation";
 import type { UserProfile } from "../types";
 import { trustScoreToPercent } from "./ratings";
 import { isMockDataEnabled } from "./mockDataSettings";
@@ -134,7 +135,11 @@ export async function getPutMeOnFeed(currentUserId: string, friends: UserProfile
   const openRequests: PutMeOnRequest[] = [];
 
   if (backendReady) {
-    const friendOpenStored = await fetchVisibleOpenPutMeOnRequests(currentUserId);
+    const [allOpenStored, blockedIds] = await Promise.all([
+      fetchVisibleOpenPutMeOnRequests(currentUserId),
+      getBlockedUserIds(currentUserId)
+    ]);
+    const friendOpenStored = allOpenStored.filter((request) => !blockedIds.has(request.owner_id));
     const missingOwnerIds = [
       ...new Set(friendOpenStored.map((request) => request.owner_id).filter((ownerId) => !ownersById.has(ownerId)))
     ];

@@ -15,6 +15,8 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
+
   select
     friend_user.id as friend_id,
     friend_user.username,

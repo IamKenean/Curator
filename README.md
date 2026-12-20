@@ -97,6 +97,9 @@ Curator/                 # repo root (npm scripts live here)
    | 21 | `instant-friends.sql` | Existing DBs: Add is mutual, no request (fresh installs get this from `schema.sql`) |
    | 22 | `onboarding-swaps.sql` | First-run favorite picks, app-wide Put Me On requests, stranger film swaps |
    | 23 | `film-swap-week.sql` | Sun→Sun swap weeks + select partner picks into the inbox |
+   | 24 | `delete-account.sql` | **Required.** In-app account deletion RPC + users can delete their own avatar files |
+   | 25 | `moderation.sql` | **Required.** Block users and report content; blocked pairs can't friend, recommend or reply |
+   | 26 | `lock-down-rpcs.sql` | **Required.** Feed RPCs refuse other users' ids; logged-out clients can't call security-definer functions. Run last, and again after re-running any file above |
 
    **Minimum for local dev:** run at least `schema.sql`, `home-feed.sql`, `lists.sql`, `put-me-on.sql`, `calibration-events.sql`, `title-ratings.sql`, `user-rankings.sql`, `ranking-list-types.sql`, `friend-reviews-feed.sql`, and `trust-score-precision.sql` (if upgrading an existing DB).
 

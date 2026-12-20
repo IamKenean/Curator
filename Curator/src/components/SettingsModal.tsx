@@ -63,7 +63,37 @@ function favoriteFilmFromProfile(profile: ReturnType<typeof useAuth>["profile"])
 }
 
 export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProps) {
-  const { user, profile, refreshProfile } = useAuth();
+  const { user, profile, refreshProfile, deleteAccount } = useAuth();
+  const [deletingAccount, setDeletingAccount] = useState(false);
+
+  function confirmDeleteAccount() {
+    Alert.alert(
+      "Delete your account?",
+      "This permanently deletes your profile, recommendations, ratings, rankings, lists, requests and friends. It can't be undone.",
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete account",
+          style: "destructive",
+          onPress: () => {
+            void runDeleteAccount();
+          }
+        }
+      ]
+    );
+  }
+
+  async function runDeleteAccount() {
+    setDeletingAccount(true);
+    try {
+      await deleteAccount();
+      onClose();
+    } catch (error) {
+      Alert.alert("Could not delete account", (error as Error).message);
+    } finally {
+      setDeletingAccount(false);
+    }
+  }
   const {
     colors,
     mode,
@@ -426,6 +456,20 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       <Pressable onPress={onSignOut} style={styles.signOutRow}>
         <Ionicons name="log-out-outline" size={18} color={colors.accent} />
         <Text style={styles.signOutText}>Sign out</Text>
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
+        disabled={deletingAccount}
+        onPress={confirmDeleteAccount}
+        style={styles.deleteAccountRow}
+      >
+        {deletingAccount ? (
+          <ActivityIndicator color={colors.muted} size="small" />
+        ) : (
+          <Ionicons name="trash-outline" size={16} color={colors.muted} />
+        )}
+        <Text style={styles.deleteAccountText}>{deletingAccount ? "Deleting account" : "Delete account"}</Text>
       </Pressable>
     </View>
   );
@@ -1087,6 +1131,18 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       fontSize: 14,
       fontFamily: fonts.uiMedium,
       fontWeight: "400",
+    },
+    deleteAccountRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.sm,
+      justifyContent: "center",
+      paddingVertical: spacing.sm
+    },
+    deleteAccountText: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 13
     }
   });
 }

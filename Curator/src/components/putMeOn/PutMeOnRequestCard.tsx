@@ -4,6 +4,8 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import type { PutMeOnRequest } from "../../lib/putMeOnRequests";
 import { MAX_PUT_ME_ON_RESPONSES } from "../../lib/putMeOnRequests";
+import { openReportFlow } from "../../lib/moderation";
+import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { fonts, spacing } from "../../theme";
@@ -19,6 +21,8 @@ type PutMeOnRequestCardProps = {
   mosaicSeed?: number;
   onPutThemOn: (ownerId: string, requestId: string) => void;
   onOpenFilm?: (film: TmdbSearchResult) => void;
+  /** Called after the viewer blocks the request's owner, so the list can drop it. */
+  onOwnerBlocked?: (ownerId: string) => void;
 };
 
 export function PutMeOnRequestCard({
@@ -26,14 +30,29 @@ export function PutMeOnRequestCard({
   mosaicPool = [],
   mosaicSeed = 0,
   onPutThemOn,
-  onOpenFilm
+  onOpenFilm,
+  onOwnerBlocked
 }: PutMeOnRequestCardProps) {
   const { colors } = useTheme();
+  const { user } = useAuth();
+  const isOwn = user?.id === request.user.id;
   const styles = useMemo(() => createStyles(colors), [colors]);
   const timerLabel = request.daysLeft <= 0 ? "Ends today" : `${request.daysLeft}d left`;
 
   function handlePutThemOn() {
     onPutThemOn(request.user.id, request.id);
+  }
+
+  function handleReport() {
+    openReportFlow({
+      reportedUserId: request.user.id,
+      username: request.user.username,
+      contentType: "put_me_on_request",
+      contentId: request.id,
+      excerpt: request.prompt,
+      title: "Report this request",
+      onBlocked: () => onOwnerBlocked?.(request.user.id)
+    });
   }
 
   return (
@@ -50,6 +69,16 @@ export function PutMeOnRequestCard({
           <Ionicons name="time-outline" size={12} color={colors.accent} />
           <Text style={styles.timerText}>{timerLabel}</Text>
         </View>
+        {isOwn ? null : (
+          <Pressable
+            accessibilityLabel="Report request"
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={handleReport}
+          >
+            <Ionicons name="ellipsis-horizontal" size={18} color={colors.muted} />
+          </Pressable>
+        )}
       </View>
 
       <Text style={styles.prompt}>"{request.prompt}"</Text>

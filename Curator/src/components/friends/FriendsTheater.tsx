@@ -607,7 +607,7 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "center"
     },
     seatPreshow: {
-      ...StyleSheet.absoluteFillObject,
+      ...StyleSheet.absoluteFill,
       opacity: 0.55
     }
   });

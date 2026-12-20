@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, type ReactNode, type ComponentRef } from "react";
 import { Platform, ScrollView, StyleSheet, View, type ScrollViewProps, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "./AppText";
 import { SafeAreaView, type Edge } from "react-native-safe-area-context";
@@ -35,7 +35,7 @@ export function Screen({
   scrollEventThrottle
 }: ScreenProps) {
   const { colors } = useTheme();
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   useEffect(() => {

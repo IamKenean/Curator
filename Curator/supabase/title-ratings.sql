@@ -52,6 +52,8 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
+
   select count(distinct (tmdb_id, media_type))::integer from (
     select r.tmdb_id, r.media_type
     from public.ratings rt

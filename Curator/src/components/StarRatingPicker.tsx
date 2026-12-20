@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ComponentRef } from "react";
 import { PanResponder, Platform, Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
 import { Text } from "./AppText";
 import { formatStarRating, ratingFromTouchX, starLabel } from "../lib/ratings";
@@ -61,7 +61,7 @@ export function StarRatingPicker({
   const resolvedStarEmptyColor = starEmptyColor ?? colors.border;
   const [hoverValue, setHoverValue] = useState(0);
   const lastHapticValue = useRef(0);
-  const trackRef = useRef<View>(null);
+  const trackRef = useRef<ComponentRef<typeof View>>(null);
   const originX = useRef(0);
   const widthRef = useRef(0);
   const onChangeRef = useRef(onChange);

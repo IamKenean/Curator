@@ -1,3 +1,4 @@
+import { openReportFlow } from "../../lib/moderation";
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, type ComponentProps } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -227,6 +228,16 @@ export function FriendsFeedSections({
               <Pressable
                 key={item.key}
                 onPress={() => item.activity.tmdb && onOpenFilm(item.activity.tmdb)}
+                onLongPress={() =>
+                  openReportFlow({
+                    reportedUserId: item.activity.user_id,
+                    username: item.activity.username,
+                    contentType: "review",
+                    contentId: item.key,
+                    excerpt: item.reviewSnippet,
+                    title: "Report this review"
+                  })
+                }
                 style={({ pressed }) => [styles.reviewRow, pressed && styles.cardPressed]}
               >
                 <Pressable onPress={() => onOpenProfile(item.activity.user_id)} style={styles.reviewLeft}>

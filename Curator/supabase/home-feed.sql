@@ -8,6 +8,7 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(viewer_id);
   select friend_id from public.friendships where user_id = viewer_id and status = 'accepted'
   union
   select user_id from public.friendships where friend_id = viewer_id and status = 'accepted';
@@ -25,6 +26,7 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
   select
     r.tmdb_id,
     r.media_type,
@@ -81,6 +83,7 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
   select
     activity.tmdb_id,
     activity.media_type,
@@ -126,6 +129,7 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
   with top_friends as (
     select ts.friend_id, ts.score as trust_score
     from public.trust_scores ts
@@ -225,6 +229,7 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
   with my_ratings as (
     select r.tmdb_id, r.media_type, rt.rating_value
     from public.ratings rt
@@ -295,6 +300,7 @@ stable
 security definer
 set search_path = public
 as $$
+  select public.require_viewer(p_user_id);
   select json_build_object(
     'friends_rated_highly', coalesce((
       select json_agg(row_to_json(section))

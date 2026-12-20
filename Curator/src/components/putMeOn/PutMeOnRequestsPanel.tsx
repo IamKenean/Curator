@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import type { PutMeOnSort } from "../../lib/putMeOnFeed";
@@ -39,9 +39,11 @@ export function PutMeOnRequestsPanel({
 }: PutMeOnRequestsPanelProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
+  // Owners blocked from a card's report flow drop out right away; the next feed load filters them server-side.
+  const [blockedOwnerIds, setBlockedOwnerIds] = useState<Set<string>>(() => new Set());
 
   const sortedOpen = useMemo(() => {
-    const copy = [...openRequests];
+    const copy = openRequests.filter((request) => !blockedOwnerIds.has(request.user.id));
     if (sortBy === "most_responses") {
       copy.sort((a, b) => b.responseCount - a.responseCount);
       return copy;
@@ -51,7 +53,7 @@ export function PutMeOnRequestsPanel({
       return copy;
     }
     return copy;
-  }, [openRequests, sortBy]);
+  }, [blockedOwnerIds, openRequests, sortBy]);
 
   return (
     <View style={styles.section}>
@@ -84,6 +86,7 @@ export function PutMeOnRequestsPanel({
               request={request}
               onOpenFilm={onOpenFilm}
               onPutThemOn={onPutThemOn}
+              onOwnerBlocked={(ownerId) => setBlockedOwnerIds((prev) => new Set(prev).add(ownerId))}
             />
           ))}
         </View>
