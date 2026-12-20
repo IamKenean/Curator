@@ -40,7 +40,18 @@ export function InboxFilmCard({
   const badgeLabel = fromSwap ? "Film swap" : fromPmo ? "PMO request" : null;
 
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={[styles.card, { width }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={[
+        tmdb?.title,
+        badgeLabel,
+        recommendation.from_user?.username ? `from @${recommendation.from_user.username}` : null
+      ]
+        .filter(Boolean)
+        .join(", ")}
+      onPress={onPress}
+      style={[styles.card, { width }]}
+    >
       <View>
         {posterUri ? (
           <Image source={{ uri: posterUri }} style={[styles.poster, { width, height }]} />

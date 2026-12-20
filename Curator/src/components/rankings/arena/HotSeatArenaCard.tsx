@@ -35,7 +35,12 @@ function ProgramPoster({
   const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
 
   return (
-    <Pressable onPress={onPress} style={styles.stripItem}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`No. ${film.rank_position}, ${film.title}`}
+      onPress={onPress}
+      style={styles.stripItem}
+    >
       {uri ? (
         <Image source={{ uri }} style={[styles.stripPoster, { width, height }]} />
       ) : (

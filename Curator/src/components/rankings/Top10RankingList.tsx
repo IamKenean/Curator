@@ -13,6 +13,7 @@ type Top10RankingListProps = {
   onRemove: (item: UserRanking) => void;
   emptySlots?: number;
   readOnly?: boolean;
+  onAddSlot?: () => void;
 };
 
 function rankingKey(item: UserRanking) {
@@ -24,7 +25,8 @@ export function Top10RankingList({
   onReorder,
   onRemove,
   emptySlots = 0,
-  readOnly = false
+  readOnly = false,
+  onAddSlot
 }: Top10RankingListProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -70,13 +72,12 @@ export function Top10RankingList({
   const footer =
     emptySlots > 0 ? (
       <View style={styles.emptySlots}>
-        {Array.from({ length: emptySlots }).map((_, index) => (
-          <Top10EmptySlotCard
-            key={`empty-${index}`}
-            isFirstSlot={items.length === 0 && index === 0}
-            readOnly={readOnly}
-          />
-        ))}
+        <Top10EmptySlotCard
+          nextRank={items.length + 1}
+          openCount={emptySlots}
+          readOnly={readOnly}
+          onAdd={onAddSlot}
+        />
       </View>
     ) : null;
 

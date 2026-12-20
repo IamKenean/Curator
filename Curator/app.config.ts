@@ -31,7 +31,7 @@ const appConfig: ExpoConfig = {
   scheme: "curator",
   userInterfaceStyle: "dark",
   icon: "./assets/images/icon.png",
-  platforms: ["ios"],
+  platforms: ["ios", "web"],
   ios: {
     supportsTablet: false,
     bundleIdentifier: "com.curator.mvp",

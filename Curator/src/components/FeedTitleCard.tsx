@@ -66,6 +66,7 @@ export function FeedTitleCard({
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={[tmdb?.title, line].filter(Boolean).join(", ") || undefined}
       disabled={disabled}
       delayLongPress={320}
       onPress={onPress}

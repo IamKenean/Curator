@@ -519,7 +519,16 @@ export default function ProfileScreen() {
             </View>
 
             {recentSentGroups.length === 0 ? (
-              <Text style={styles.emptyHint}>Nothing sent yet.</Text>
+              <Pressable
+                accessibilityRole="link"
+                hitSlop={6}
+                onPress={() => router.push("/(tabs)/send")}
+                style={styles.emptyAction}
+              >
+                <Text style={styles.emptyHint}>Nothing sent yet.</Text>
+                <Text style={styles.emptyActionText}>Put someone on</Text>
+                <Ionicons name="arrow-forward" size={14} color={colors.accent} />
+              </Pressable>
             ) : (
               <ScrollView
                 horizontal
@@ -734,6 +743,16 @@ function createProfileStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 12
+    },
+    emptyAction: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 6
+    },
+    emptyActionText: {
+      ...type.uiMedium,
+      color: colors.accent,
+      fontSize: 13
     },
     emptyHint: {
       ...type.ui,

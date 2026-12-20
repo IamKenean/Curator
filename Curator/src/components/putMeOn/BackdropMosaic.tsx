@@ -1,6 +1,8 @@
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View } from "react-native";
 import { pickMosaicTiles } from "../../lib/putMeOnMosaics";
+import { Text } from "../AppText";
+import { fonts } from "../../theme";
 
 const MOSAIC_COLUMNS = 2;
 const MOSAIC_ROWS = 2;
@@ -60,7 +62,16 @@ function ProgressiveFill({
   const count = Math.min(uris.length, 4);
 
   if (count === 0) {
-    return <View style={styles.blackFull} />;
+    // Empty seats for the four picks, so a new request doesn't read as a broken black box.
+    return (
+      <View style={styles.emptySlots}>
+        {Array.from({ length: SLOT_COUNT }, (_, index) => (
+          <View key={`open-${index}`} style={styles.emptySlot}>
+            <Text style={styles.emptySlotNumber}>{index + 1}</Text>
+          </View>
+        ))}
+      </View>
+    );
   }
 
   if (count === 1) {
@@ -202,10 +213,26 @@ const styles = StyleSheet.create({
     height: "100%",
     width: "100%"
   },
-  blackFull: {
-    backgroundColor: "#000",
+  emptySlots: {
+    flexDirection: "row",
+    gap: 8,
     height: MOSAIC_HEIGHT,
+    padding: 12,
     width: "100%"
+  },
+  emptySlot: {
+    alignItems: "center",
+    borderColor: "rgba(255,255,255,0.22)",
+    borderRadius: 2,
+    borderStyle: "dashed",
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: "center"
+  },
+  emptySlotNumber: {
+    color: "rgba(255,255,255,0.4)",
+    fontFamily: fonts.display,
+    fontSize: 18
   },
   rowFill: {
     flexDirection: "row",

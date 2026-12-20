@@ -176,7 +176,12 @@ function EdgeOutArenaCard({
   const heroHeight = EDGE_BANNER_HEIGHT + winnerHeight - 18;
 
   return (
-    <Pressable onPress={onPress} style={[styles.column, first && styles.columnFirst, { width: EDGE_CARD_WIDTH }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={edge.headline}
+      onPress={onPress}
+      style={[styles.column, first && styles.columnFirst, { width: EDGE_CARD_WIDTH }]}
+    >
       <View style={[styles.edgeHero, { height: heroHeight }]}>
         <View style={[styles.edgeBanner, { height: EDGE_BANNER_HEIGHT }]}>
           <EdgeBannerCrop film={edge.losing_film} side="left" styles={styles} />
@@ -283,7 +288,13 @@ function PosterThumb({
   const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
 
   return (
-    <Pressable disabled={!onPress} onPress={onPress} style={[styles.thumbWrap, { width }]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={rank ? `#${rank}, ${film.title}` : film.title}
+      disabled={!onPress}
+      onPress={onPress}
+      style={[styles.thumbWrap, { width }]}
+    >
       {uri ? (
         <Image source={{ uri }} style={[styles.thumb, { width, height }]} />
       ) : (

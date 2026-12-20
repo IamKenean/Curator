@@ -425,6 +425,7 @@ export function RankingsPanel({
           items={rankings}
           emptySlots={emptySlots}
           readOnly={readOnly}
+          onAddSlot={() => setSearchOpen(true)}
           onReorder={handleReorder}
           onRemove={handleRemove}
         />

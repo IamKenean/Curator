@@ -423,20 +423,41 @@ function createStyles(colors: ColorScheme) {
   });
 }
 
+/** One open slot standing in for every empty spot left in the Top 10. */
 export function Top10EmptySlotCard({
-  isFirstSlot: _isFirstSlot,
-  readOnly = false
+  nextRank,
+  openCount,
+  readOnly = false,
+  onAdd
 }: {
-  isFirstSlot: boolean;
+  nextRank: number;
+  openCount: number;
   readOnly?: boolean;
+  onAdd?: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createEmptyStyles(colors), [colors]);
+  const canAdd = !readOnly && Boolean(onAdd);
 
   return (
-    <View style={[styles.card, { height: CARD_MIN_HEIGHT * 0.42 }]}>
-      <Text style={styles.text}>{readOnly ? "Open slot" : "Tap + to add"}</Text>
-    </View>
+    <Pressable
+      accessibilityRole={canAdd ? "button" : undefined}
+      disabled={!canAdd}
+      onPress={onAdd}
+      style={({ pressed }) => [styles.card, { height: CARD_MIN_HEIGHT * 0.42 }, pressed && styles.pressed]}
+    >
+      {canAdd ? (
+        <View style={styles.addRow}>
+          <Ionicons name="add" size={16} color={colors.accent} />
+          <Text style={styles.addText}>Add your #{nextRank}</Text>
+        </View>
+      ) : (
+        <Text style={styles.text}>Open slot</Text>
+      )}
+      <Text style={styles.text}>
+        {openCount} of 10 {openCount === 1 ? "spot" : "spots"} open
+      </Text>
+    </Pressable>
   );
 }
 
@@ -449,8 +470,23 @@ function createEmptyStyles(colors: ColorScheme) {
       borderRadius: 10,
       borderStyle: "dashed",
       borderWidth: 1,
+      gap: 4,
       justifyContent: "center",
       width: RANKING_CARD_WIDTH
+    },
+    pressed: {
+      opacity: 0.7
+    },
+    addRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: 4
+    },
+    addText: {
+      color: colors.accent,
+      fontSize: 14,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     text: {
       color: colors.muted,

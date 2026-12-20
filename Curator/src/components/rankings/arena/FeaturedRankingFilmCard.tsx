@@ -78,6 +78,8 @@ export function FeaturedRankingFilmCard({ film, first = false, onPress }: Featur
 
   return (
     <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`#${film.rank_position}, ${film.title}`}
       disabled={!onPress}
       onPress={onPress}
       style={({ pressed }) => [

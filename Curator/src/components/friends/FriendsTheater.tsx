@@ -25,9 +25,11 @@ import type { FriendActivityFeedItem, TmdbSearchResult, UserProfile } from "../.
 import { UserAvatar } from "../UserAvatar";
 import { BackdropStillSheet } from "../BackdropStillSheet";
 
-const ROW_SCALE = [0.78, 0.86, 0.93, 1];
-const SEAT_WIDTH = 32;
-const SEAT_HEIGHT = 26;
+const ROW_SCALE = [0.86, 0.9, 0.95, 1];
+// 7 seats a row fit a 375pt screen; with SEAT_HIT_SLOP a back-row seat is a ~46x42pt target.
+const SEAT_WIDTH = 38;
+const SEAT_HEIGHT = 30;
+const SEAT_HIT_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 const SCREEN_INSET = 32;
 const SCREEN_HEIGHT = 168;
 const SCREEN_CROSSFADE_MS = 280;
@@ -456,7 +458,7 @@ function TheaterSeatView({
   const dim = occupant != null && !occupant.watching && !selected && !litByPreshow;
   const width = SEAT_WIDTH * scale;
   const height = SEAT_HEIGHT * scale;
-  const avatarSize = Math.max(12, Math.round(16 * scale));
+  const avatarSize = Math.max(14, Math.round(18 * scale));
   const baseFill = empty
     ? mix(colors.card, colors.background, 0.4)
     : selected
@@ -471,6 +473,7 @@ function TheaterSeatView({
         empty ? undefined : `${occupant?.isYou ? "You" : `@${occupant?.username}`}${selected ? ", selected" : ""}`
       }
       disabled={empty}
+      hitSlop={SEAT_HIT_SLOP}
       onPress={onPress}
       style={[
         styles.seat,
@@ -593,7 +596,7 @@ function createStyles(colors: ColorScheme) {
     },
     auditorium: {
       alignItems: "center",
-      gap: 8,
+      gap: 12,
       paddingBottom: spacing.sm,
       paddingTop: spacing.xs
     },

@@ -38,7 +38,7 @@ const FRIEND_SEARCH_AFTER = 6;
 type SendHouseProps = {
   friends: UserProfile[];
   selectedFriend: UserProfile | null;
-  onSelectFriend: (friend: UserProfile) => void;
+  onSelectFriend: (friend: UserProfile | null) => void;
   selectedTitle: TmdbSearchResult | null;
   onSelectTitle: (title: TmdbSearchResult | null) => void;
   recentTitles: TmdbSearchResult[];
@@ -356,19 +356,28 @@ export function SendHouse({
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`@${friend.username}`}
-        onPress={() => onSelectFriend(friend)}
-        style={[
-          styles.seat,
-          {
-            backgroundColor: selected
-              ? mix(colors.accent, colors.background, 0.82)
-              : mix(colors.card, colors.background, 0.15),
-            borderColor: selected ? colors.accent : colors.border,
-            borderWidth: selected ? 2 : 1
-          }
-        ]}
+        accessibilityState={{ selected }}
+        // A second tap on the chosen seat clears it.
+        onPress={() => onSelectFriend(selected ? null : friend)}
+        style={styles.seatColumn}
       >
-        <UserAvatar profile={friend} size={22} />
+        <View
+          style={[
+            styles.seat,
+            {
+              backgroundColor: selected
+                ? mix(colors.accent, colors.background, 0.82)
+                : mix(colors.card, colors.background, 0.15),
+              borderColor: selected ? colors.accent : colors.border,
+              borderWidth: selected ? 2 : 1
+            }
+          ]}
+        >
+          <UserAvatar profile={friend} size={22} />
+        </View>
+        <Text numberOfLines={1} style={[styles.seatName, selected && styles.seatNameSelected]}>
+          {friend.username}
+        </Text>
       </Pressable>
     );
   }
@@ -840,6 +849,20 @@ function createStyles(colors: ColorScheme) {
       gap: 8,
       justifyContent: "center",
       paddingVertical: spacing.xs
+    },
+    seatColumn: {
+      alignItems: "center",
+      gap: 4,
+      width: SEAT_WIDTH + 12
+    },
+    seatName: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 10,
+      maxWidth: SEAT_WIDTH + 12
+    },
+    seatNameSelected: {
+      color: colors.text
     },
     seat: {
       alignItems: "center",
