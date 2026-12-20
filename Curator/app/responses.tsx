@@ -12,7 +12,7 @@ import { getSentRatedRecommendations } from "../src/lib/recommendations";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
-import { fonts, spacing } from "../src/theme";
+import { spacing, type } from "../src/theme";
 import type { RatedRecommendation, UserProfile } from "../src/types";
 
 const PREVIEW_LIMIT = 3;
@@ -42,7 +42,7 @@ function ResponseCard({ item, styles }: { item: RatedRecommendation; styles: Res
           Their rating: {formatStarRating(actual)} ★ {item.rating?.is_favorite ? "♥" : ""}
         </Text>
       )}
-      {item.rating?.notes ? <Text style={styles.notes}>"{item.rating.notes}"</Text> : null}
+      {item.rating?.notes ? <Text style={styles.notes}>“{item.rating.notes}”</Text> : null}
     </View>
   );
 }
@@ -134,7 +134,7 @@ export default function ResponsesScreen() {
 
   return (
     <Screen>
-      {loading ? <Text style={styles.muted}>Loading...</Text> : null}
+      {loading ? <Text style={styles.muted}>Loading</Text> : null}
 
       {!loading && items.length === 0 ? (
         <EmptyState title="No responses yet" body="When friends rate your recommendations, comparisons show up here." />
@@ -190,42 +190,41 @@ function createStyles(colors: ColorScheme) {
     gap: spacing.sm
   },
   filterLabel: {
+    ...type.display,
     color: colors.muted,
-    fontSize: 11,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400",
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: "uppercase"
   },
   card: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
-    padding: spacing.md
+    paddingVertical: spacing.md
   },
   friend: {
+    ...type.uiMedium,
     color: colors.text,
-    fontSize: 17,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
+    fontSize: 16
   },
   responseLine: {
+    ...type.ui,
     color: colors.text,
     fontSize: 14
   },
   diff: {
+    ...type.uiMedium,
     color: colors.star,
-    fontSize: 13,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
+    fontSize: 13
   },
   notes: {
+    ...type.quote,
     color: colors.muted,
-    fontStyle: "italic",
     fontSize: 14,
     lineHeight: 20
   },
   muted: {
+    ...type.ui,
     color: colors.muted
   }
   });

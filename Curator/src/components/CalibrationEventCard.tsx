@@ -10,21 +10,23 @@ import {
 import { formatComparison, formatStarRating } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { fonts, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
+import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { CalibrationEvent } from "../types";
-import { UserAvatar } from "./UserAvatar";
 
 type CalibrationEventCardProps = {
   event: CalibrationEvent;
   onPress?: () => void;
 };
 
+const POSTER_WIDTH = 56;
+
+/** One Journal entry: a ledger line, not a boxed card. Rows are separated by hairlines. */
 export function CalibrationEventCard({ event, onPress }: CalibrationEventCardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const friendUsername = event.friend?.username ?? "friend";
   const title = event.tmdb?.title ?? `TMDB #${event.tmdb_id}`;
-  const year = event.tmdb?.year ?? "";
+  const year = event.tmdb?.year && event.tmdb.year !== "Unknown" ? event.tmdb.year : "";
   const posterUri = event.tmdb?.poster_path ? `${posterBaseUrl}${event.tmdb.poster_path}` : undefined;
   const comparison = formatComparison(event.estimated_rating, event.actual_rating);
   const trust = formatTrustDelta({
@@ -32,7 +34,6 @@ export function CalibrationEventCard({ event, onPress }: CalibrationEventCardPro
     trustAfter: event.trust_after,
     trustDeltaPercent: event.trust_delta_percent
   });
-  const recAccuracyLabel = formatRecAccuracy(event.rec_accuracy);
   const trustToneColor =
     trust.deltaTone === "up"
       ? colors.success
@@ -42,210 +43,136 @@ export function CalibrationEventCard({ event, onPress }: CalibrationEventCardPro
           ? colors.star
           : colors.muted;
 
-  const trustLine =
-    event.event_type === "received"
-      ? trust.beforeLabel
-        ? `Your trust in @${friendUsername}: ${trust.beforeLabel} → ${trust.afterLabel} (${trust.deltaLabel})`
-        : `Your trust in @${friendUsername}: ${trust.deltaLabel}`
-      : trust.beforeLabel
-        ? `@${friendUsername}'s trust in you: ${trust.beforeLabel} → ${trust.afterLabel} (${trust.deltaLabel})`
-        : `@${friendUsername}'s trust in you: ${trust.deltaLabel}`;
+  const received = event.event_type === "received";
+  const kicker = `${received ? `From @${friendUsername}` : `To @${friendUsername}`} · ${formatRelativeRatedAt(event.rated_at)}`;
 
-  const contextLine =
-    event.event_type === "received"
-      ? `@${friendUsername} sent this to you`
-      : `You sent this to @${friendUsername}`;
+  const ratingLine = comparison
+    ? `You gave ${formatStarRating(comparison.actual)}★ · predicted ${formatStarRating(comparison.estimated)}★ · ${comparison.diffText.toLowerCase()}`
+    : `You gave ${formatStarRating(event.actual_rating)}★`;
+  const accuracy = event.rec_accuracy > 0 ? ` · ${formatRecAccuracy(event.rec_accuracy)}` : "";
+
+  const trustSubject = received ? `Your trust in @${friendUsername}` : `@${friendUsername}'s trust in you`;
+  const trustLine = trust.beforeLabel
+    ? `${trustSubject} ${trust.beforeLabel} → ${trust.afterLabel} (${trust.deltaLabel})`
+    : `${trustSubject} ${trust.deltaLabel}`;
 
   return (
     <Pressable
       disabled={!onPress}
       onPress={onPress}
-      style={({ pressed }) => [styles.card, pressed && onPress && styles.cardPressed]}
+      style={({ pressed }) => [styles.entry, pressed && onPress && styles.entryPressed]}
     >
-      <View style={styles.headerRow}>
-        {posterUri ? (
-          <Image source={{ uri: posterUri }} style={styles.poster} />
-        ) : (
-          <View style={[styles.poster, styles.posterFallback]}>
-            <Text style={styles.posterFallbackText}>No Poster</Text>
+      {posterUri ? (
+        <Image source={{ uri: posterUri }} style={styles.poster} />
+      ) : (
+        <View style={[styles.poster, styles.posterFallback]}>
+          <Ionicons name="film-outline" size={16} color={colors.muted} />
+        </View>
+      )}
+
+      <View style={styles.copy}>
+        <Text numberOfLines={1} style={styles.kicker}>
+          {kicker}
+        </Text>
+        <Text numberOfLines={2} style={styles.title}>
+          {title}
+          {year ? <Text style={styles.year}>  {year}</Text> : null}
+        </Text>
+
+        {event.reason ? <Text style={styles.quote}>“{event.reason}”</Text> : null}
+
+        <Text style={styles.rating}>
+          {ratingLine}
+          {accuracy}
+        </Text>
+        <Text style={[styles.trust, { color: trustToneColor }]}>{trustLine}</Text>
+
+        {event.notes || event.is_favorite ? (
+          <View style={styles.noteRow}>
+            {event.is_favorite ? (
+              <Ionicons accessibilityLabel="Favorite" name="heart" size={13} color={colors.star} style={styles.heart} />
+            ) : null}
+            {event.notes ? <Text style={[styles.quote, styles.note]}>“{event.notes}”</Text> : null}
           </View>
-        )}
-        <View style={styles.headerCopy}>
-          <Text numberOfLines={2} style={styles.title}>
-            {title}
-            {year ? ` (${year})` : ""}
-          </Text>
-          <Text style={styles.mediaMeta}>
-            {event.media_type} {year ? `· ${year}` : ""}
-          </Text>
-        </View>
+        ) : null}
       </View>
-
-      <View style={styles.contextRow}>
-        <UserAvatar
-          user={{
-            id: event.friend_user_id,
-            username: friendUsername,
-            avatar_url: event.friend?.avatar_url ?? null,
-            created_at: ""
-          }}
-          size={20}
-        />
-        <Text style={styles.contextText}>{contextLine}</Text>
-      </View>
-
-      {event.reason ? <Text style={styles.reason}>"{event.reason}"</Text> : null}
-
-      <View style={styles.ratingBlock}>
-        {comparison ? (
-          <>
-            <Text style={styles.predictionLine}>
-              Predicted {formatStarRating(comparison.estimated)}★ → Actual {formatStarRating(comparison.actual)}★
-            </Text>
-            <Text style={styles.diffLine}>{comparison.diffText}</Text>
-          </>
-        ) : (
-          <Text style={styles.predictionLine}>You gave {formatStarRating(event.actual_rating)}★</Text>
-        )}
-      </View>
-
-      {event.rec_accuracy > 0 ? (
-        <View style={styles.accuracyRow}>
-          <Ionicons name="checkmark-circle" size={13} color={colors.success} />
-          <Text style={styles.accuracyText}>{recAccuracyLabel} on this rec</Text>
-        </View>
-      ) : null}
-
-      <Text style={[styles.trustLine, { color: trustToneColor }]}>{trustLine}</Text>
-
-      {event.notes ? <Text style={styles.notes}>"{event.notes}"</Text> : null}
-      {event.is_favorite ? <Text style={styles.favorite}>♥ Favorite</Text> : null}
-
-      <Text style={styles.timestamp}>{formatRelativeRatedAt(event.rated_at)}</Text>
     </Pressable>
   );
 }
 
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
-    card: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      gap: spacing.sm,
-      padding: spacing.md
-    },
-    cardPressed: {
-      opacity: 0.92
-    },
-    headerRow: {
+    entry: {
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
-      gap: spacing.md
+      gap: spacing.md,
+      paddingVertical: spacing.md
+    },
+    entryPressed: {
+      opacity: 0.7
     },
     poster: {
       backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
-      height: posterHeight(POSTER_CARD_WIDTH),
-      width: POSTER_CARD_WIDTH
+      height: posterHeight(POSTER_WIDTH),
+      width: POSTER_WIDTH
     },
     posterFallback: {
       alignItems: "center",
       justifyContent: "center"
     },
-    posterFallbackText: {
-      color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    headerCopy: {
+    copy: {
       flex: 1,
-      gap: 4,
-      justifyContent: "center",
+      gap: spacing.xs,
       minWidth: 0
     },
+    kicker: {
+      ...type.display,
+      color: colors.muted,
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
+    },
     title: {
+      ...type.uiMedium,
       color: colors.text,
       fontSize: 16,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 20
+      lineHeight: 21
     },
-    mediaMeta: {
+    year: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      textTransform: "capitalize"
+      fontSize: 13
     },
-    contextRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.sm
-    },
-    contextText: {
-      color: colors.text,
-      flex: 1,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    reason: {
+    quote: {
       ...type.quote,
       color: colors.muted,
+      fontSize: 14,
+      lineHeight: 20
+    },
+    rating: {
+      ...type.ui,
+      color: colors.text,
+      fontSize: 13,
+      lineHeight: 18
+    },
+    trust: {
+      ...type.ui,
       fontSize: 12,
       lineHeight: 17
     },
-    ratingBlock: {
-      gap: 2
-    },
-    predictionLine: {
-      color: colors.text,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    diffLine: {
-      color: colors.star,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    accuracyRow: {
-      alignItems: "center",
+    noteRow: {
+      alignItems: "flex-start",
       flexDirection: "row",
       gap: spacing.xs
     },
-    accuracyText: {
+    heart: {
+      marginTop: 3
+    },
+    note: {
       color: colors.text,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    trustLine: {
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 17
-    },
-    notes: {
-      color: colors.muted,
-      fontSize: 12,
-      fontStyle: "italic",
-      lineHeight: 17
-    },
-    favorite: {
-      color: colors.star,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    timestamp: {
-      color: colors.muted,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      flex: 1
     }
   });
 }

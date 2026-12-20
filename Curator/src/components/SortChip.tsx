@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { fonts, spacing } from "../theme";
+import { spacing, type } from "../theme";
 
 type SortChipProps = {
   label: string;
@@ -17,7 +17,13 @@ export function SortChip({ label, selected, onPress }: SortChipProps) {
   const styles = useMemo(() => createStyles(colors), [colors]);
 
   return (
-    <Pressable onPress={onPress} style={[styles.chip, selected && styles.chipSelected]}>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      hitSlop={{ top: 4, bottom: 4 }}
+      onPress={onPress}
+      style={[styles.chip, selected && styles.chipSelected]}
+    >
       <Text style={[styles.chipText, selected && styles.chipTextSelected]} numberOfLines={1}>
         {label}
       </Text>
@@ -41,27 +47,24 @@ export function SortChipRow({ children }: { children: ReactNode }) {
   );
 }
 
+/** Filters read like the quiet sub-tabs: muted text, the active one underlined in the accent. */
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     chip: {
       alignSelf: "flex-start",
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
+      borderBottomColor: "transparent",
+      borderBottomWidth: 2,
       flexShrink: 0,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
+      paddingBottom: 6,
+      paddingTop: spacing.xs
     },
     chipSelected: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent
+      borderBottomColor: colors.accent
     },
     chipText: {
-      color: colors.text,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      ...type.uiMedium,
+      color: colors.muted,
+      fontSize: 13
     },
     chipTextSelected: {
       color: colors.text
@@ -81,7 +84,7 @@ const rowStyles = StyleSheet.create({
   scrollContent: {
     alignItems: "center",
     flexDirection: "row",
-    gap: spacing.sm,
+    gap: spacing.lg,
     paddingRight: spacing.sm
   }
 });

@@ -3,7 +3,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ActionSheetIOS, Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
-import { Button } from "../../src/components/Button";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal } from "../../src/components/FilmDetailModal";
@@ -442,7 +441,14 @@ export default function FriendProfileScreen() {
                 )}
               </View>
 
-              <Button title="Put them on" icon="paper-plane" onPress={putMeOn} />
+              <Pressable
+                accessibilityRole="button"
+                onPress={putMeOn}
+                style={({ pressed }) => [styles.commit, pressed && styles.commitPressed]}
+              >
+                <Text style={styles.commitLabel}>Put them on</Text>
+                <Ionicons name="paper-plane-outline" size={16} color={colors.accent} />
+              </Pressable>
             </>
           )}
         </View>
@@ -640,6 +646,26 @@ function createStyles(colors: ColorScheme) {
       ...type.ui,
       color: colors.muted,
       fontSize: 11
+    },
+    // Same commit bar as the Send screen: a hairline rule and accent text, not a filled button.
+    commit: {
+      alignItems: "center",
+      alignSelf: "stretch",
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      gap: spacing.sm,
+      justifyContent: "center",
+      minHeight: 52,
+      paddingVertical: spacing.md
+    },
+    commitPressed: {
+      opacity: 0.7
+    },
+    commitLabel: {
+      ...type.uiMedium,
+      color: colors.accent,
+      fontSize: 15
     }
   });
 }

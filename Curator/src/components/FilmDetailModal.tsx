@@ -10,8 +10,9 @@ import { addToWatchlist, isInWatchlist, removeFromWatchlist } from "../lib/watch
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { fonts, backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
+import { backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { MediaType, TmdbSearchResult, TmdbTitleDetail } from "../types";
+import { formatStarRating } from "../lib/ratings";
 import { QuickRatingModal } from "./QuickRatingModal";
 
 const HERO_HEIGHT = Math.round(Dimensions.get("window").height * 0.46);
@@ -20,7 +21,7 @@ const POSTER_HEIGHT = posterHeight(POSTER_WIDTH);
 const POSTER_OVERHANG = 56;
 const POSTER_RIGHT = spacing.xl + 10;
 const TITLE_POSTER_ANCHOR = POSTER_HEIGHT * (2 / 12);
-const FOOTER_HEIGHT = 58;
+const FOOTER_HEIGHT = 56;
 
 type FilmDetailModalProps = {
   visible: boolean;
@@ -33,7 +34,7 @@ function formatRuntime(minutes: number | null) {
     return null;
   }
 
-  return `${minutes} mins`;
+  return `${minutes} min`;
 }
 
 function tmdbStars(voteAverage: number | null) {
@@ -42,6 +43,18 @@ function tmdbStars(voteAverage: number | null) {
   }
 
   return (voteAverage / 2).toFixed(1);
+}
+
+/** Five stars filled to `value` (0–5), halves included. */
+function StarScale({ value, color, size = 13 }: { value: number; color: string; size?: number }) {
+  return (
+    <View style={styles.starScale}>
+      {[0, 1, 2, 3, 4].map((index) => {
+        const name = value >= index + 1 ? "star" : value >= index + 0.5 ? "star-half" : "star-outline";
+        return <Ionicons key={index} name={name} size={size} color={color} />;
+      })}
+    </View>
+  );
 }
 
 function BannerFade({ backgroundColor }: { backgroundColor: string }) {
@@ -170,7 +183,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
   const ratingLabel = tmdbStars(detail?.vote_average ?? null);
   const yearLabel = display && display.year !== "Unknown" && display.year ? display.year : null;
   const directorHeading = detail?.director
-    ? [yearLabel, "DIRECTED BY"].filter(Boolean).join(" • ")
+    ? [yearLabel, "Directed by"].filter(Boolean).join(" · ")
     : yearLabel;
 
   const heroHeight = HERO_HEIGHT + insets.top;
@@ -228,13 +241,12 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
                 {directorHeading ? <Text style={styles.creditHeading}>{directorHeading}</Text> : null}
                 {detail?.director ? <Text style={styles.directorName}>{detail.director}</Text> : null}
                 <View style={styles.trailerRow}>
-                  <Pressable
-                    onPress={() => void openTrailer()}
-                    style={[styles.trailerButton, !detail?.trailer_key && styles.trailerButtonDisabled]}
-                  >
-                    <Ionicons name="play" size={9} color={colors.text} />
-                    <Text style={styles.trailerText}>TRAILER</Text>
-                  </Pressable>
+                  {detail?.trailer_key ? (
+                    <Pressable hitSlop={8} onPress={() => void openTrailer()} style={styles.trailerButton}>
+                      <Ionicons name="play" size={12} color={colors.accent} />
+                      <Text style={styles.trailerText}>Trailer</Text>
+                    </Pressable>
+                  ) : null}
                   {runtimeLabel ? <Text style={styles.runtime}>{runtimeLabel}</Text> : null}
                 </View>
               </View>
@@ -248,44 +260,54 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
               </View>
             ) : null}
 
-            {detail?.tagline ? <Text style={styles.tagline}>{detail.tagline.toUpperCase()}</Text> : null}
-
             {display.overview ? <Text style={styles.overview}>{display.overview}</Text> : null}
 
-            <View style={styles.ratingsBlock}>
-              <Text style={styles.sectionLabel}>RATINGS</Text>
-              <View style={styles.ratingsRow}>
-                <View style={styles.histogram}>
-                  {[14, 22, 34, 44, 32, 20, 12].map((height, index) => (
-                    <View key={index} style={[styles.histogramBar, { height }]} />
-                  ))}
-                </View>
-                <View style={styles.ratingSummary}>
-                  <Text style={styles.ratingValue}>{ratingLabel ?? "—"}</Text>
-                  <View style={styles.starRow}>
-                    {[0, 1, 2, 3, 4].map((index) => (
-                      <Ionicons key={index} name="star" size={12} color={colors.success} />
-                    ))}
+            {ratingLabel || savedRating > 0 ? (
+              <View style={styles.ratingsBlock}>
+                <Text style={styles.sectionLabel}>Ratings</Text>
+                {savedRating > 0 ? (
+                  <View style={styles.ratingLine}>
+                    <Text style={styles.ratingSource}>You</Text>
+                    <StarScale value={savedRating} color={colors.star} />
+                    <Text style={styles.ratingValue}>{formatStarRating(savedRating)}</Text>
                   </View>
-                  <Text style={styles.ratingSource}>TMDB average</Text>
-                </View>
+                ) : null}
+                {ratingLabel ? (
+                  <View style={styles.ratingLine}>
+                    <Text style={styles.ratingSource}>TMDB</Text>
+                    <StarScale value={Number(ratingLabel)} color={colors.muted} />
+                    <Text style={styles.ratingValue}>{ratingLabel}</Text>
+                  </View>
+                ) : null}
               </View>
-            </View>
+            ) : null}
           </View>
         </ScrollView>
 
         <View style={[styles.footerBar, { paddingBottom: insets.bottom + spacing.sm }]}>
           <Pressable
+            accessibilityRole="button"
             disabled={watchlistBusy}
             onPress={() => void handleWatchlistPress()}
-            style={[styles.secondaryAction, onWatchlist && styles.secondaryActionActive]}
+            style={({ pressed }) => [styles.footerAction, pressed && styles.footerActionPressed]}
           >
-            <Ionicons name={onWatchlist ? "checkmark" : "add"} size={14} color={colors.text} />
-            <Text style={styles.secondaryActionText}>{onWatchlist ? "In Watchlist" : "Watchlist"}</Text>
+            <Ionicons
+              name={onWatchlist ? "checkmark" : "add"}
+              size={16}
+              color={onWatchlist ? colors.success : colors.muted}
+            />
+            <Text style={[styles.secondaryActionText, onWatchlist && styles.secondaryActionTextActive]}>
+              {onWatchlist ? "On your watchlist" : "Watchlist"}
+            </Text>
           </Pressable>
-          <Pressable onPress={() => setRatingOpen(true)} style={styles.primaryAction}>
-            <Ionicons name="star-outline" size={14} color={colors.accent} />
-            <Text style={styles.primaryActionText}>{savedRating ? "Update rating" : "Rate / Review"}</Text>
+          <View style={styles.footerDivider} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setRatingOpen(true)}
+            style={({ pressed }) => [styles.footerAction, pressed && styles.footerActionPressed]}
+          >
+            <Ionicons name={savedRating ? "star" : "star-outline"} size={16} color={colors.accent} />
+            <Text style={styles.primaryActionText}>{savedRating ? "Update rating" : "Rate"}</Text>
           </Pressable>
         </View>
 
@@ -307,6 +329,10 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
 }
 
 const styles = StyleSheet.create({
+  starScale: {
+    flexDirection: "row",
+    gap: 2
+  },
   fadeContainer: {
     bottom: -spacing.lg,
     height: HERO_HEIGHT * 0.88,
@@ -369,28 +395,25 @@ function createStyles(colors: ColorScheme) {
       minWidth: 0
     },
     title: {
+      ...type.display,
       color: colors.text,
-      fontSize: 23,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: -0.3,
-      lineHeight: 27
+      fontSize: 24,
+      letterSpacing: 0.3,
+      lineHeight: 28
     },
     creditHeading: {
+      ...type.display,
       color: colors.muted,
-      fontSize: 8,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: 0.8,
-      marginTop: spacing.sm + 2
+      fontSize: 10,
+      letterSpacing: 1.6,
+      marginTop: spacing.sm,
+      textTransform: "uppercase"
     },
     directorName: {
+      ...type.uiMedium,
       color: colors.text,
       fontSize: 17,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 20,
-      marginTop: 1
+      lineHeight: 21
     },
     posterFrame: {
       borderColor: colors.border,
@@ -410,7 +433,7 @@ function createStyles(colors: ColorScheme) {
     trailerRow: {
       alignItems: "center",
       flexDirection: "row",
-      gap: spacing.sm,
+      gap: spacing.md,
       marginTop: spacing.sm
     },
     body: {
@@ -420,151 +443,102 @@ function createStyles(colors: ColorScheme) {
     },
     trailerButton: {
       alignItems: "center",
-      backgroundColor: colors.accent,
-      borderRadius: 5,
       flexDirection: "row",
-      gap: 4,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 4
-    },
-    trailerButtonDisabled: {
-      opacity: 0.65
+      gap: spacing.xs
     },
     trailerText: {
-      color: colors.text,
-      fontSize: 9,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: 0.5
+      ...type.uiMedium,
+      color: colors.accent,
+      fontSize: 14
     },
     runtime: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 13
     },
     loadingRow: {
       alignItems: "flex-start",
       paddingVertical: spacing.xs
     },
-    tagline: {
-      color: colors.muted,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: 0.8,
-      marginTop: spacing.xs
-    },
     overview: {
+      ...type.ui,
       color: colors.text,
-      fontSize: 13,
-      lineHeight: 20
+      fontSize: 15,
+      lineHeight: 23
     },
     ratingsBlock: {
-      gap: spacing.md,
-      paddingTop: spacing.sm
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      gap: spacing.sm,
+      paddingTop: spacing.lg
     },
     sectionLabel: {
+      ...type.display,
       color: colors.muted,
       fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: 0.8
-    },
-    ratingsRow: {
-      alignItems: "flex-end",
-      flexDirection: "row",
-      gap: spacing.md,
-      justifyContent: "space-between"
-    },
-    histogram: {
-      alignItems: "flex-end",
-      flex: 1,
-      flexDirection: "row",
-      gap: 4,
-      height: 58
-    },
-    histogramBar: {
-      backgroundColor: colors.border,
-      borderRadius: 2,
-      flex: 1,
-      minHeight: 6
-    },
-    ratingSummary: {
-      alignItems: "flex-end",
-      gap: 2,
-      minWidth: 56
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
     },
     ratingValue: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 20,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 22
-    },
-    starRow: {
-      flexDirection: "row",
-      gap: 1
+      fontSize: 15,
+      fontVariant: ["tabular-nums"]
     },
     ratingSource: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 13,
+      width: 44
+    },
+    ratingLine: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.sm
     },
     footerBar: {
+      alignItems: "center",
       backgroundColor: colors.background,
       borderTopColor: colors.border,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       bottom: 0,
       flexDirection: "row",
-      gap: spacing.sm,
       left: 0,
       paddingHorizontal: spacing.lg,
-      paddingTop: spacing.sm,
+      paddingTop: spacing.xs,
       position: "absolute",
       right: 0
     },
-    secondaryAction: {
-      alignItems: "center",
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 10,
-      borderWidth: 1,
-      flex: 1,
-      flexDirection: "row",
-      gap: spacing.xs,
-      justifyContent: "center",
-      minHeight: 42,
-      paddingHorizontal: spacing.sm
-    },
-    secondaryActionActive: {
-      borderColor: colors.success,
-    },
     secondaryActionText: {
-      color: colors.text,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      ...type.uiMedium,
+      color: colors.muted,
+      fontSize: 15
     },
-    primaryAction: {
-      alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.accent,
-      borderRadius: 10,
-      borderWidth: 1,
-      flex: 1,
-      flexDirection: "row",
-      gap: spacing.xs,
-      justifyContent: "center",
-      minHeight: 42,
-      paddingHorizontal: spacing.sm
+    secondaryActionTextActive: {
+      color: colors.text
     },
     primaryActionText: {
+      ...type.uiMedium,
       color: colors.accent,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 15
+    },
+    // Same quiet commit bar as Send: hairline rule, text actions, no boxes.
+    footerAction: {
+      alignItems: "center",
+      flex: 1,
+      flexDirection: "row",
+      gap: spacing.sm,
+      justifyContent: "center",
+      minHeight: 48
+    },
+    footerActionPressed: {
+      opacity: 0.6
+    },
+    footerDivider: {
+      alignSelf: "stretch",
+      backgroundColor: colors.border,
+      marginVertical: spacing.sm,
+      width: StyleSheet.hairlineWidth
     }
   });
 }
@@ -581,7 +555,7 @@ export function filmTargetFromItem(item: {
   return {
     id: item.tmdb_id,
     media_type: item.media_type,
-    title: "Loading...",
+    title: "Loading",
     year: "",
     poster_path: null
   };

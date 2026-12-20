@@ -12,7 +12,7 @@ import { getSentRecommendations } from "../src/lib/recommendations";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
-import { fonts, spacing } from "../src/theme";
+import { spacing, type } from "../src/theme";
 import type { RatedRecommendation, UserProfile } from "../src/types";
 
 const PREVIEW_LIMIT = 3;
@@ -31,7 +31,7 @@ function SentRecommendationCard({ item, styles }: { item: RatedRecommendation; s
       {item.tmdb ? <PosterCard item={item.tmdb} /> : null}
       <View style={styles.meta}>
         <Text style={styles.recipient}>To @{item.to_user?.username ?? "Unknown"}</Text>
-        {item.reason ? <Text style={styles.reason}>{item.reason}</Text> : null}
+        {item.reason ? <Text style={styles.reason}>“{item.reason}”</Text> : null}
         {item.estimated_rating ? (
           <Text style={styles.estimate}>Your estimate: {formatStarRating(item.estimated_rating)} ★</Text>
         ) : null}
@@ -48,7 +48,7 @@ function SentRecommendationCard({ item, styles }: { item: RatedRecommendation; s
             Their rating: {formatStarRating(actual)} ★ {item.rating.is_favorite ? "♥" : ""}
           </Text>
           {comparison ? <Text style={styles.diff}>{comparison.diffText}</Text> : null}
-          {item.rating.notes ? <Text style={styles.notes}>"{item.rating.notes}"</Text> : null}
+          {item.rating.notes ? <Text style={styles.notes}>“{item.rating.notes}”</Text> : null}
         </View>
       ) : null}
     </View>
@@ -138,7 +138,7 @@ export default function SentScreen() {
 
   return (
     <Screen>
-      {loading ? <Text style={styles.muted}>Loading...</Text> : null}
+      {loading ? <Text style={styles.muted}>Loading</Text> : null}
 
       {!loading && items.length === 0 ? (
         <EmptyState title="Nothing sent yet" body="Recommendations you send to friends will show up here." />
@@ -194,45 +194,45 @@ function createStyles(colors: ColorScheme) {
     gap: spacing.sm
   },
   filterLabel: {
+    ...type.display,
     color: colors.muted,
-    fontSize: 11,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400",
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: "uppercase"
   },
   card: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
-    padding: spacing.md
+    paddingVertical: spacing.md
   },
   meta: {
     gap: spacing.xs
   },
   recipient: {
+    ...type.uiMedium,
     color: colors.text,
-    fontSize: 17,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
+    fontSize: 16
   },
   reason: {
+    ...type.quote,
     color: colors.text,
     fontSize: 15,
     lineHeight: 22
   },
   estimate: {
+    ...type.ui,
     color: colors.muted,
     fontSize: 14
   },
   senderRating: {
+    ...type.ui,
     color: colors.muted,
     fontSize: 14
   },
   status: {
-    fontSize: 12,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400",
+    ...type.uiMedium,
+    fontSize: 12
   },
   statusPending: {
     color: colors.muted
@@ -241,29 +241,30 @@ function createStyles(colors: ColorScheme) {
     color: colors.accent
   },
   response: {
-    borderColor: colors.border,
-    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.xs,
     marginTop: spacing.xs,
     paddingTop: spacing.sm
   },
   responseLine: {
+    ...type.ui,
     color: colors.text,
     fontSize: 14
   },
   diff: {
+    ...type.uiMedium,
     color: colors.star,
-    fontSize: 13,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
+    fontSize: 13
   },
   notes: {
+    ...type.quote,
     color: colors.muted,
-    fontStyle: "italic",
     fontSize: 14,
     lineHeight: 20
   },
   muted: {
+    ...type.ui,
     color: colors.muted
   }
   });

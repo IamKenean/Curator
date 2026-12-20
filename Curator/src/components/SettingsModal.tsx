@@ -24,10 +24,11 @@ import { requestSplashReplay } from "../lib/splashReplay";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { fonts, spacing, type } from "../theme";
+import { POSTER_RADIUS, spacing, type } from "../theme";
 import type { TmdbSearchResult } from "../types";
 import { MovieSearchPanel } from "./MovieSearchModal";
 import { SplashCustomizeSettings } from "./SplashCustomizeSettings";
+import { ContentSubTabs } from "./ContentSubTabs";
 
 type SettingsModalProps = {
   visible: boolean;
@@ -443,10 +444,10 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
           style={[styles.chooseButton, styles.chooseButtonDirty]}
         >
           {savingProfile ? (
-            <ActivityIndicator color="#fff" size="small" />
+            <ActivityIndicator color={colors.accent} size="small" />
           ) : (
             <>
-              <Ionicons name="save-outline" size={16} color="#fff" />
+              <Ionicons name="save-outline" size={16} color={colors.accent} />
               <Text style={[styles.chooseButtonText, styles.chooseButtonTextDirty]}>Save changes</Text>
             </>
           )}
@@ -625,7 +626,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
             <Text style={styles.rowHint}>Pick `ratings.csv` from your export. Import starts right away.</Text>
           </View>
           <Pressable hitSlop={8} onPress={showLetterboxdInstructions} style={styles.helpButton}>
-            <Text style={styles.helpButtonText}>?</Text>
+            <Ionicons accessibilityLabel="How to export from Letterboxd" name="help-circle-outline" size={20} color={colors.accent} />
           </Pressable>
         </View>
 
@@ -710,18 +711,13 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
                 </View>
 
                 <View style={styles.tabRow}>
-                  {SETTINGS_TABS.map((tab) => {
-                    const selected = activeTab === tab;
-                    return (
-                      <Pressable
-                        key={tab}
-                        onPress={() => selectTab(tab)}
-                        style={[styles.tab, selected && styles.tabSelected]}
-                      >
-                        <Text style={[styles.tabLabel, selected && styles.tabLabelSelected]}>{tab}</Text>
-                      </Pressable>
-                    );
-                  })}
+                  <ContentSubTabs
+                    tabs={SETTINGS_TABS}
+                    activeTab={activeTab}
+                    onTabPress={selectTab}
+                    tone="quiet"
+                    align="start"
+                  />
                 </View>
 
                 <ScrollView
@@ -796,16 +792,16 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       marginBottom: spacing.sm
     },
     searchTitle: {
+      ...type.display,
       color: colors.text,
       fontSize: 17,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      letterSpacing: 0.3
     },
     searchHeaderSpacer: {
       width: 40
     },
     content: {
-      gap: spacing.md,
+      gap: 0,
       paddingHorizontal: spacing.lg,
       paddingBottom: spacing.xl * 2,
       paddingTop: spacing.md
@@ -817,59 +813,34 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       paddingHorizontal: spacing.lg
     },
     title: {
+      ...type.display,
       color: colors.text,
       fontSize: 22,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      letterSpacing: 0.4
     },
     close: {
+      ...type.uiMedium,
       color: colors.accent,
-      fontSize: 15,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 15
     },
     tabRow: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      flexDirection: "row",
-      gap: 2,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       marginHorizontal: spacing.lg,
-      marginTop: spacing.md,
-      padding: 4
-    },
-    tab: {
-      alignItems: "center",
-      borderRadius: 999,
-      flex: 1,
-      paddingVertical: spacing.sm
-    },
-    tabSelected: {
-      backgroundColor: `${colors.accent}2E`
-    },
-    tabLabel: {
-      color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
-    },
-    tabLabelSelected: {
-      color: colors.accent
+      marginTop: spacing.md
     },
     section: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 16,
-      borderWidth: 1,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       gap: spacing.md,
-      padding: spacing.md
+      paddingVertical: spacing.lg
     },
     sectionLabel: {
+      ...type.display,
       color: colors.muted,
       fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
     },
     row: {
       alignItems: "center",
@@ -882,26 +853,24 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       gap: spacing.xs
     },
     rowTitle: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 16,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 16
     },
     rowHint: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 12,
       lineHeight: 16
     },
     input: {
       ...type.ui,
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       color: colors.text,
-      fontSize: 14,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm + 2
+      fontSize: 15,
+      paddingHorizontal: 0,
+      paddingVertical: spacing.sm
     },
     bioInput: {
       minHeight: 78,
@@ -909,34 +878,17 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     },
     helpButton: {
       alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      height: 28,
-      justifyContent: "center",
-      width: 28
-    },
-    helpButtonText: {
-      color: colors.accent,
-      fontSize: 15,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      justifyContent: "center"
     },
     filePickerRow: {
       alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
       flexDirection: "row",
-      gap: spacing.sm,
-      padding: spacing.md
+      gap: spacing.md
     },
     avatarPickerRow: {
       alignItems: "center",
       flexDirection: "row",
-      gap: spacing.sm
+      gap: spacing.md
     },
     avatarPreview: {
       backgroundColor: colors.background,
@@ -953,13 +905,11 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     favoriteRow: {
       alignItems: "center",
       flexDirection: "row",
-      gap: spacing.sm
+      gap: spacing.md
     },
     favoritePoster: {
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 8,
-      borderWidth: 1,
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS,
       height: 66,
       width: 44
     },
@@ -968,18 +918,13 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       justifyContent: "center"
     },
     smallButton: {
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.xs
+      paddingHorizontal: spacing.xs,
+      paddingVertical: spacing.sm
     },
     smallButtonText: {
+      ...type.uiMedium,
       color: colors.accent,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 14
     },
     posterPreview: {
       alignItems: "center",
@@ -989,10 +934,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       minWidth: 0
     },
     posterImage: {
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 8,
-      borderWidth: 1,
+      backgroundColor: colors.border,
+      borderRadius: POSTER_RADIUS,
       height: 72,
       width: 48
     },
@@ -1006,64 +949,57 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       minWidth: 0
     },
     posterTitle: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 15,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 15
     },
     posterMeta: {
+      ...type.ui,
       color: colors.muted,
       fontSize: 12
     },
+    // Same commit bar as Send and the friend profile: hairline rule, accent text, no fill.
     chooseButton: {
       alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.sm,
       justifyContent: "center",
-      minHeight: 42,
-      paddingHorizontal: spacing.md
+      minHeight: 48,
+      paddingVertical: spacing.md
     },
     chooseButtonDirty: {
-      backgroundColor: colors.accent,
-      borderColor: colors.accent
+      borderTopColor: colors.accent
     },
     chooseButtonText: {
+      ...type.uiMedium,
       color: colors.accent,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 15
     },
     chooseButtonTextDirty: {
-      color: "#fff"
+      color: colors.accent
     },
     featuredRow: {
-      gap: spacing.sm,
+      gap: spacing.lg,
       paddingVertical: spacing.xs
     },
     featuredChip: {
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
+      borderBottomColor: "transparent",
+      borderBottomWidth: 2,
+      paddingBottom: 6,
+      paddingTop: spacing.xs
     },
     featuredChipSelected: {
-      backgroundColor: `${colors.accent}2E`,
-      borderColor: colors.accent
+      borderBottomColor: colors.accent
     },
     featuredChipText: {
-      color: colors.text,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      ...type.uiMedium,
+      color: colors.muted,
+      fontSize: 13
     },
     featuredChipTextSelected: {
-      color: colors.accent
+      color: colors.text
     },
     extractedRow: {
       flexDirection: "row",
@@ -1100,11 +1036,10 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       width: 18
     },
     roleLabel: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 9,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      textAlign: "center",
+      fontSize: 11,
+      textAlign: "center"
     },
     resetButton: {
       alignItems: "center",
@@ -1114,10 +1049,9 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       alignSelf: "flex-start"
     },
     resetButtonText: {
+      ...type.uiMedium,
       color: colors.muted,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 13
     },
     signOutRow: {
       alignItems: "center",
@@ -1127,10 +1061,9 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       paddingVertical: spacing.sm
     },
     signOutText: {
+      ...type.uiMedium,
       color: colors.accent,
-      fontSize: 14,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      fontSize: 15
     },
     deleteAccountRow: {
       alignItems: "center",

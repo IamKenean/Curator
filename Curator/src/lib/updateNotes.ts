@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /** Bump this when the next Curator drop should land in inbox again. */
-export const UPDATE_NOTES_VERSION = "2026-11-29-rankings-pmo";
+export const UPDATE_NOTES_VERSION = "2026-12-19-house-lights";
 
 export type UpdateNote = {
   title: string;
@@ -10,26 +10,26 @@ export type UpdateNote = {
 
 export const UPDATE_NOTES: UpdateNote[] = [
   {
+    title: "Film pages",
+    body: "Tap any film for a cleaner page. Ratings show your stars next to the TMDB average, with the trailer one tap away."
+  },
+  {
     title: "Rankings",
-    body: "Hold a row to reorder your top 10 cleanly. Long-press a still to change the backdrop — a one-time tip shows how."
+    body: "Reordering your top 10 no longer reloads the list. Drop a film and it stays put."
   },
   {
-    title: "Put Me On",
-    body: "Your request mosaic fills as people answer. Put-ons show with a red outline inline next to your example films."
+    title: "Journal and Settings",
+    body: "Your Journal reads like a ledger, filters sit quietly under the tabs, and Settings matches the rest of the house."
   },
   {
-    title: "Inbox",
-    body: "Replies to your request get a PMO badge. Tap one to see the original prompt and who put you on."
-  },
-  {
-    title: "Film swap",
-    body: "Weekly swaps stay in inbox. The Put Me On strip is quieter so status doesn't shout while you wait."
+    title: "Your account",
+    body: "Report or block anyone from their profile menu. Delete your account any time in Settings."
   }
 ];
 
 export const UPDATE_NOTE_HOOK = "What's new";
 export const UPDATE_NOTE_LINE =
-  "Rankings drag is smoother, Put Me On mosaics fill in, and request replies land in inbox with context.";
+  "Cleaner film pages, smoother rankings, a quieter Journal and Settings, plus report, block and account deletion.";
 
 function storageKey(userId: string) {
   return `curator.update_notes.seen.${userId}`;

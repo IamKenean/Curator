@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { FlatList, StyleSheet, View } from "react-native";
 import DraggableFlatList, { type RenderItemParams } from "react-native-draggable-flatlist";
 import { useTheme } from "../../providers/ThemeProvider";
@@ -28,16 +28,14 @@ export function Top10RankingList({
 }: Top10RankingListProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  // Remount after drop clears leftover cell transforms (blank gaps). Epoch keeps
-  // identity stable during the drag itself so tiles don't flicker mid-move.
-  const [listEpoch, setListEpoch] = useState(0);
-
+  // Hand the library's own array straight back. It resets its cell transforms when the
+  // key order changes in the same render, so the list must not be remounted after a drop:
+  // a remount rebuilds every row and reloads every poster, which reads as a full reload.
   const handleDragEnd = useCallback(
-    ({ data }: { data: UserRanking[] }) => {
-      onReorder(data.map((item) => ({ ...item })));
-      requestAnimationFrame(() => {
-        setListEpoch((epoch) => epoch + 1);
-      });
+    ({ data, from, to }: { data: UserRanking[]; from: number; to: number }) => {
+      if (from !== to) {
+        onReorder(data);
+      }
     },
     [onReorder]
   );
@@ -100,7 +98,6 @@ export function Top10RankingList({
 
   return (
     <DraggableFlatList
-      key={`rankings-${listEpoch}`}
       activationDistance={8}
       // Unanimated scroll applies this every frame — keep it tiny or #1→#3 slingshots to #10.
       autoscrollSpeed={10}

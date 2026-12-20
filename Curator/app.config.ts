@@ -26,7 +26,7 @@ if (isEasBuild && (!supabaseUrl || !supabaseAnonKey || !tmdbApiKey)) {
 const appConfig: ExpoConfig = {
   name: "Curator",
   slug: "curator",
-  version: "1.1.1",
+  version: "1.1.2",
   orientation: "portrait",
   scheme: "curator",
   userInterfaceStyle: "dark",

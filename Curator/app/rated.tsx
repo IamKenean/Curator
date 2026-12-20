@@ -12,7 +12,7 @@ import { getUserRatedFilms } from "../src/lib/recommendations";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
-import { fonts, spacing } from "../src/theme";
+import { spacing, type } from "../src/theme";
 import type { UserProfile, UserRatedItem } from "../src/types";
 
 const PREVIEW_LIMIT = 3;
@@ -34,7 +34,7 @@ function RatedRecommendationCard({ item, styles }: { item: UserRatedItem; styles
         ) : (
           <Text style={styles.sender}>From @{item.from_user?.username ?? "Unknown"}</Text>
         )}
-        {item.reason ? <Text style={styles.reason}>{item.reason}</Text> : null}
+        {item.reason ? <Text style={styles.reason}>“{item.reason}”</Text> : null}
         {!isSelf && item.estimated_rating ? (
           <Text style={styles.estimate}>Their estimate: {formatStarRating(item.estimated_rating)} ★</Text>
         ) : null}
@@ -50,7 +50,7 @@ function RatedRecommendationCard({ item, styles }: { item: UserRatedItem; styles
             Your rating: {formatStarRating(item.personal_rating)} ★ {item.rating?.is_favorite ? "♥" : ""}
           </Text>
         )}
-        {!isSelf && item.rating?.notes ? <Text style={styles.notes}>"{item.rating.notes}"</Text> : null}
+        {!isSelf && item.rating?.notes ? <Text style={styles.notes}>“{item.rating.notes}”</Text> : null}
       </View>
     </View>
   );
@@ -141,7 +141,7 @@ export default function RatedScreen() {
 
   return (
     <Screen>
-      {loading ? <Text style={styles.muted}>Loading...</Text> : null}
+      {loading ? <Text style={styles.muted}>Loading</Text> : null}
 
       {!loading && items.length === 0 ? (
         <EmptyState
@@ -200,54 +200,55 @@ function createStyles(colors: ColorScheme) {
     gap: spacing.sm
   },
   filterLabel: {
+    ...type.display,
     color: colors.muted,
-    fontSize: 11,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400",
+    fontSize: 10,
+    letterSpacing: 1.6,
+    textTransform: "uppercase"
   },
   card: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderTopColor: colors.border,
+    borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
-    padding: spacing.md
+    paddingVertical: spacing.md
   },
   meta: {
     gap: spacing.xs
   },
   sender: {
+    ...type.uiMedium,
     color: colors.text,
-    fontSize: 17,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
+    fontSize: 16
   },
   reason: {
+    ...type.quote,
     color: colors.text,
     fontSize: 15,
     lineHeight: 22
   },
   estimate: {
+    ...type.ui,
     color: colors.muted,
     fontSize: 14
   },
   ratingLine: {
+    ...type.ui,
     color: colors.text,
     fontSize: 14
   },
   diff: {
+    ...type.uiMedium,
     color: colors.star,
-    fontSize: 13,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
+    fontSize: 13
   },
   notes: {
+    ...type.quote,
     color: colors.muted,
-    fontStyle: "italic",
     fontSize: 14,
     lineHeight: 20
   },
   muted: {
+    ...type.ui,
     color: colors.muted
   }
   });

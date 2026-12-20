@@ -6,7 +6,7 @@ import { getCalibrationFeed } from "../lib/calibrationEvents";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { fonts, spacing } from "../theme";
+import { spacing, type } from "../theme";
 import type { CalibrationEvent, CalibrationEventType, TmdbSearchResult, UserProfile } from "../types";
 import { CalibrationEventCard } from "./CalibrationEventCard";
 import { EmptyState } from "./EmptyState";
@@ -215,7 +215,7 @@ export function CalibrationJournalPanel({
         ))}
       </SortChipRow>
 
-      {loading ? <Text style={styles.muted}>Refreshing...</Text> : null}
+      {loading ? <Text style={styles.muted}>Refreshing</Text> : null}
 
       {filteredItems.length === 0 ? (
         <EmptyState title="No matches" body="Try a different filter." />
@@ -241,13 +241,13 @@ function createStyles(colors: ColorScheme) {
       paddingBottom: spacing.md
     },
     list: {
-      gap: spacing.sm
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth
     },
     muted: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 12,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 12
     }
   });
 }

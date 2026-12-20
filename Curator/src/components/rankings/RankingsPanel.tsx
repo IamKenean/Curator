@@ -169,10 +169,10 @@ export function RankingsPanel({
         return;
       }
 
-      const optimistic = next.map((item, index) => ({
-        ...item,
-        rank_position: index + 1
-      }));
+      // Only rows whose position changed get a new object, so the rest don't re-render.
+      const optimistic = next.map((item, index) =>
+        item.rank_position === index + 1 ? item : { ...item, rank_position: index + 1 }
+      );
       setRankings(optimistic);
 
       try {
@@ -184,6 +184,11 @@ export function RankingsPanel({
           })),
           listType
         );
+        // Keep the cache in step, or the next visit briefly shows the old order.
+        const cached = peekUserRankingsCache(user.id, listType);
+        if (cached) {
+          setUserRankingsCache(user.id, listType, { ...cached, rankings: optimistic });
+        }
       } catch (error) {
         Alert.alert("Could not reorder", (error as Error).message);
         await load();

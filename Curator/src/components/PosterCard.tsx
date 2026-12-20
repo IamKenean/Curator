@@ -1,9 +1,10 @@
 import { useMemo } from "react";
+import { Ionicons } from "@expo/vector-icons";
 import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { fonts, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
+import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { TmdbSearchResult } from "../types";
 
 type PosterCardProps = {
@@ -30,7 +31,7 @@ export function PosterCard({ item, selected, compact = false, onPress }: PosterC
         <Image source={{ uri: posterUri }} style={[styles.poster, compact && styles.posterCompact]} />
       ) : (
         <View style={[styles.poster, compact && styles.posterCompact, styles.posterFallback]}>
-          <Text style={[styles.posterFallbackText, compact && styles.posterFallbackTextCompact]}>No Poster</Text>
+          <Ionicons name="film-outline" size={compact ? 14 : 18} color={colors.muted} />
         </View>
       )}
       <View style={styles.meta}>
@@ -38,33 +39,32 @@ export function PosterCard({ item, selected, compact = false, onPress }: PosterC
           {item.title}
         </Text>
         <Text style={[styles.sub, compact && styles.subCompact]}>
-          {item.year} · {item.media_type.toUpperCase()}
+          {[item.year && item.year !== "Unknown" ? item.year : null, item.media_type === "tv" ? "Series" : "Film"]
+            .filter(Boolean)
+            .join(" · ")}
         </Text>
       </View>
     </TouchableOpacity>
   );
 }
 
+/** An open row: poster and title on the page, no box. Selection is an accent rule on the left. */
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
+      borderLeftColor: "transparent",
+      borderLeftWidth: 2,
       flexDirection: "row",
       gap: spacing.md,
-      overflow: "hidden",
-      padding: spacing.sm
+      paddingVertical: spacing.xs
     },
     cardCompact: {
-      borderRadius: 10,
       gap: spacing.sm,
-      padding: spacing.xs + 2
+      paddingVertical: 2
     },
     selected: {
-      borderColor: colors.accent,
-      borderWidth: 2
+      borderLeftColor: colors.accent,
+      paddingLeft: spacing.sm
     },
     poster: {
       backgroundColor: colors.border,
@@ -73,7 +73,6 @@ function createStyles(colors: ColorScheme) {
       width: POSTER_CARD_WIDTH
     },
     posterCompact: {
-      borderRadius: POSTER_RADIUS,
       height: posterHeight(48),
       width: 48
     },
@@ -81,34 +80,25 @@ function createStyles(colors: ColorScheme) {
       alignItems: "center",
       justifyContent: "center"
     },
-    posterFallbackText: {
-      color: colors.muted,
-      fontSize: 12,
-      textAlign: "center"
-    },
-    posterFallbackTextCompact: {
-      fontSize: 9
-    },
     meta: {
       flex: 1,
-      gap: spacing.sm,
+      gap: spacing.xs,
       justifyContent: "center"
     },
     title: {
+      ...type.uiMedium,
       color: colors.text,
-      fontSize: 18,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 17,
+      lineHeight: 22
     },
     titleCompact: {
       fontSize: 14,
       lineHeight: 18
     },
     sub: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 13,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      fontSize: 13
     },
     subCompact: {
       fontSize: 11
