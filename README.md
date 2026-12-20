@@ -105,6 +105,8 @@ Curator/                 # repo root (npm scripts live here)
 
    **For Rankings Arena + publish:** also run `custom-ranking-lists.sql`, `published-rankings.sql`, `rankings-arena.sql`, and `put-me-on-leaderboard.sql`.
 
+   **Test before running SQL live:** `npm run test:db` (in `Curator/`) applies these files in order to an in-memory Postgres and checks that feed RPCs refuse other users' ids and logged-out callers, that blocking and reporting hold, and that account deletion removes only the caller's data. A new SQL file must be added to `ORDER` in `supabase/tests/db-test.mjs`. In Claude Code, a project hook (`.claude/settings.json`) reruns it after every edit to a `supabase/*.sql` file, and another keeps Claude out of `.env` files.
+
 ## Run locally (LAN)
 
 From the repo root:
