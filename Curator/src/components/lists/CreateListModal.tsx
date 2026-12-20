@@ -10,7 +10,7 @@ import {
 } from "../../lib/curatorLists";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 import { Button } from "../Button";
 import { TextField } from "../TextField";
@@ -330,12 +330,14 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     close: {
       color: colors.accent,
       fontSize: 15,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     descriptionInput: {
       minHeight: 88,
@@ -353,9 +355,8 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     sectionHint: {
       color: colors.muted,
@@ -383,7 +384,8 @@ function createStyles(colors: ColorScheme) {
     visibilityChipText: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center"
     },
     visibilityChipTextSelected: {
@@ -409,7 +411,8 @@ function createStyles(colors: ColorScheme) {
     chipText: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     chipTextSelected: {
       color: colors.accent
@@ -434,7 +437,8 @@ function createStyles(colors: ColorScheme) {
     tagAddText: {
       color: colors.accent,
       fontSize: 13,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     selectedTagsRow: {
       flexDirection: "row",
@@ -452,7 +456,8 @@ function createStyles(colors: ColorScheme) {
     selectedTagText: {
       color: colors.text,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     pickerOverlay: {
       ...StyleSheet.absoluteFill,
@@ -496,7 +501,8 @@ function createStyles(colors: ColorScheme) {
     pickerTitle: {
       color: colors.text,
       fontSize: 20,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     pickerSubtitle: {
       color: colors.muted,

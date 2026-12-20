@@ -4,7 +4,7 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 
 type SendSectionState = "active" | "complete" | "pending";
 
@@ -71,11 +71,7 @@ function createStyles(colors: ColorScheme) {
     },
     cardActive: {
       borderColor: colors.accent,
-      borderWidth: 2,
-      shadowColor: colors.accent,
-      shadowOffset: { width: 0, height: 0 },
-      shadowOpacity: 0.28,
-      shadowRadius: 10
+      borderWidth: 2
     },
     cardComplete: {
       borderColor: colors.border,
@@ -96,13 +92,13 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     titleActive: {
       color: colors.accent,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     titleComplete: {
       color: colors.muted

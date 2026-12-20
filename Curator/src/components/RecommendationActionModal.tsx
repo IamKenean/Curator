@@ -374,7 +374,7 @@ function createStyles(colors: ColorScheme) {
     requestBlock: {
       borderLeftColor: colors.accent,
       borderLeftWidth: 2,
-      gap: 6,
+      gap: 8,
       paddingLeft: spacing.sm
     },
     requestEyebrow: {

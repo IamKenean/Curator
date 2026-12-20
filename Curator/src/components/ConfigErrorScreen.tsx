@@ -1,7 +1,7 @@
 import { StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { getBlockingEnvIssues } from "../lib/env";
-import { colors, spacing } from "../theme";
+import { fonts, colors, spacing } from "../theme";
 
 export function ConfigErrorScreen() {
   const issues = getBlockingEnvIssues();
@@ -38,7 +38,8 @@ const styles = StyleSheet.create({
   title: {
     color: colors.text,
     fontSize: 28,
-    fontWeight: "800"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400"
   },
   body: {
     color: colors.muted,
@@ -56,8 +57,8 @@ const styles = StyleSheet.create({
   key: {
     color: colors.accent,
     fontSize: 13,
-    fontWeight: "800",
-    textTransform: "uppercase"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400",
   },
   message: {
     color: colors.text,

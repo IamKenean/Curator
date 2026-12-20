@@ -220,7 +220,7 @@ function createStyles(colors: ColorScheme) {
       borderColor: colors.border,
       borderWidth: StyleSheet.hairlineWidth,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 5
+      paddingVertical: 4
     },
     btnFill: {
       backgroundColor: colors.text,

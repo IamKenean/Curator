@@ -3,7 +3,7 @@ import { Image, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { TmdbSearchResult } from "../types";
 
 type BookshelfPosterProps = {
@@ -67,18 +67,21 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 14
     },
     subtitle: {
       color: colors.star,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     meta: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

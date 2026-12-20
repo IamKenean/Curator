@@ -6,7 +6,7 @@ import type { ActivePutMeOnRequest } from "../../lib/putMeOnRequests";
 import { MAX_USER_PUT_ME_ON_REQUESTS } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 import { BackdropMosaic } from "./BackdropMosaic";
 import { PutMeOnActiveRequestCard } from "./PutMeOnActiveRequestCard";
@@ -84,9 +84,8 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     createButton: {
       alignItems: "center",
@@ -96,12 +95,14 @@ function createStyles(colors: ColorScheme) {
     createText: {
       color: colors.accent,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     fullHint: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     emptyCard: {
       backgroundColor: colors.card,

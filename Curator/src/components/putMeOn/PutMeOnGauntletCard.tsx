@@ -5,7 +5,7 @@ import { Text } from "../AppText";
 import type { GenreGauntlet } from "../../lib/putMeOnFeed";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import { HiddenPosterRow } from "./HiddenPosterRow";
 
 type PutMeOnGauntletCardProps = {
@@ -25,7 +25,7 @@ export function PutMeOnGauntletCard({ gauntlet, onAnswer }: PutMeOnGauntletCardP
           <Text style={styles.eyebrow}>{gauntlet.label}</Text>
         </View>
         <Pressable onPress={onAnswer} style={styles.action}>
-          <Text style={styles.actionText}>Answer This</Text>
+          <Text style={styles.actionText}>Answer this</Text>
         </Pressable>
       </View>
 
@@ -63,23 +63,25 @@ function createStyles(colors: ColorScheme) {
     eyebrow: {
       color: colors.accent,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     title: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     subtitle: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     deadline: {
       color: colors.accent,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     action: {
       borderColor: colors.accent,
@@ -91,9 +93,8 @@ function createStyles(colors: ColorScheme) {
     actionText: {
       color: colors.accent,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.3,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     }
   });
 }

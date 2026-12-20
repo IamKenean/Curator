@@ -441,9 +441,7 @@ function createStyles(colors: ColorScheme, curtainMix: number) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 11,
-      letterSpacing: 0.4,
       textAlign: "center",
-      textTransform: "uppercase"
     },
     milestone: {
       ...type.uiMedium,

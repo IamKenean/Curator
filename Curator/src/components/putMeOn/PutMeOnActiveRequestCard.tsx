@@ -6,7 +6,7 @@ import { MAX_PUT_ME_ON_RESPONSES } from "../../lib/putMeOnRequests";
 import { progressiveFillUris, resolveProgressiveFillUris } from "../../lib/putMeOnMosaics";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import { BackdropMosaic } from "./BackdropMosaic";
 import { PutMeOnExampleFilms } from "./PutMeOnExampleFilms";
 import { PutMeOnGenreTags } from "./PutMeOnGenreTags";
@@ -131,9 +131,8 @@ function createStyles(colors: ColorScheme) {
     eyebrow: {
       color: colors.accent,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 1,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     copy: {
       gap: spacing.xs,
@@ -142,24 +141,28 @@ function createStyles(colors: ColorScheme) {
     label: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     prompt: {
       color: colors.text,
       fontSize: 17,
       fontStyle: "italic",
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 22
     },
     meta: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       marginTop: spacing.xs
     },
     metaAccent: {
       color: colors.accent,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     fillHint: {
       color: colors.muted,

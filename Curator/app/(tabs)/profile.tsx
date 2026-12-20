@@ -672,7 +672,7 @@ function createProfileStyles(colors: ColorScheme) {
     billPress: {
       alignItems: "baseline",
       flexDirection: "row",
-      gap: 5
+      gap: 4
     },
     billDot: {
       ...type.ui,

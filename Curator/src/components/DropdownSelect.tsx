@@ -4,7 +4,7 @@ import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 
 type DropdownOption<T extends string> = {
   id: T;
@@ -68,7 +68,8 @@ function createStyles(colors: ColorScheme) {
     triggerText: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     overlay: {
       alignItems: "flex-end",
@@ -100,11 +101,13 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       flex: 1,
       fontSize: 14,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     optionTextSelected: {
       color: colors.accent,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

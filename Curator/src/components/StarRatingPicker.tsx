@@ -6,7 +6,7 @@ import { Text } from "./AppText";
 import { formatStarRating, ratingFromTouchX, starLabel } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 
 type StarRatingPickerProps = {
   value: number;
@@ -223,9 +223,8 @@ function createStyles(colors: ColorScheme) {
     label: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 1.2,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     display: {
       alignItems: "center",
@@ -238,7 +237,8 @@ function createStyles(colors: ColorScheme) {
     number: {
       color: colors.text,
       fontSize: 42,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 44
     },
     numberCompact: {
@@ -265,7 +265,8 @@ function createStyles(colors: ColorScheme) {
     sendLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     sendLabelDense: {
       fontSize: 10,
@@ -273,7 +274,7 @@ function createStyles(colors: ColorScheme) {
     },
     track: {
       flexDirection: "row",
-      gap: 6,
+      gap: 8,
       paddingVertical: spacing.sm
     },
     trackSend: {
@@ -319,9 +320,8 @@ function createStyles(colors: ColorScheme) {
     clearText: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     heartBtn: {
       alignItems: "center",
@@ -346,9 +346,8 @@ function createStyles(colors: ColorScheme) {
     heartLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     }
   });
 }

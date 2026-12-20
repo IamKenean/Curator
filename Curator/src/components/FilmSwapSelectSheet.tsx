@@ -509,7 +509,7 @@ function createStyles(colors: ColorScheme) {
       borderColor: colors.border,
       borderWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
-      gap: 3,
+      gap: 4,
       paddingHorizontal: spacing.sm,
       paddingVertical: 2
     },
@@ -517,7 +517,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 10,
-      textTransform: "uppercase"
     },
     close: {
       ...type.uiMedium,
@@ -551,8 +550,6 @@ function createStyles(colors: ColorScheme) {
       ...type.ui,
       color: "rgba(255,255,255,0.72)",
       fontSize: 10,
-      letterSpacing: 1.2,
-      textTransform: "uppercase"
     },
     screenTitle: {
       ...type.display,
@@ -686,7 +683,7 @@ function createStyles(colors: ColorScheme) {
       borderRadius: 0,
       borderWidth: StyleSheet.hairlineWidth,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 6
+      paddingVertical: 8
     },
     modeChipOn: {
       backgroundColor: colors.text,
@@ -696,8 +693,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 11,
-      letterSpacing: 0.3,
-      textTransform: "uppercase"
     },
     modeChipTextOn: {
       color: colors.background

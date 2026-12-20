@@ -6,7 +6,7 @@ import type { PutMeOnSort } from "../../lib/putMeOnFeed";
 import type { PutMeOnRequest } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 import { BackdropMosaic } from "./BackdropMosaic";
 import { PutMeOnRequestCard } from "./PutMeOnRequestCard";
@@ -106,9 +106,8 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     sortButton: {
       alignItems: "center",
@@ -118,7 +117,8 @@ function createStyles(colors: ColorScheme) {
     sortText: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     panelBody: {
       gap: spacing.sm
@@ -138,7 +138,8 @@ function createStyles(colors: ColorScheme) {
     emptyTitle: {
       color: colors.text,
       fontSize: 16,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       marginTop: spacing.xs
     },
     emptyBody: {

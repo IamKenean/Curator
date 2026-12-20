@@ -4,7 +4,7 @@ import { Text } from "../AppText";
 import { RANKINGS_UNLOCK_RATING_COUNT } from "../../lib/titleRatings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import { Button } from "../Button";
 
 type RankingsUnlockGateProps = {
@@ -52,7 +52,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       color: colors.muted,
@@ -72,13 +73,15 @@ function createStyles(colors: ColorScheme) {
     progressLabel: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center"
     },
     secondaryCta: {
       color: colors.accent,
       fontSize: 13,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center"
     }
   });

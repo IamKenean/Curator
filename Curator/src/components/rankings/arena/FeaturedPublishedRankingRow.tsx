@@ -5,7 +5,7 @@ import type { ArenaFilmRef } from "../../../lib/rankingsArenaTypes";
 import type { PublishedRanking } from "../../../lib/publishedRankings";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { fonts, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 
 import { UserAvatar } from "../../UserAvatar";
 
@@ -142,7 +142,8 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

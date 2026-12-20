@@ -6,7 +6,7 @@ import { getSplashSeenCount, loadSplashQuotes } from "../lib/splashQuotes";
 import { setSeenSplashQuoteCount } from "../lib/splashProgression";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { spacing, type } from "../theme";
+import { fonts, spacing, type } from "../theme";
 
 export function SplashQuoteDevControls() {
   const { colors } = useTheme();
@@ -99,7 +99,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       color: colors.muted,
@@ -132,7 +133,8 @@ function createStyles(colors: ColorScheme) {
     buttonText: {
       color: "#fff",
       fontSize: 13,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     chipRow: {
       flexDirection: "row",
@@ -145,12 +147,13 @@ function createStyles(colors: ColorScheme) {
       borderRadius: 999,
       borderWidth: 1,
       paddingHorizontal: spacing.sm + 2,
-      paddingVertical: 5
+      paddingVertical: 4
     },
     chipText: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

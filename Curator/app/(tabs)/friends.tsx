@@ -28,7 +28,7 @@ import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
-import { spacing } from "../../src/theme";
+import { fonts, spacing } from "../../src/theme";
 import type { FriendActivityFeedItem, Friendship, TmdbSearchResult, UserProfile } from "../../src/types";
 
 export default function FriendsScreen() {
@@ -227,7 +227,8 @@ function createStyles(colors: ColorScheme) {
     addFriendText: {
       color: colors.accent,
       fontSize: 13,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

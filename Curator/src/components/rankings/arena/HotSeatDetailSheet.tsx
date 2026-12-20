@@ -293,8 +293,6 @@ function createStyles(colors: ColorScheme) {
       ...type.ui,
       color: "rgba(255,255,255,0.72)",
       fontSize: 10,
-      letterSpacing: 1.2,
-      textTransform: "uppercase"
     },
     screenTitle: {
       ...type.display,

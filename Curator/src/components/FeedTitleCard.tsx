@@ -1,20 +1,18 @@
 import { useMemo } from "react";
 import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withTiming } from "react-native-reanimated";
 import { formatStarRating } from "../lib/ratings";
 import { HOME_HIERARCHY_ARCHIVE_WIDTH } from "../lib/homeHierarchyDemoSettings";
 import { useHomeHierarchyDemo } from "../providers/HomeHierarchyDemoProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import {
-  POSTER_ASPECT,
+import { fonts, POSTER_ASPECT,
   POSTER_CARD_WIDTH,
   POSTER_RADIUS,
   posterBaseUrl,
   posterHeight,
-  spacing
-} from "../theme";
+  spacing } from "../theme";
 import type { TmdbSearchResult, UserProfile } from "../types";
 import { UserAvatar } from "./UserAvatar";
 
@@ -58,9 +56,9 @@ export function FeedTitleCard({
   const faceUrl = avatarUrl ?? user?.avatar_url ?? null;
 
   function setPressed(pressed: boolean) {
-    scale.value = withSpring(pressed ? 0.97 : 1, {
-      damping: 13,
-      stiffness: 260
+    scale.value = withTiming(pressed ? 0.97 : 1, {
+      duration: 120,
+      easing: Easing.out(Easing.cubic)
     });
   }
 
@@ -164,7 +162,8 @@ function createStyles(colors: ColorScheme, cardWidth: number) {
       color: colors.muted,
       flex: 1,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

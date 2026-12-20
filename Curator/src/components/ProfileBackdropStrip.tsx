@@ -67,7 +67,7 @@ function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     row: {
       flexDirection: "row",
-      gap: 3
+      gap: 4
     },
     cell: {
       aspectRatio: 16 / 9,

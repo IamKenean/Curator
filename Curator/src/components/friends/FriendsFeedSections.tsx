@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useMemo } from "react";
+import { useMemo, type ComponentProps } from "react";
 import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { formatStarRating } from "../../lib/ratings";
@@ -11,7 +11,7 @@ import type {
 } from "../../lib/friendsFeed";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
+import { fonts, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { FriendActivityFeedItem, TmdbSearchResult } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 
@@ -30,21 +30,22 @@ type FriendsFeedSectionsProps = {
 };
 
 function SectionHeader({
-  emoji,
+  icon,
   title,
   onSeeAll,
   styles
 }: {
-  emoji: string;
+  icon: ComponentProps<typeof Ionicons>["name"];
   title: string;
   onSeeAll?: () => void;
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
     <View style={styles.sectionHeader}>
-      <Text style={styles.sectionTitle}>
-        {emoji} {title}
-      </Text>
+      <View style={styles.sectionTitleRow}>
+        <Ionicons name={icon} size={16} color={styles.sectionIcon.color} />
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
       {onSeeAll ? (
         <Pressable hitSlop={8} onPress={onSeeAll}>
           <Text style={styles.seeAll}>See all</Text>
@@ -144,7 +145,7 @@ export function FriendsFeedSections({
       {lovedThisWeek.length > 0 ? (
         <View style={styles.section}>
           <SectionHeader
-            emoji="❤️"
+            icon="heart-outline"
             title="Loved this week"
             onSeeAll={() => onSeeAll("friends-rated-highly")}
             styles={styles}
@@ -183,7 +184,7 @@ export function FriendsFeedSections({
       {trending.length > 0 ? (
         <View style={styles.section}>
           <SectionHeader
-            emoji="🔥"
+            icon="trending-up-outline"
             title="Trending in your circle"
             onSeeAll={() => onSeeAll("friends-top-10")}
             styles={styles}
@@ -220,7 +221,7 @@ export function FriendsFeedSections({
 
       {reviews.length > 0 ? (
         <View style={styles.section}>
-          <SectionHeader emoji="✍️" title="Recently reviewed" styles={styles} />
+          <SectionHeader icon="create-outline" title="Recently reviewed" styles={styles} />
           <View style={styles.reviewList}>
             {reviews.map((item) => (
               <Pressable
@@ -257,7 +258,7 @@ export function FriendsFeedSections({
       {latestActivity.length > 0 ? (
         <View style={styles.section}>
           <SectionHeader
-            emoji="🎬"
+            icon="film-outline"
             title="Latest activity"
             onSeeAll={() => onSeeAll("new-from-friends")}
             styles={styles}
@@ -324,16 +325,26 @@ function createStyles(colors: ColorScheme) {
       justifyContent: "space-between",
       paddingHorizontal: spacing.xs
     },
+    sectionTitleRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.sm
+    },
+    sectionIcon: {
+      color: colors.muted
+    },
     sectionTitle: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.2
     },
     seeAll: {
       color: colors.accent,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     divider: {
       backgroundColor: colors.border,
@@ -362,12 +373,14 @@ function createStyles(colors: ColorScheme) {
     lovedCount: {
       color: colors.text,
       fontSize: 10,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     lovedTitle: {
       color: colors.text,
       fontSize: 12,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 15
     },
     trendingScroll: {
@@ -393,13 +406,15 @@ function createStyles(colors: ColorScheme) {
     trendingTitle: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 18
     },
     trendingMeta: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     reviewList: {
       gap: spacing.sm
@@ -423,13 +438,14 @@ function createStyles(colors: ColorScheme) {
     },
     reviewCopy: {
       flex: 1,
-      gap: 3,
+      gap: 4,
       minWidth: 0
     },
     reviewUser: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     reviewQuote: {
       ...type.quote,
@@ -468,16 +484,19 @@ function createStyles(colors: ColorScheme) {
     },
     activityName: {
       color: colors.text,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     activityVerb: {
       color: colors.muted,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     activityTitle: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     activityMeta: {
       alignItems: "center",
@@ -487,12 +506,14 @@ function createStyles(colors: ColorScheme) {
     activityRating: {
       color: colors.star,
       fontSize: 11,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     activityTime: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     poster: {
       backgroundColor: colors.border,
@@ -505,7 +526,8 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     avatarStack: {
       alignItems: "center",
@@ -522,7 +544,8 @@ function createStyles(colors: ColorScheme) {
     avatarStackExtra: {
       color: colors.text,
       fontSize: 10,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       marginLeft: spacing.xs
     },
     cardPressed: {

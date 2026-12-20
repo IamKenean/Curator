@@ -771,8 +771,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 0.3,
-      textTransform: "uppercase"
     },
     blockLabel: {
       ...type.display,
@@ -840,7 +838,7 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: "rgba(0,0,0,0.72)",
       borderRadius: 999,
       left: spacing.xs,
-      paddingHorizontal: 6,
+      paddingHorizontal: 8,
       paddingVertical: 2,
       position: "absolute",
       top: spacing.xs
@@ -849,8 +847,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: "#fff",
       fontSize: 9,
-      letterSpacing: 0.3,
-      textTransform: "uppercase"
     },
     footer: {
       gap: spacing.xs,

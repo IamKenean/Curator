@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { formatStarRating } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import type { TmdbSearchResult } from "../types";
 import { Button } from "./Button";
 import { PosterCard } from "./PosterCard";
@@ -122,17 +122,20 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     close: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     preview: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center"
     },
     hint: {

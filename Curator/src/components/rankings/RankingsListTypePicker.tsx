@@ -382,7 +382,7 @@ function createStyles(colors: ColorScheme) {
       borderRadius: 2,
       borderWidth: 1,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 5
+      paddingVertical: 4
     },
     chipSelected: {
       backgroundColor: colors.text,
@@ -401,7 +401,7 @@ function createStyles(colors: ColorScheme) {
       alignItems: "center",
       flexDirection: "row",
       justifyContent: "space-between",
-      paddingVertical: 7
+      paddingVertical: 8
     },
     billRowSelected: {
       borderBottomColor: colors.accent,
@@ -448,7 +448,7 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       fontSize: 15,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 10
+      paddingVertical: 12
     },
     composerActions: {
       flexDirection: "row",

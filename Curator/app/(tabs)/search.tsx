@@ -31,7 +31,7 @@ import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
-import { spacing } from "../../src/theme";
+import { fonts, spacing } from "../../src/theme";
 import type { TmdbSearchResult, UserProfile } from "../../src/types";
 
 const REQUEST_TABS = ["Yours", "Open"] as const;
@@ -410,7 +410,8 @@ function createStyles(colors: ColorScheme) {
     setupTitle: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     setupBody: {
       color: colors.muted,
@@ -431,17 +432,19 @@ function createStyles(colors: ColorScheme) {
       alignItems: "center",
       flexDirection: "row",
       gap: 2,
-      paddingBottom: 6
+      paddingBottom: 8
     },
     requestActionText: {
       color: colors.accent,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     requestActionMuted: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

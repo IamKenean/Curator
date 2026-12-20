@@ -5,7 +5,7 @@ import { Text } from "./AppText";
 import { formatStarRating } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { FriendActivityFeedItem } from "../types";
 import { UserAvatar } from "./UserAvatar";
 
@@ -93,7 +93,8 @@ function createStyles(colors: ColorScheme) {
     username: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 14,
       marginTop: spacing.xs
     },
@@ -105,7 +106,8 @@ function createStyles(colors: ColorScheme) {
     rating: {
       color: colors.star,
       fontSize: 10,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

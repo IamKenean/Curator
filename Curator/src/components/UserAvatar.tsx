@@ -5,6 +5,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import type { UserProfile } from "../types";
 
+import { fonts } from "../theme";
 type UserAvatarProps = {
   profile?: UserProfile | null;
   user?: UserProfile | null;
@@ -46,7 +47,8 @@ function createStyles(colors: ColorScheme) {
     },
     initial: {
       color: colors.text,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

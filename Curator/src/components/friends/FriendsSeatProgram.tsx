@@ -92,7 +92,7 @@ function createStyles(colors: ColorScheme) {
     },
     copy: {
       flex: 1,
-      gap: 6,
+      gap: 8,
       minWidth: 0,
       paddingTop: spacing.xs
     },

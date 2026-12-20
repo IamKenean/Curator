@@ -10,7 +10,7 @@ import type {
 } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
 import { UserAvatar } from "../../UserAvatar";
 
 export type FriendPromptRanking = {
@@ -209,21 +209,22 @@ function createStyles(colors: ColorScheme) {
     eyebrow: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "900",
-      letterSpacing: 0.5,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     title: {
       color: colors.text,
       fontSize: 20,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: -0.3,
       lineHeight: 24
     },
     close: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     content: {
       gap: spacing.lg,
@@ -237,9 +238,8 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "900",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     friendHeader: {
       alignItems: "center",
@@ -254,12 +254,14 @@ function createStyles(colors: ColorScheme) {
     friendName: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     friendMeta: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     rankingList: {
       backgroundColor: colors.card,
@@ -277,7 +279,8 @@ function createStyles(colors: ColorScheme) {
     rank: {
       color: colors.accent,
       fontSize: 13,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       width: 28
     },
     poster: {
@@ -293,13 +296,15 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     filmTitle: {
       color: colors.text,
       flex: 1,
       fontSize: 14,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 18
     }
   });

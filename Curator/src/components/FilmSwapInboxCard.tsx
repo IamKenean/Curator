@@ -101,8 +101,8 @@ function createStyles(colors: ColorScheme) {
     badge: {
       backgroundColor: "rgba(0,0,0,0.78)",
       left: spacing.xs,
-      paddingHorizontal: 7,
-      paddingVertical: 3,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
       position: "absolute",
       top: spacing.xs
     },

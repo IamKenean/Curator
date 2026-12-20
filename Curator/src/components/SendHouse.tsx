@@ -732,9 +732,7 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 0.8,
       textAlign: "center",
-      textTransform: "uppercase"
     },
     fillName: {
       ...type.ui,
@@ -773,9 +771,7 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.text,
       fontSize: 10,
-      letterSpacing: 0.8,
       textAlign: "center",
-      textTransform: "uppercase"
     },
     results: {
       flex: 1,

@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { addFriend, getFriendshipState, searchUsers } from "../lib/social";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import type { Friendship, UserProfile } from "../types";
 import { SearchField } from "./SearchField";
 import { UserAvatar } from "./UserAvatar";
@@ -216,7 +216,8 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       flex: 1,
       fontSize: 15,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       minWidth: 0
     },
     addButton: {
@@ -226,12 +227,14 @@ function createStyles(colors: ColorScheme) {
     addText: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     status: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

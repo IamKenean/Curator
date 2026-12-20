@@ -4,7 +4,7 @@ import { Text } from "../../AppText";
 import { Easing } from "react-native-reanimated";
 import type { ArenaFilmRef } from "../../../lib/rankingsArenaTypes";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
 import type { LayoutRectangle } from "react-native";
 
 export const RANK_SLOT_COUNT = 5;
@@ -150,9 +150,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     eyebrow: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     eyebrowBlind: {
       color: colors.text
@@ -160,7 +159,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 26
     },
     subtitle: {
@@ -208,11 +208,10 @@ export function createRankSessionStyles(colors: ColorScheme) {
     stageHint: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700",
-      letterSpacing: 0.4,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       marginTop: spacing.sm,
       textAlign: "center",
-      textTransform: "uppercase"
     },
     heroWrap: {
       alignItems: "center",
@@ -251,7 +250,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 24,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     poolRow: {
       flexDirection: "row",
@@ -295,7 +295,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     slotLabel: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     slotLabelFilled: {
       color: colors.accent
@@ -326,9 +327,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     practiceBadgeText: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     resultsBadge: {
       marginBottom: spacing.xs
@@ -339,7 +339,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     resultsTitle: {
       color: colors.text,
       fontSize: 26,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     resultsCopy: {
       color: colors.muted,
@@ -367,14 +368,16 @@ export function createRankSessionStyles(colors: ColorScheme) {
     resultsRank: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       width: 28
     },
     resultsFilmTitle: {
       color: colors.text,
       flex: 1,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     doneButton: {
       alignSelf: "stretch",
@@ -386,7 +389,8 @@ export function createRankSessionStyles(colors: ColorScheme) {
     doneButtonText: {
       color: "#fff",
       fontSize: 15,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center"
     }
   });

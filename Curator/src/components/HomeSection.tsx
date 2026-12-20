@@ -167,7 +167,7 @@ function createStyles(colors: ColorScheme, hierarchyDemo: boolean, tone: HomeSec
     titleRow: {
       alignItems: "baseline",
       flexDirection: "row",
-      gap: 6
+      gap: 8
     },
     title: primary
       ? {

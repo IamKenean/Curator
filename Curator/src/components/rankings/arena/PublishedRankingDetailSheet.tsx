@@ -4,7 +4,7 @@ import { Text } from "../../AppText";
 import type { PublishedRanking } from "../../../lib/publishedRankings";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { spacing } from "../../../theme";
+import { fonts, spacing } from "../../../theme";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "../RankingPosterStrip";
 
 type PublishedRankingDetailSheetProps = {
@@ -81,18 +81,21 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 20,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 24
     },
     meta: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     close: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       padding: spacing.lg

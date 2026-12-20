@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import type { UserProfile } from "../types";
 import { SearchField } from "./SearchField";
 import { UserAvatar } from "./UserAvatar";
@@ -231,18 +231,21 @@ function createStyles(colors: ColorScheme) {
     friendName: {
       color: colors.text,
       fontSize: 17,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     friendNameSend: {
       color: colors.text,
       flex: 1,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     check: {
       color: colors.accent,
       fontSize: 13,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     empty: {
       color: colors.muted,

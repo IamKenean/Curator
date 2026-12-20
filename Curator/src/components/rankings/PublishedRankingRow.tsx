@@ -4,7 +4,7 @@ import { Text } from "../AppText";
 import type { PublishedRanking } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { posterHeight, spacing } from "../../theme";
+import { fonts, posterHeight, spacing } from "../../theme";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "./RankingPosterStrip";
 
 type PublishedRankingRowProps = {
@@ -63,13 +63,15 @@ function createStyles(colors: ColorScheme, variant: "compact" | "search") {
     title: {
       color: colors.text,
       fontSize: variant === "compact" ? 12 : 14,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: variant === "compact" ? 15 : 18
     },
     meta: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     stripWrap: {
       flexShrink: 0

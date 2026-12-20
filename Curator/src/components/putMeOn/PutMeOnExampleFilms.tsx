@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 type PutMeOnExampleFilmsProps = {
@@ -99,13 +99,15 @@ function createStyles(colors: ColorScheme) {
     label: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "600",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.4,
       textTransform: "lowercase"
     },
     labelAccent: {
       color: colors.accent,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     row: {
       flexDirection: "row",
@@ -141,7 +143,8 @@ function createStyles(colors: ColorScheme) {
     moreText: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

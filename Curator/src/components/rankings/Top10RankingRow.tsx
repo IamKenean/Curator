@@ -11,7 +11,7 @@ import { rememberRankingSplashStill, rememberRankingSplashTitles } from "../../l
 import { ensureSplashStillFile } from "../../lib/rankingSplashCard";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
+import { fonts, backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { TmdbTitleDetail, UserRanking } from "../../types";
 import { BackdropStillSheet } from "../BackdropStillSheet";
 
@@ -321,8 +321,8 @@ function createStyles(colors: ColorScheme) {
     headerTitle: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800",
-      letterSpacing: -0.2,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 18
     },
     headerTitleFirst: {
@@ -332,7 +332,8 @@ function createStyles(colors: ColorScheme) {
     headerYear: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     hero: {
       overflow: "visible",
@@ -341,7 +342,7 @@ function createStyles(colors: ColorScheme) {
     backdropTip: {
       backgroundColor: "rgba(0,0,0,0.72)",
       left: spacing.sm,
-      paddingHorizontal: 7,
+      paddingHorizontal: 8,
       paddingVertical: 4,
       position: "absolute",
       top: spacing.sm,
@@ -371,8 +372,8 @@ function createStyles(colors: ColorScheme) {
     rankText: {
       color: colors.text,
       fontSize: 16,
-      fontWeight: "900",
-      letterSpacing: -0.3
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     rankTextFirst: {
       color: colors.accent,
@@ -404,7 +405,8 @@ function createStyles(colors: ColorScheme) {
     tagline: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.6
     },
     overview: {
@@ -452,7 +454,8 @@ function createEmptyStyles(colors: ColorScheme) {
     text: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

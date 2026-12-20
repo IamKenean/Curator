@@ -399,8 +399,6 @@ function createSendStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 15,
-      letterSpacing: 1.6,
-      textTransform: "uppercase"
     },
     commitLabelReady: {
       color: colors.accent

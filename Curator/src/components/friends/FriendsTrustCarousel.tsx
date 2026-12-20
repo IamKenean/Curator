@@ -5,7 +5,7 @@ import { trustColorForPercent } from "../../lib/trustColors";
 import type { FriendsTrustCarouselItem } from "../../lib/friendsFeed";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import { UserAvatar } from "../UserAvatar";
 
 type FriendsTrustCarouselProps = {
@@ -94,12 +94,14 @@ function createStyles(colors: ColorScheme) {
     },
     trustPercent: {
       fontSize: 12,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     username: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       maxWidth: 72,
       textAlign: "center"
     }

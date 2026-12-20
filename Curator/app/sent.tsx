@@ -12,7 +12,7 @@ import { getSentRecommendations } from "../src/lib/recommendations";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
-import { spacing } from "../src/theme";
+import { fonts, spacing } from "../src/theme";
 import type { RatedRecommendation, UserProfile } from "../src/types";
 
 const PREVIEW_LIMIT = 3;
@@ -196,9 +196,8 @@ function createStyles(colors: ColorScheme) {
   filterLabel: {
     color: colors.muted,
     fontSize: 11,
-    fontWeight: "800",
-    letterSpacing: 0.6,
-    textTransform: "uppercase"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400",
   },
   card: {
     backgroundColor: colors.card,
@@ -214,7 +213,8 @@ function createStyles(colors: ColorScheme) {
   recipient: {
     color: colors.text,
     fontSize: 17,
-    fontWeight: "800"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400"
   },
   reason: {
     color: colors.text,
@@ -231,8 +231,8 @@ function createStyles(colors: ColorScheme) {
   },
   status: {
     fontSize: 12,
-    fontWeight: "800",
-    textTransform: "uppercase"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400",
   },
   statusPending: {
     color: colors.muted
@@ -254,7 +254,8 @@ function createStyles(colors: ColorScheme) {
   diff: {
     color: colors.star,
     fontSize: 13,
-    fontWeight: "700"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400"
   },
   notes: {
     color: colors.muted,

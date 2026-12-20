@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 
 type PutMeOnGenreTagsProps = {
   genres: string[];
@@ -46,9 +46,8 @@ function createStyles(colors: ColorScheme) {
     chipText: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700",
-      letterSpacing: 0.3,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     }
   });
 }

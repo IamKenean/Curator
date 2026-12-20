@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 const SLOT_WIDTH = 56;
@@ -78,7 +78,7 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm,
       minHeight: SLOT_HEIGHT + 8,
       overflow: "visible",
-      paddingTop: 6
+      paddingTop: 8
     },
     slotWrap: {
       overflow: "visible",
@@ -102,7 +102,8 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 16,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     remove: {
       alignItems: "center",
@@ -121,7 +122,8 @@ function createStyles(colors: ColorScheme) {
     removeText: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 16
     },
     addSlot: {

@@ -10,7 +10,7 @@ import { addToWatchlist, isInWatchlist, removeFromWatchlist } from "../lib/watch
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
+import { fonts, backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { MediaType, TmdbSearchResult, TmdbTitleDetail } from "../types";
 import { QuickRatingModal } from "./QuickRatingModal";
 
@@ -365,28 +365,30 @@ function createStyles(colors: ColorScheme) {
       zIndex: 1
     },
     titleCopy: {
-      gap: 3,
+      gap: 4,
       minWidth: 0
     },
     title: {
       color: colors.text,
       fontSize: 23,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: -0.3,
       lineHeight: 27
     },
     creditHeading: {
       color: colors.muted,
       fontSize: 8,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.8,
       marginTop: spacing.sm + 2
     },
     directorName: {
       color: colors.text,
       fontSize: 17,
-      fontWeight: "800",
-      letterSpacing: -0.2,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 20,
       marginTop: 1
     },
@@ -421,9 +423,9 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: colors.accent,
       borderRadius: 5,
       flexDirection: "row",
-      gap: 3,
+      gap: 4,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 5
+      paddingVertical: 4
     },
     trailerButtonDisabled: {
       opacity: 0.65
@@ -431,13 +433,15 @@ function createStyles(colors: ColorScheme) {
     trailerText: {
       color: colors.text,
       fontSize: 9,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.5
     },
     runtime: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     loadingRow: {
       alignItems: "flex-start",
@@ -446,7 +450,8 @@ function createStyles(colors: ColorScheme) {
     tagline: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.8,
       marginTop: spacing.xs
     },
@@ -462,7 +467,8 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.8
     },
     ratingsRow: {
@@ -475,7 +481,7 @@ function createStyles(colors: ColorScheme) {
       alignItems: "flex-end",
       flex: 1,
       flexDirection: "row",
-      gap: 3,
+      gap: 4,
       height: 58
     },
     histogramBar: {
@@ -492,7 +498,8 @@ function createStyles(colors: ColorScheme) {
     ratingValue: {
       color: colors.text,
       fontSize: 20,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 22
     },
     starRow: {
@@ -502,7 +509,8 @@ function createStyles(colors: ColorScheme) {
     ratingSource: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     footerBar: {
       backgroundColor: colors.background,
@@ -536,7 +544,8 @@ function createStyles(colors: ColorScheme) {
     secondaryActionText: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     primaryAction: {
       alignItems: "center",
@@ -554,7 +563,8 @@ function createStyles(colors: ColorScheme) {
     primaryActionText: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

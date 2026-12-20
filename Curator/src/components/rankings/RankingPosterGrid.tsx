@@ -50,11 +50,11 @@ export function RankingPosterGrid({ films, posterWidth }: RankingPosterGridProps
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     grid: {
-      gap: 3
+      gap: 4
     },
     row: {
       flexDirection: "row",
-      gap: 3
+      gap: 4
     },
     slot: {
       borderRadius: POSTER_RADIUS,

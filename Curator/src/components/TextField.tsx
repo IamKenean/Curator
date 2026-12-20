@@ -35,7 +35,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.muted,
       fontSize: 13,
-      textTransform: "uppercase"
     },
     input: {
       ...type.ui,

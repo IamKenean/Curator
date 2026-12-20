@@ -4,7 +4,7 @@ import { Text } from "./AppText";
 import { trustScoreToPercent } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import type { FriendListItem } from "../lib/friendInsights";
 import { UserAvatar } from "./UserAvatar";
 
@@ -79,7 +79,8 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       flex: 1,
       fontSize: 16,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     scoreMeta: {
       color: colors.muted,
@@ -90,7 +91,8 @@ function createStyles(colors: ColorScheme) {
     percent: {
       color: colors.accent,
       fontSize: 26,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     pendingBadge: {
       alignItems: "center",
@@ -104,7 +106,8 @@ function createStyles(colors: ColorScheme) {
     pendingBadgeText: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

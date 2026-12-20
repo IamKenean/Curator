@@ -11,7 +11,7 @@ import {
 import type { ArenaFilmRef } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../../theme";
 import type { TmdbSearchResult } from "../../../types";
 import { TextField } from "../../TextField";
 import { TmdbSearch } from "../../TmdbSearch";
@@ -289,14 +289,14 @@ function createStyles(colors: ColorScheme) {
     eyebrow: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     title: {
       color: colors.text,
       fontSize: 20,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     subtitle: {
       color: colors.muted,
@@ -306,7 +306,8 @@ function createStyles(colors: ColorScheme) {
     close: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       gap: spacing.md,
@@ -327,13 +328,14 @@ function createStyles(colors: ColorScheme) {
     filmBlockLabel: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     filmCount: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     loadingCopy: {
       color: colors.muted,
@@ -360,7 +362,8 @@ function createStyles(colors: ColorScheme) {
     rankLabel: {
       color: colors.accent,
       fontSize: 12,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       width: 24
     },
     filmPoster: {
@@ -374,7 +377,8 @@ function createStyles(colors: ColorScheme) {
     filmPosterFallbackText: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     filmCopy: {
       flex: 1,
@@ -383,7 +387,8 @@ function createStyles(colors: ColorScheme) {
     filmTitle: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 18
     },
     filmYear: {
@@ -399,8 +404,8 @@ function createStyles(colors: ColorScheme) {
     searchLabel: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700",
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     footer: {
       borderTopColor: colors.border,
@@ -418,7 +423,8 @@ function createStyles(colors: ColorScheme) {
     saveButtonText: {
       color: "#fff",
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     clearButton: {
       alignItems: "center",
@@ -427,7 +433,8 @@ function createStyles(colors: ColorScheme) {
     clearButtonText: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

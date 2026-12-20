@@ -54,7 +54,9 @@ export function InboxFilmCard({
           </View>
         ) : null}
       </View>
-      <View style={styles.senderRow}>
+      <View style={styles.stub}>
+        <View style={[styles.notch, styles.notchLeft]} />
+        <View style={[styles.notch, styles.notchRight]} />
         <UserAvatar user={recommendation.from_user} size={14} />
         <Text numberOfLines={1} style={styles.username}>
           {[
@@ -74,25 +76,55 @@ export function InboxFilmCard({
   );
 }
 
+/** Ticket-stub notch: a background-colored bite where the poster meets the stub. */
+const NOTCH_SIZE = 8;
+
 function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean, fromPmo: boolean) {
   const borderColor = fromPmo ? colors.accent : fromSwap ? colors.text : colors.border;
   const borderWidth = fromSwap || fromPmo ? 1.5 : 1;
 
   return StyleSheet.create({
-    card: {
-      gap: spacing.xs
-    },
+    card: {},
     poster: {
       backgroundColor: colors.border,
       borderColor,
+      borderBottomLeftRadius: 0,
+      borderBottomRightRadius: 0,
       borderRadius: POSTER_RADIUS,
       borderWidth
+    },
+    stub: {
+      alignItems: "center",
+      backgroundColor: colors.card,
+      borderBottomLeftRadius: POSTER_RADIUS,
+      borderBottomRightRadius: POSTER_RADIUS,
+      borderColor,
+      borderTopWidth: 0,
+      borderWidth,
+      flexDirection: "row",
+      gap: spacing.xs,
+      paddingHorizontal: spacing.sm,
+      paddingVertical: spacing.sm
+    },
+    notch: {
+      backgroundColor: colors.background,
+      borderRadius: NOTCH_SIZE / 2,
+      height: NOTCH_SIZE,
+      position: "absolute",
+      top: -NOTCH_SIZE / 2,
+      width: NOTCH_SIZE
+    },
+    notchLeft: {
+      left: -NOTCH_SIZE / 2 - borderWidth
+    },
+    notchRight: {
+      right: -NOTCH_SIZE / 2 - borderWidth
     },
     badge: {
       backgroundColor: "rgba(0,0,0,0.78)",
       left: spacing.xs,
-      paddingHorizontal: 7,
-      paddingVertical: 3,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
       position: "absolute",
       top: spacing.xs
     },
@@ -113,11 +145,6 @@ function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean, 
     posterFallbackText: {
       color: colors.muted,
       fontSize: 9
-    },
-    senderRow: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.xs
     },
     username: {
       ...type.ui,

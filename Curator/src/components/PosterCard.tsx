@@ -3,7 +3,7 @@ import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
+import { fonts, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../theme";
 import type { TmdbSearchResult } from "../types";
 
 type PosterCardProps = {
@@ -97,7 +97,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     titleCompact: {
       fontSize: 14,
@@ -106,7 +107,8 @@ function createStyles(colors: ColorScheme) {
     sub: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     subCompact: {
       fontSize: 11

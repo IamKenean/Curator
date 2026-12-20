@@ -5,7 +5,7 @@ import { Text } from "../AppText";
 import type { CuratorList } from "../../lib/curatorLists";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import { UserAvatar } from "../UserAvatar";
 
 const PREVIEW_COUNT = 4;
@@ -125,7 +125,8 @@ function createStyles(colors: ColorScheme) {
     name: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     ownerRow: {
       alignItems: "center",
@@ -135,7 +136,8 @@ function createStyles(colors: ColorScheme) {
     ownerName: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     headerAside: {
       alignItems: "flex-end",
@@ -144,8 +146,8 @@ function createStyles(colors: ColorScheme) {
     count: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     description: {
       color: colors.muted,
@@ -175,7 +177,8 @@ function createStyles(colors: ColorScheme) {
     previewFallbackText: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     moreBadge: {
       alignItems: "center",
@@ -190,7 +193,8 @@ function createStyles(colors: ColorScheme) {
     moreBadgeText: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     tagRow: {
       flexDirection: "row",
@@ -208,14 +212,14 @@ function createStyles(colors: ColorScheme) {
     tagText: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     visibility: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     }
   });
 }

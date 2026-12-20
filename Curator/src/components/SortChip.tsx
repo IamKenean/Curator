@@ -4,7 +4,7 @@ import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 
 type SortChipProps = {
   label: string;
@@ -60,7 +60,8 @@ function createStyles(colors: ColorScheme) {
     chipText: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     chipTextSelected: {
       color: colors.text

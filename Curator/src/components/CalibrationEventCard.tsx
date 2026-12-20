@@ -10,7 +10,7 @@ import {
 import { formatComparison, formatStarRating } from "../lib/ratings";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
+import { fonts, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { CalibrationEvent } from "../types";
 import { UserAvatar } from "./UserAvatar";
 
@@ -156,7 +156,8 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     headerCopy: {
       flex: 1,
@@ -167,13 +168,15 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 16,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 20
     },
     mediaMeta: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textTransform: "capitalize"
     },
     contextRow: {
@@ -185,7 +188,8 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       flex: 1,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     reason: {
       ...type.quote,
@@ -199,12 +203,14 @@ function createStyles(colors: ColorScheme) {
     predictionLine: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     diffLine: {
       color: colors.star,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     accuracyRow: {
       alignItems: "center",
@@ -214,11 +220,13 @@ function createStyles(colors: ColorScheme) {
     accuracyText: {
       color: colors.text,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     trustLine: {
       fontSize: 12,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 17
     },
     notes: {
@@ -230,12 +238,14 @@ function createStyles(colors: ColorScheme) {
     favorite: {
       color: colors.star,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     timestamp: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

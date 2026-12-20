@@ -8,7 +8,7 @@ import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 
 type FilmSwapDevControlsProps = {
   state: FilmSwapState | null;
@@ -114,14 +114,14 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     state: {
       color: colors.text,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     actions: {
       flexDirection: "row",
@@ -133,14 +133,13 @@ function createStyles(colors: ColorScheme) {
       borderRadius: 8,
       borderWidth: 1,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 5
+      paddingVertical: 4
     },
     actionText: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     pressed: {
       opacity: 0.8

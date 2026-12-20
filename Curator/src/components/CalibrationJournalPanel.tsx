@@ -6,7 +6,7 @@ import { getCalibrationFeed } from "../lib/calibrationEvents";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import type { CalibrationEvent, CalibrationEventType, TmdbSearchResult, UserProfile } from "../types";
 import { CalibrationEventCard } from "./CalibrationEventCard";
 import { EmptyState } from "./EmptyState";
@@ -246,7 +246,8 @@ function createStyles(colors: ColorScheme) {
     muted: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

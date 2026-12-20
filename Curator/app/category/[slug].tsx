@@ -25,7 +25,7 @@ import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
-import { spacing } from "../../src/theme";
+import { fonts, spacing } from "../../src/theme";
 import type { Recommendation, TmdbSearchResult } from "../../src/types";
 
 const NUM_COLUMNS = 4;
@@ -341,7 +341,8 @@ function createStyles(colors: ColorScheme) {
   resultHint: {
     color: colors.muted,
     fontSize: 12,
-    fontWeight: "700"
+    fontFamily: fonts.uiMedium,
+    fontWeight: "400"
   },
   subtitle: {
     color: colors.muted,

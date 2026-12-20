@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
     gap: spacing.md
   },
   bodyCompact: {
-    gap: 6
+    gap: 8
   },
   stack: {
     gap: spacing.md

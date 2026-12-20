@@ -3,7 +3,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 type HiddenPosterRowProps = {
@@ -120,7 +120,8 @@ function createStyles(colors: ColorScheme, accentOutline: boolean) {
     },
     moreText: {
       color: colors.muted,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

@@ -6,7 +6,7 @@ import type { PutMeOnRequest } from "../../lib/putMeOnRequests";
 import { MAX_PUT_ME_ON_RESPONSES } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropMosaic } from "./BackdropMosaic";
@@ -68,7 +68,7 @@ export function PutMeOnRequestCard({
 
       <View style={styles.footer}>
         <Pressable onPress={handlePutThemOn} style={styles.action}>
-          <Text style={styles.actionText}>Put Them On</Text>
+          <Text style={styles.actionText}>Put them on</Text>
         </Pressable>
       </View>
       </View>
@@ -102,24 +102,28 @@ function createStyles(colors: ColorScheme) {
     name: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     looking: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     prompt: {
       color: colors.text,
       fontSize: 16,
       fontStyle: "italic",
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 21
     },
     meta: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     timerPill: {
       alignItems: "center",
@@ -135,9 +139,8 @@ function createStyles(colors: ColorScheme) {
     timerText: {
       color: colors.accent,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.2,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     footer: {
       alignItems: "flex-end",
@@ -153,9 +156,8 @@ function createStyles(colors: ColorScheme) {
     actionText: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     }
   });
 }

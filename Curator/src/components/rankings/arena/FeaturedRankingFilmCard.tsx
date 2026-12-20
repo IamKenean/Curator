@@ -7,7 +7,7 @@ import { getTmdbTitleDetail } from "../../../lib/tmdb";
 import type { ArenaRankedFilm } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { backdropBaseUrl, posterBaseUrl, spacing } from "../../../theme";
+import { fonts, backdropBaseUrl, posterBaseUrl, spacing } from "../../../theme";
 import type { TmdbTitleDetail } from "../../../types";
 
 export const FEATURED_RANK_CARD_WIDTH_FIRST = 200;
@@ -159,8 +159,8 @@ function createStyles(colors: ColorScheme) {
     headerTitle: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "800",
-      letterSpacing: -0.2,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 16
     },
     headerTitleFirst: {
@@ -170,7 +170,8 @@ function createStyles(colors: ColorScheme) {
     headerYear: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     hero: {
       position: "relative"
@@ -192,8 +193,8 @@ function createStyles(colors: ColorScheme) {
     rankText: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "900",
-      letterSpacing: -0.3
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     rankTextFirst: {
       color: colors.accent,
@@ -208,7 +209,8 @@ function createStyles(colors: ColorScheme) {
     tagline: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.5
     },
     overview: {

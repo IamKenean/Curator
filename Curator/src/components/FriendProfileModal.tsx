@@ -4,7 +4,7 @@ import { Text } from "./AppText";
 import { trustColorForPercent } from "../lib/trustColors";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import type { FriendProfileDetail } from "../lib/friendInsights";
 import { Button } from "./Button";
 import { UserAvatar } from "./UserAvatar";
@@ -168,12 +168,14 @@ function createStyles(colors: ColorScheme) {
     username: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     close: {
       color: colors.accent,
       fontSize: 15,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     trustRow: {
       alignItems: "center",
@@ -197,12 +199,14 @@ function createStyles(colors: ColorScheme) {
     statValue: {
       color: colors.text,
       fontSize: 24,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     statLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 14,
       paddingHorizontal: spacing.sm,
       textAlign: "center"
@@ -213,7 +217,8 @@ function createStyles(colors: ColorScheme) {
     sectionTitle: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     activity: {
       color: colors.muted,
@@ -236,7 +241,8 @@ function createStyles(colors: ColorScheme) {
     genreChipText: {
       color: colors.text,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     metricsRow: {
       flexDirection: "row",

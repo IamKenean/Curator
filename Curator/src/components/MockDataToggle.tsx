@@ -5,7 +5,7 @@ import { SHOW_DEV_FEATURES } from "../lib/betaFeatures";
 import { useMockData } from "../providers/MockDataProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 
 export function MockDataToggle() {
   const { colors } = useTheme();
@@ -58,7 +58,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       color: colors.muted,

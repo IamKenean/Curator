@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import { Button } from "./Button";
 
 export function EmptyState({
@@ -42,7 +42,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       color: colors.muted,

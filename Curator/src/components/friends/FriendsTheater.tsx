@@ -592,14 +592,14 @@ function createStyles(colors: ColorScheme) {
     },
     auditorium: {
       alignItems: "center",
-      gap: 6,
+      gap: 8,
       paddingBottom: spacing.sm,
       paddingTop: spacing.xs
     },
     row: {
       alignItems: "flex-end",
       flexDirection: "row",
-      gap: 6,
+      gap: 8,
       justifyContent: "center"
     },
     seat: {

@@ -24,7 +24,7 @@ import { requestSplashReplay } from "../lib/splashReplay";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing, type } from "../theme";
+import { fonts, spacing, type } from "../theme";
 import type { TmdbSearchResult } from "../types";
 import { MovieSearchPanel } from "./MovieSearchModal";
 import { SplashCustomizeSettings } from "./SplashCustomizeSettings";
@@ -154,7 +154,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       await updateUserProfile(user.id, next);
       await refreshProfile();
       if (!options?.quiet) {
-        Alert.alert("Profile updated", "Your account details are ready for beta.");
+        Alert.alert("Profile updated", "Your changes are saved.");
       }
     } catch (error) {
       Alert.alert("Could not update profile", (error as Error).message);
@@ -425,7 +425,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
 
       <Pressable onPress={onSignOut} style={styles.signOutRow}>
         <Ionicons name="log-out-outline" size={18} color={colors.accent} />
-        <Text style={styles.signOutText}>Sign Out</Text>
+        <Text style={styles.signOutText}>Sign out</Text>
       </Pressable>
     </View>
   );
@@ -754,7 +754,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     searchTitle: {
       color: colors.text,
       fontSize: 17,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     searchHeaderSpacer: {
       width: 40
@@ -774,12 +775,14 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     title: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     close: {
       color: colors.accent,
       fontSize: 15,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     tabRow: {
       backgroundColor: colors.card,
@@ -790,7 +793,7 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
       gap: 2,
       marginHorizontal: spacing.lg,
       marginTop: spacing.md,
-      padding: 3
+      padding: 4
     },
     tab: {
       alignItems: "center",
@@ -804,7 +807,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     tabLabel: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     tabLabelSelected: {
       color: colors.accent
@@ -820,9 +824,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     sectionLabel: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     row: {
       alignItems: "center",
@@ -837,7 +840,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     rowTitle: {
       color: colors.text,
       fontSize: 16,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     rowHint: {
       color: colors.muted,
@@ -872,7 +876,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     helpButtonText: {
       color: colors.accent,
       fontSize: 15,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     filePickerRow: {
       alignItems: "center",
@@ -929,7 +934,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     smallButtonText: {
       color: colors.accent,
       fontSize: 12,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     posterPreview: {
       alignItems: "center",
@@ -958,7 +964,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     posterTitle: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     posterMeta: {
       color: colors.muted,
@@ -983,7 +990,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     chooseButtonText: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     chooseButtonTextDirty: {
       color: "#fff"
@@ -1007,7 +1015,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     featuredChipText: {
       color: colors.text,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     featuredChipTextSelected: {
       color: colors.accent
@@ -1049,9 +1058,9 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     roleLabel: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center",
-      textTransform: "uppercase"
     },
     resetButton: {
       alignItems: "center",
@@ -1063,7 +1072,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     resetButtonText: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     signOutRow: {
       alignItems: "center",
@@ -1075,9 +1085,8 @@ function createStyles(colors: ReturnType<typeof useTheme>["colors"]) {
     signOutText: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     }
   });
 }

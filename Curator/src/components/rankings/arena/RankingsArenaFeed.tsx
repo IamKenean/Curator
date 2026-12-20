@@ -16,7 +16,7 @@ import { useAuth } from "../../../providers/AuthProvider";
 import { useMockData } from "../../../providers/MockDataProvider";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { fonts, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
 import type { TmdbSearchResult } from "../../../types";
 import { UserAvatar } from "../../UserAvatar";
 import { TasteMatchArenaCard } from "./TasteMatchArenaCard";
@@ -1163,16 +1163,16 @@ function createStyles(colors: ColorScheme) {
     edgeHeadlinePlaceholder: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 17
     },
     edgeMetaPlaceholder: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "700",
-      letterSpacing: 0.3,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       opacity: 0.85,
-      textTransform: "uppercase"
     },
     edgeHero: {
       position: "relative"
@@ -1213,7 +1213,8 @@ function createStyles(colors: ColorScheme) {
     edgeBannerFallbackText: {
       color: colors.muted,
       fontSize: 18,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     edgeBannerShade: {
       ...StyleSheet.absoluteFill,
@@ -1263,13 +1264,14 @@ function createStyles(colors: ColorScheme) {
     edgePosterFallbackText: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     edgeRankPill: {
       backgroundColor: colors.background,
       bottom: 4,
       left: 4,
-      paddingHorizontal: 5,
+      paddingHorizontal: 4,
       paddingVertical: 2,
       position: "absolute"
     },
@@ -1277,7 +1279,7 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: colors.background,
       bottom: 4,
       left: 4,
-      paddingHorizontal: 5,
+      paddingHorizontal: 4,
       paddingVertical: 2,
       position: "absolute"
     },
@@ -1307,8 +1309,6 @@ function createStyles(colors: ColorScheme) {
       ...type.ui,
       color: colors.muted,
       fontSize: 10,
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
     },
     featuredEmpty: {
       gap: spacing.sm
@@ -1350,7 +1350,8 @@ function createStyles(colors: ColorScheme) {
     disagreementTitlePlaceholder: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 19
     },
     placementRow: {
@@ -1359,12 +1360,14 @@ function createStyles(colors: ColorScheme) {
     placementText: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     placementTextPlaceholder: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       opacity: 0.85
     },
     trailCard: {
@@ -1391,7 +1394,8 @@ function createStyles(colors: ColorScheme) {
     trailTitlePlaceholder: {
       color: colors.muted,
       fontSize: 15,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 20
     },
     trailMeta: {
@@ -1429,7 +1433,8 @@ function createStyles(colors: ColorScheme) {
     trailChipTextPlaceholder: {
       color: colors.muted,
       fontSize: 12,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     thumbWrap: {
       position: "relative"
@@ -1448,7 +1453,8 @@ function createStyles(colors: ColorScheme) {
     thumbFallbackText: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     rankBadge: {
       backgroundColor: colors.background,

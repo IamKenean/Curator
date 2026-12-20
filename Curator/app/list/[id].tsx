@@ -20,7 +20,7 @@ import { getFriendships } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
-import { spacing } from "../../src/theme";
+import { fonts, spacing } from "../../src/theme";
 import type { TmdbSearchResult } from "../../src/types";
 
 const NUM_COLUMNS = 4;
@@ -262,7 +262,8 @@ function createStyles(colors: ColorScheme) {
     headerAction: {
       color: colors.accent,
       fontSize: 15,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     wrap: {
       flex: 1,
@@ -281,7 +282,8 @@ function createStyles(colors: ColorScheme) {
     ownerName: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     description: {
       color: colors.text,
@@ -291,7 +293,8 @@ function createStyles(colors: ColorScheme) {
     visibility: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     tagRow: {
       flexDirection: "row",
@@ -309,7 +312,8 @@ function createStyles(colors: ColorScheme) {
     tagText: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     sortSection: {
       flexGrow: 0,

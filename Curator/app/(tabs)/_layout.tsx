@@ -1,8 +1,22 @@
+import { Ionicons } from "@expo/vector-icons";
 import { Redirect, Tabs } from "expo-router";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import type { ComponentProps } from "react";
+import { ActivityIndicator, StyleSheet, View, type ColorValue } from "react-native";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import { fonts } from "../../src/theme";
+
+type IoniconName = ComponentProps<typeof Ionicons>["name"];
+type IoniconColor = ComponentProps<typeof Ionicons>["color"];
+
+const TAB_ICON_SIZE = 22;
+
+/** Outline when idle, filled when selected. Color comes from the tab bar tint. */
+function tabIcon(idle: IoniconName, active: IoniconName) {
+  return function TabIcon({ focused, color }: { focused: boolean; color: ColorValue }) {
+    return <Ionicons name={focused ? active : idle} size={TAB_ICON_SIZE} color={color as IoniconColor} />;
+  };
+}
 
 function ThemedTabs() {
   const { colors } = useTheme();
@@ -27,11 +41,26 @@ function ThemedTabs() {
         }
       }}
     >
-      <Tabs.Screen name="index" options={{ headerShown: false, tabBarLabel: "Home" }} />
-      <Tabs.Screen name="friends" options={{ headerShown: false, tabBarLabel: "Friends" }} />
-      <Tabs.Screen name="search" options={{ headerShown: false, tabBarLabel: "Put Me On" }} />
-      <Tabs.Screen name="send" options={{ headerShown: false, tabBarLabel: "Send" }} />
-      <Tabs.Screen name="profile" options={{ headerShown: false, tabBarLabel: "Profile" }} />
+      <Tabs.Screen
+        name="index"
+        options={{ headerShown: false, tabBarLabel: "Home", tabBarIcon: tabIcon("home-outline", "home") }}
+      />
+      <Tabs.Screen
+        name="friends"
+        options={{ headerShown: false, tabBarLabel: "Friends", tabBarIcon: tabIcon("people-outline", "people") }}
+      />
+      <Tabs.Screen
+        name="search"
+        options={{ headerShown: false, tabBarLabel: "Put Me On", tabBarIcon: tabIcon("film-outline", "film") }}
+      />
+      <Tabs.Screen
+        name="send"
+        options={{ headerShown: false, tabBarLabel: "Send", tabBarIcon: tabIcon("paper-plane-outline", "paper-plane") }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{ headerShown: false, tabBarLabel: "Profile", tabBarIcon: tabIcon("person-outline", "person") }}
+      />
     </Tabs>
   );
 }

@@ -3,7 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 
 export function HomeFeedSetupBanner() {
   const { colors } = useTheme();
@@ -33,7 +33,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       color: colors.muted,

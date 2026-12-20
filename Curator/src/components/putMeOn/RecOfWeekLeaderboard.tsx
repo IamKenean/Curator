@@ -18,7 +18,7 @@ import { getTmdbTitleDetail } from "../../lib/tmdb";
 import { getTitleStill } from "../../lib/titleStills";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
+import { fonts, backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { TmdbSearchResult, TmdbTitleDetail } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropStillSheet } from "../BackdropStillSheet";
@@ -585,12 +585,14 @@ function createStyles(colors: ColorScheme) {
     countdown: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     viewAll: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     postButton: {
       alignItems: "center",
@@ -600,7 +602,8 @@ function createStyles(colors: ColorScheme) {
     postButtonText: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     loading: {
       alignItems: "center",
@@ -647,13 +650,15 @@ function createStyles(colors: ColorScheme) {
     leaderTitle: {
       color: colors.text,
       fontSize: 17,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 20
     },
     leaderYear: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     leaderVoteBlock: {
       alignItems: "flex-end",
@@ -663,24 +668,23 @@ function createStyles(colors: ColorScheme) {
     leaderPickLabel: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800",
-      letterSpacing: 0.3,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 13,
       textAlign: "right",
-      textTransform: "uppercase"
     },
     leaderVoteCount: {
       color: colors.text,
       fontSize: 20,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 22
     },
     leaderVoteLabel: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "700",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     leaderHero: {
       overflow: "visible",
@@ -724,7 +728,8 @@ function createStyles(colors: ColorScheme) {
     leaderTagline: {
       color: colors.muted,
       fontSize: 10,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.6
     },
     leaderOverview: {
@@ -754,7 +759,8 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       flex: 1,
       fontSize: 13,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     leaderPitch: {
       color: colors.muted,
@@ -788,7 +794,8 @@ function createStyles(colors: ColorScheme) {
     leaderOwnNote: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "600",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 15
     },
     row: {
@@ -834,7 +841,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     senderRow: {
       alignItems: "center",
@@ -845,7 +853,8 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       flex: 1,
       fontSize: 11,
-      fontWeight: "600"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     pitch: {
       color: colors.muted,
@@ -860,16 +869,16 @@ function createStyles(colors: ColorScheme) {
     pickLabel: {
       color: colors.muted,
       fontSize: 8,
-      fontWeight: "800",
-      letterSpacing: 0.2,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       textAlign: "center",
-      textTransform: "uppercase",
       width: 52
     },
     voteCount: {
       color: colors.text,
       fontSize: 12,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     voteButton: {
       alignItems: "center",
@@ -936,12 +945,14 @@ function createStyles(colors: ColorScheme) {
     modalTitle: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     modalClose: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     modalList: {
       gap: spacing.xs,

@@ -4,7 +4,7 @@ import { Image, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
 
 const LIST_ROW_POSTER_WIDTH = 44;
@@ -95,7 +95,8 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     copy: {
       flex: 1,
@@ -105,7 +106,8 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 15,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     meta: {
       color: colors.muted,
@@ -124,7 +126,8 @@ function createStyles(colors: ColorScheme) {
     removeText: {
       color: colors.muted,
       fontSize: 18,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       lineHeight: 20
     },
     addRow: {
@@ -153,7 +156,8 @@ function createStyles(colors: ColorScheme) {
     addLabel: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

@@ -6,7 +6,7 @@ import { shareCuratorInvite } from "../lib/invite";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
-import { spacing } from "../theme";
+import { fonts, spacing } from "../theme";
 import { Button } from "./Button";
 
 type AddFriendsBannerProps = {
@@ -88,14 +88,14 @@ function createStyles(colors: ColorScheme) {
     eyebrow: {
       color: colors.accent,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.6,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     title: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       color: colors.muted,

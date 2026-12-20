@@ -4,7 +4,7 @@ import { Text } from "./AppText";
 import { getTmdbTitleDetail } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { backdropBaseUrl, posterBaseUrl, POSTER_RADIUS, posterHeight, spacing } from "../theme";
+import { fonts, backdropBaseUrl, posterBaseUrl, POSTER_RADIUS, posterHeight, spacing } from "../theme";
 import type { TmdbSearchResult, TmdbTitleDetail } from "../types";
 
 type FilmSynopsisPreviewModalProps = {
@@ -166,7 +166,8 @@ function createStyles(colors: ColorScheme) {
     posterFallbackText: {
       color: colors.muted,
       fontSize: 9,
-      fontWeight: "700"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     titleBlock: {
       bottom: spacing.md,
@@ -187,7 +188,8 @@ function createStyles(colors: ColorScheme) {
     year: {
       color: colors.muted,
       fontSize: 13,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       marginTop: 4
     },
     overview: {
@@ -215,7 +217,8 @@ function createStyles(colors: ColorScheme) {
     detailsText: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     closeButton: {
       paddingVertical: spacing.xs
@@ -223,7 +226,8 @@ function createStyles(colors: ColorScheme) {
     closeText: {
       color: colors.muted,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

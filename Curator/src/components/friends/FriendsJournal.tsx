@@ -489,8 +489,6 @@ function createStyles(colors: ColorScheme) {
       ...type.ui,
       color: colors.muted,
       fontSize: 12,
-      letterSpacing: 0.8,
-      textTransform: "uppercase"
     },
     page: {
       gap: 0
@@ -518,7 +516,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.text,
       fontSize: 18,
-      letterSpacing: -0.2,
       lineHeight: 22
     },
     year: {
@@ -644,7 +641,7 @@ function createStyles(colors: ColorScheme) {
     },
     clipCopy: {
       flex: 1,
-      gap: 3,
+      gap: 4,
       minWidth: 0
     },
     clipWho: {
@@ -656,7 +653,6 @@ function createStyles(colors: ColorScheme) {
       ...type.uiMedium,
       color: colors.text,
       fontSize: 16,
-      letterSpacing: -0.2,
       marginTop: spacing.xs
     },
     clipNote: {

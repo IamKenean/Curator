@@ -34,7 +34,7 @@ import {
 import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import type { RankingListType, TmdbSearchResult, UserRanking, UserRankingListMeta } from "../../types";
 import { MovieSearchModal } from "../MovieSearchModal";
 import { QuickRatingModal } from "../QuickRatingModal";
@@ -481,7 +481,8 @@ function createStyles(colors: ColorScheme) {
     heading: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: 0.8
     },
     headerActions: {
@@ -495,12 +496,13 @@ function createStyles(colors: ColorScheme) {
       borderRadius: 2,
       borderWidth: 1,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 3
+      paddingVertical: 4
     },
     publishButtonText: {
       color: colors.background,
       fontSize: 10,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     headerButtonDisabled: {
       opacity: 0.45
@@ -511,12 +513,13 @@ function createStyles(colors: ColorScheme) {
       borderRadius: 2,
       borderWidth: 1,
       paddingHorizontal: spacing.sm,
-      paddingVertical: 3
+      paddingVertical: 4
     },
     addButtonText: {
       color: colors.text,
       fontSize: 10,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     loading: {
       color: colors.muted,
@@ -526,7 +529,8 @@ function createStyles(colors: ColorScheme) {
     setupTitle: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "800",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       paddingHorizontal: spacing.sm
     },
     setupBody: {

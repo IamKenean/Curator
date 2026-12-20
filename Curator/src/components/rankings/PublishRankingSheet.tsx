@@ -5,7 +5,7 @@ import { Text } from "../AppText";
 import type { PublishedRankingFilm } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { spacing } from "../../theme";
+import { fonts, spacing } from "../../theme";
 import { TextField } from "../TextField";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "./RankingPosterStrip";
 
@@ -134,12 +134,14 @@ function createStyles(colors: ColorScheme) {
     title: {
       color: colors.text,
       fontSize: 18,
-      fontWeight: "900"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     close: {
       color: colors.accent,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     body: {
       gap: spacing.md,
@@ -151,9 +153,8 @@ function createStyles(colors: ColorScheme) {
     previewLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.4,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     featureToggle: {
       alignItems: "center",
@@ -180,7 +181,8 @@ function createStyles(colors: ColorScheme) {
     featureTitle: {
       color: colors.text,
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     },
     featureHint: {
       color: colors.muted,
@@ -197,7 +199,8 @@ function createStyles(colors: ColorScheme) {
     publishButtonText: {
       color: "#fff",
       fontSize: 14,
-      fontWeight: "800"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
     }
   });
 }

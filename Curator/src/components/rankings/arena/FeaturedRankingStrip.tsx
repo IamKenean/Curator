@@ -4,7 +4,7 @@ import { Text } from "../../AppText";
 import type { ArenaFilmRef, FeaturedRanking } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { spacing } from "../../../theme";
+import { fonts, spacing } from "../../../theme";
 import { FeaturedRankingFilmCard } from "./FeaturedRankingFilmCard";
 
 type FeaturedRankingStripProps = {
@@ -79,27 +79,26 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       color: colors.muted,
       fontSize: 11,
-      fontWeight: "800",
-      letterSpacing: 0.5,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     devPill: {
       backgroundColor: "rgba(230, 57, 70, 0.12)",
       borderRadius: 999,
-      paddingHorizontal: 6,
+      paddingHorizontal: 8,
       paddingVertical: 2
     },
     devPillText: {
       color: colors.accent,
       fontSize: 9,
-      fontWeight: "800",
-      letterSpacing: 0.3,
-      textTransform: "uppercase"
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
     },
     title: {
       color: colors.text,
       fontSize: 22,
-      fontWeight: "900",
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400",
       letterSpacing: -0.4,
       lineHeight: 26
     },

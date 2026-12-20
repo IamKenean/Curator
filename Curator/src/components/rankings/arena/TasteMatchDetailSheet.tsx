@@ -319,7 +319,7 @@ function createStyles(colors: ColorScheme) {
     posterFallback: {},
     rowCopy: {
       flex: 1,
-      gap: 3,
+      gap: 4,
       minWidth: 0
     },
     filmTitle: {
