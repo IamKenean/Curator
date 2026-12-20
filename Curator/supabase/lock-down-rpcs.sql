@@ -155,47 +155,6 @@ as $$
   order by tf.trust_score desc, rp.rated_at desc;
 $$;
 
--- get_home_feed_bundle (from home-feed.sql)
-create or replace function public.get_home_feed_bundle(p_user_id uuid)
-returns json
-language sql
-stable
-security definer
-set search_path = public
-as $$
-  select public.require_viewer(p_user_id);
-  select json_build_object(
-    'friends_rated_highly', coalesce((
-      select json_agg(row_to_json(section))
-      from get_friends_rated_highly(p_user_id) as section
-    ), '[]'::json),
-    'popular_this_week', coalesce((
-      select json_agg(row_to_json(section))
-      from get_curator_popular_this_week() as section
-    ), '[]'::json),
-    'new_from_friends', coalesce((
-      select json_agg(row_to_json(section))
-      from get_new_from_friends(p_user_id) as section
-    ), '[]'::json),
-    'high_trust_friends', coalesce((
-      select json_agg(row_to_json(section))
-      from get_high_trust_friends_picks(p_user_id) as section
-    ), '[]'::json),
-    'trusted_recommenders', coalesce((
-      select json_agg(row_to_json(section))
-      from get_trusted_recommender_picks() as section
-    ), '[]'::json),
-    'taste_matches', coalesce((
-      select json_agg(row_to_json(section))
-      from get_taste_match_picks(p_user_id) as section
-    ), '[]'::json),
-    'friends_top_10', coalesce((
-      select json_agg(row_to_json(section))
-      from get_friends_top_10_picks(p_user_id) as section
-    ), '[]'::json)
-  );
-$$;
-
 -- get_new_from_friends (from friend-reviews-feed.sql)
 create or replace function public.get_new_from_friends(p_user_id uuid)
 returns table (
@@ -507,6 +466,47 @@ as $$
      or coalesce(yours.responses_to_you, 0) > 0
   order by coalesce(ts.score, 0) desc, coalesce(resp.response_count, 0) desc
   limit 20;
+$$;
+
+-- get_home_feed_bundle (from home-feed.sql). Last, because it calls the functions above.
+create or replace function public.get_home_feed_bundle(p_user_id uuid)
+returns json
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select public.require_viewer(p_user_id);
+  select json_build_object(
+    'friends_rated_highly', coalesce((
+      select json_agg(row_to_json(section))
+      from get_friends_rated_highly(p_user_id) as section
+    ), '[]'::json),
+    'popular_this_week', coalesce((
+      select json_agg(row_to_json(section))
+      from get_curator_popular_this_week() as section
+    ), '[]'::json),
+    'new_from_friends', coalesce((
+      select json_agg(row_to_json(section))
+      from get_new_from_friends(p_user_id) as section
+    ), '[]'::json),
+    'high_trust_friends', coalesce((
+      select json_agg(row_to_json(section))
+      from get_high_trust_friends_picks(p_user_id) as section
+    ), '[]'::json),
+    'trusted_recommenders', coalesce((
+      select json_agg(row_to_json(section))
+      from get_trusted_recommender_picks() as section
+    ), '[]'::json),
+    'taste_matches', coalesce((
+      select json_agg(row_to_json(section))
+      from get_taste_match_picks(p_user_id) as section
+    ), '[]'::json),
+    'friends_top_10', coalesce((
+      select json_agg(row_to_json(section))
+      from get_friends_top_10_picks(p_user_id) as section
+    ), '[]'::json)
+  );
 $$;
 
 -- Revoke the default PUBLIC/anon execute grant on every security-definer function
