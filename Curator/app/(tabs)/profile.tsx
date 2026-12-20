@@ -369,26 +369,17 @@ export default function ProfileScreen() {
     });
   }
 
-  function confirmBackdropSlot(index: number, slot: ProfileBackdropSlot) {
-    Alert.alert(slot.title, "Change this still?", [
-      {
-        text: "Pick another film",
-        onPress: () => openBackdropSlot(index)
-      },
-      {
-        text: "Remove",
-        style: "destructive",
-        onPress: () => {
-          if (!user) {
-            return;
-          }
-          void setProfileBackdropSlot(user.id, index, null)
-            .then(setBackdrops)
-            .catch((error: Error) => Alert.alert("Could not remove still", error.message));
-        }
-      },
-      { text: "Cancel", style: "cancel" }
-    ]);
+  async function removeBackdropSlot(index: number) {
+    setBackdropFilm(null);
+    setBackdropSlotIndex(null);
+    if (!user) {
+      return;
+    }
+    try {
+      setBackdrops(await setProfileBackdropSlot(user.id, index, null));
+    } catch (error) {
+      showError("Could not remove still", (error as Error).message);
+    }
   }
 
   async function handleStillLayout(layout: ProfileStillLayout) {
@@ -514,7 +505,6 @@ export default function ProfileScreen() {
             showcase={backdrops}
             onAdd={openBackdropSlot}
             onPressFilled={openFilledBackdrop}
-            onLongPressFilled={confirmBackdropSlot}
             onEditQuote={() => setQuoteSheetOpen(true)}
             onChangeLayout={() => setLayoutSheetOpen(true)}
           />
@@ -631,6 +621,20 @@ export default function ProfileScreen() {
             setBackdropSlotIndex(null);
           }}
           onSelect={(path) => void handleBackdropStill(path)}
+          onPickAnotherFilm={
+            backdropSlotIndex != null && backdrops.slots[backdropSlotIndex]
+              ? () => {
+                  const index = backdropSlotIndex;
+                  setBackdropFilm(null);
+                  openBackdropSlot(index);
+                }
+              : undefined
+          }
+          onRemove={
+            backdropSlotIndex != null && backdrops.slots[backdropSlotIndex]
+              ? () => void removeBackdropSlot(backdropSlotIndex)
+              : undefined
+          }
         />
       ) : null}
 

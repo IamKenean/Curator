@@ -1,21 +1,27 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
-import { useMemo, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { backdropBaseUrl, POSTER_RADIUS, type } from "../theme";
-import { slotsForLayout, type ProfileBackdropSlot, type ProfileShowcase } from "../lib/profileBackdrops";
+import { backdropBaseUrl, POSTER_RADIUS, spacing, type } from "../theme";
+import {
+  hasSeenProfileLayoutTip,
+  markProfileLayoutTipSeen,
+  slotsForLayout,
+  type ProfileBackdropSlot,
+  type ProfileShowcase
+} from "../lib/profileBackdrops";
 
 type ProfileBackdropStripProps = {
   showcase: ProfileShowcase;
   editable?: boolean;
   onAdd?: (index: number) => void;
   onPressFilled?: (index: number, slot: ProfileBackdropSlot) => void;
-  onLongPressFilled?: (index: number, slot: ProfileBackdropSlot) => void;
   onEditQuote?: () => void;
+  /** Holding any still opens the layout picker. */
   onChangeLayout?: () => void;
 };
 
@@ -26,7 +32,6 @@ export function ProfileBackdropStrip({
   editable = false,
   onAdd,
   onPressFilled,
-  onLongPressFilled,
   onEditQuote,
   onChangeLayout
 }: ProfileBackdropStripProps) {
@@ -36,6 +41,33 @@ export function ProfileBackdropStrip({
   const visibleCount = slotsForLayout(layout);
   const allEmpty = slots.slice(0, visibleCount).every((slot) => !slot);
   const canEdit = editable && Boolean(onAdd);
+  const [showLayoutTip, setShowLayoutTip] = useState(false);
+
+  useEffect(() => {
+    if (!editable || !onChangeLayout) {
+      return;
+    }
+    let cancelled = false;
+    void hasSeenProfileLayoutTip().then((seen) => {
+      if (!cancelled) {
+        setShowLayoutTip(!seen);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [editable, onChangeLayout]);
+
+  const onHold =
+    editable && onChangeLayout
+      ? () => {
+          onChangeLayout();
+          if (showLayoutTip) {
+            setShowLayoutTip(false);
+            void markProfileLayoutTipSeen();
+          }
+        }
+      : undefined;
 
   function cell(index: number, style: StyleProp<ViewStyle>, overlay?: ReactNode) {
     const slot = slots[index];
@@ -44,7 +76,9 @@ export function ProfileBackdropStrip({
         <Pressable
           key={`still-${index}`}
           accessibilityLabel={slot.title}
-          onLongPress={onLongPressFilled ? () => onLongPressFilled(index, slot) : undefined}
+          accessibilityHint={onHold ? "Hold to change layout" : undefined}
+          delayLongPress={400}
+          onLongPress={onHold}
           onPress={onPressFilled ? () => onPressFilled(index, slot) : undefined}
           style={[styles.cell, style]}
         >
@@ -63,6 +97,9 @@ export function ProfileBackdropStrip({
         key={`add-${index}`}
         accessibilityRole="button"
         accessibilityLabel="Add a film still to your profile"
+        accessibilityHint={onHold ? "Hold to change layout" : undefined}
+        delayLongPress={400}
+        onLongPress={onHold}
         onPress={() => onAdd?.(index)}
         style={[styles.cell, styles.cellEmpty, style]}
       >
@@ -133,25 +170,16 @@ export function ProfileBackdropStrip({
 
   return (
     <View style={styles.wrap}>
-      {stills}
-      {editable && (onChangeLayout || (allEmpty && canEdit)) ? (
-        <View style={styles.footer}>
-          <Text style={styles.hint}>
-            {allEmpty && canEdit ? "Pin stills from films you love. They headline your profile." : ""}
-          </Text>
-          {onChangeLayout ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Change still layout"
-              hitSlop={8}
-              onPress={onChangeLayout}
-              style={styles.layoutButton}
-            >
-              <Ionicons name="grid-outline" size={13} color={colors.muted} />
-              <Text style={styles.layoutText}>Layout</Text>
-            </Pressable>
-          ) : null}
-        </View>
+      <View>
+        {stills}
+        {showLayoutTip ? (
+          <View pointerEvents="none" style={styles.layoutTip}>
+            <Text style={styles.layoutTipText}>*Hold to change layout</Text>
+          </View>
+        ) : null}
+      </View>
+      {allEmpty && canEdit ? (
+        <Text style={styles.hint}>Pin stills from films you love. They headline your profile.</Text>
       ) : null}
     </View>
   );
@@ -166,28 +194,27 @@ function createStyles(colors: ColorScheme) {
       flexDirection: "row",
       gap: 4
     },
-    footer: {
-      alignItems: "flex-start",
-      flexDirection: "row",
-      gap: 12,
-      justifyContent: "space-between"
-    },
     hint: {
       ...type.ui,
       color: colors.muted,
-      flex: 1,
       fontSize: 12,
       lineHeight: 16
     },
-    layoutButton: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: 4
+    layoutTip: {
+      backgroundColor: "rgba(0,0,0,0.72)",
+      left: spacing.sm,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+      position: "absolute",
+      top: spacing.sm,
+      zIndex: 3
     },
-    layoutText: {
-      ...type.uiMedium,
-      color: colors.muted,
-      fontSize: 12
+    layoutTipText: {
+      ...type.display,
+      color: "#fff",
+      fontSize: 8,
+      letterSpacing: 0.7,
+      textTransform: "uppercase"
     },
     cell: {
       backgroundColor: colors.card,

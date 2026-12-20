@@ -193,3 +193,18 @@ export function setProfileQuote(userId: string, quote: string | null) {
 export function hasProfileBackdrops(showcase: ProfileShowcase) {
   return showcase.slots.slice(0, slotsForLayout(showcase.layout)).some(Boolean);
 }
+
+const LAYOUT_TIP_KEY = "curator.profile.layoutTip.v1";
+
+/** The "Hold to change layout" note shows until the first hold, like the Rankings backdrop note. */
+export async function hasSeenProfileLayoutTip(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(LAYOUT_TIP_KEY)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function markProfileLayoutTipSeen(): Promise<void> {
+  await AsyncStorage.setItem(LAYOUT_TIP_KEY, "1");
+}

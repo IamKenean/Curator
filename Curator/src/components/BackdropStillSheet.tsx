@@ -16,6 +16,9 @@ type BackdropStillSheetProps = {
   selectedPath: string | null;
   onClose: () => void;
   onSelect: (path: string) => void;
+  /** Optional actions under the frames, for places where the still can be swapped or cleared. */
+  onPickAnotherFilm?: () => void;
+  onRemove?: () => void;
 };
 
 export function BackdropStillSheet({
@@ -25,7 +28,9 @@ export function BackdropStillSheet({
   mediaType,
   selectedPath,
   onClose,
-  onSelect
+  onSelect,
+  onPickAnotherFilm,
+  onRemove
 }: BackdropStillSheetProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -99,6 +104,21 @@ export function BackdropStillSheet({
               })}
             </ScrollView>
           )}
+
+          {onPickAnotherFilm || onRemove ? (
+            <View style={styles.actions}>
+              {onPickAnotherFilm ? (
+                <Pressable accessibilityRole="button" hitSlop={6} onPress={onPickAnotherFilm}>
+                  <Text style={styles.actionText}>Pick another film</Text>
+                </Pressable>
+              ) : null}
+              {onRemove ? (
+                <Pressable accessibilityRole="button" hitSlop={6} onPress={onRemove}>
+                  <Text style={[styles.actionText, styles.removeText]}>Remove still</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
         </View>
       </View>
     </Modal>
@@ -159,6 +179,21 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 13,
       lineHeight: 18
+    },
+    actions: {
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      justifyContent: "space-between",
+      paddingTop: spacing.md
+    },
+    actionText: {
+      ...type.uiMedium,
+      color: colors.text,
+      fontSize: 14
+    },
+    removeText: {
+      color: colors.accent
     },
     loading: {
       paddingVertical: spacing.xl
