@@ -394,13 +394,13 @@ export default function ProfileScreen() {
     }
   }
 
-  async function handleProfileQuote(quote: string | null) {
+  async function handleProfileQuote(quote: string | null, translation: string | null = null) {
     setQuoteSheetOpen(false);
     if (!user) {
       return;
     }
     try {
-      setBackdrops(await setProfileQuote(user.id, quote));
+      setBackdrops(await setProfileQuote(user.id, quote, translation));
     } catch (error) {
       showError("Could not save line", (error as Error).message);
     }
@@ -649,7 +649,7 @@ export default function ProfileScreen() {
           visible
           filmTitle={backdrops.slots[0].title}
           quote={backdrops.quote}
-          onSave={(quote) => void handleProfileQuote(quote)}
+          onSave={(quote, translation) => void handleProfileQuote(quote, translation ?? null)}
           onClose={() => setQuoteSheetOpen(false)}
         />
       ) : null}

@@ -97,7 +97,12 @@ export default function LinesScreen() {
       header={
         <TabTopBar
           title="Your lines"
-          left={<TabTopBarSide icon="chevron-back" onPress={() => router.back()} />}
+          left={
+            <TabTopBarSide
+              icon="chevron-back"
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)/profile"))}
+            />
+          }
           right={<TabTopBarSpacer />}
         />
       }

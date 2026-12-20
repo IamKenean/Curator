@@ -9,7 +9,7 @@ import {
   PROFILE_STILL_LAYOUTS,
   type ProfileStillLayout
 } from "../lib/profileBackdrops";
-import { loadSplashQuotes, spokenQuoteText } from "../lib/splashQuotes";
+import { loadSplashQuotes, spokenQuoteText, type SplashQuote } from "../lib/splashQuotes";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { POSTER_RADIUS, spacing, type } from "../theme";
@@ -113,15 +113,17 @@ type ProfileQuoteSheetProps = {
   visible: boolean;
   filmTitle: string;
   quote: string | null;
-  onSave: (quote: string | null) => void;
+  /** A picked Curator line keeps its ((Speaker)) marks and translation so it can fade on the still. */
+  onSave: (quote: string | null, translation?: string | null) => void;
   onClose: () => void;
 };
 
 export function ProfileQuoteSheet({ visible, filmTitle, quote, onSave, onClose }: ProfileQuoteSheetProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [draft, setDraft] = useState(quote ?? "");
-  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const savedText = quote ? spokenQuoteText(quote) : "";
+  const [draft, setDraft] = useState(savedText);
+  const [suggestions, setSuggestions] = useState<SplashQuote[]>([]);
 
   useEffect(() => {
     if (!visible) {
@@ -131,9 +133,7 @@ export function ProfileQuoteSheet({ visible, filmTitle, quote, onSave, onClose }
     void loadSplashQuotes()
       .then((all) => {
         if (!cancelled) {
-          setSuggestions(
-            all.filter((item) => sameTitle(item.source, filmTitle)).map((item) => spokenQuoteText(item.quote))
-          );
+          setSuggestions(all.filter((item) => sameTitle(item.source, filmTitle)));
         }
       })
       .catch(() => setSuggestions([]));
@@ -152,12 +152,15 @@ export function ProfileQuoteSheet({ visible, filmTitle, quote, onSave, onClose }
             <Text style={styles.subLabel}>From Curator’s lines</Text>
             {suggestions.map((line) => (
               <Pressable
-                key={line}
+                key={line.quote}
                 accessibilityRole="button"
-                onPress={() => onSave(line)}
+                onPress={() => onSave(line.quote, line.translation ?? null)}
                 style={({ pressed }) => [styles.suggestion, pressed && styles.pressed]}
               >
-                <Text style={styles.suggestionText}>“{line}”</Text>
+                <Text style={styles.suggestionText}>“{spokenQuoteText(line.quote)}”</Text>
+                {line.translation?.trim() ? (
+                  <Text style={styles.suggestionTranslation}>{spokenQuoteText(line.translation)}</Text>
+                ) : null}
               </Pressable>
             ))}
           </View>
@@ -177,7 +180,7 @@ export function ProfileQuoteSheet({ visible, filmTitle, quote, onSave, onClose }
           <Text style={styles.count}>
             {trimmed.length}/{PROFILE_QUOTE_MAX_LENGTH}
           </Text>
-          <Button title="Save line" disabled={!trimmed || trimmed === quote} onPress={() => onSave(trimmed)} />
+          <Button title="Save line" disabled={!trimmed || trimmed === savedText} onPress={() => onSave(trimmed, null)} />
           {quote ? (
             <Pressable accessibilityRole="button" hitSlop={6} onPress={() => onSave(null)} style={styles.remove}>
               <Text style={styles.removeText}>Remove line</Text>
@@ -238,6 +241,13 @@ function createStyles(colors: ColorScheme) {
       borderBottomColor: colors.border,
       borderBottomWidth: StyleSheet.hairlineWidth,
       paddingVertical: spacing.sm
+    },
+    suggestionTranslation: {
+      ...type.quote,
+      color: colors.muted,
+      fontSize: 13,
+      lineHeight: 18,
+      marginTop: 2
     },
     suggestionText: {
       ...type.quote,

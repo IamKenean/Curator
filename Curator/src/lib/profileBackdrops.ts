@@ -4,6 +4,8 @@ import { supabase } from "./supabase";
 
 export const PROFILE_BACKDROP_SLOTS = 3;
 export const PROFILE_QUOTE_MAX_LENGTH = 200;
+/** Lines picked from the splash list can be longer: dialogue keeps its ((Speaker)) marks. */
+const STORED_QUOTE_MAX_LENGTH = 600;
 
 export type ProfileBackdropSlot = {
   tmdbId: number;
@@ -38,9 +40,16 @@ export type ProfileShowcase = {
   slots: ProfileBackdrops;
   /** Line shown on the "quote" layout, credited to the first still's film. */
   quote: string | null;
+  /** English translation of that line, when it was picked from a translated splash line. */
+  quoteTranslation: string | null;
 };
 
-export const EMPTY_SHOWCASE: ProfileShowcase = { layout: "triptych", slots: [null, null, null], quote: null };
+export const EMPTY_SHOWCASE: ProfileShowcase = {
+  layout: "triptych",
+  slots: [null, null, null],
+  quote: null,
+  quoteTranslation: null
+};
 
 function storageKey(userId: string) {
   return `curator.profileBackdrops.v1.${userId}`;
@@ -89,7 +98,7 @@ function cleanQuote(value: unknown): string | null {
   if (typeof value !== "string") {
     return null;
   }
-  const text = value.replace(/\s+/g, " ").trim().slice(0, PROFILE_QUOTE_MAX_LENGTH);
+  const text = value.replace(/\s+/g, " ").trim().slice(0, STORED_QUOTE_MAX_LENGTH);
   return text || null;
 }
 
@@ -99,16 +108,22 @@ function cleanQuote(value: unknown): string | null {
  */
 function normalize(value: unknown): ProfileShowcase {
   if (Array.isArray(value)) {
-    return { layout: "triptych", slots: parseSlots(value), quote: null };
+    return { layout: "triptych", slots: parseSlots(value), quote: null, quoteTranslation: null };
   }
   if (!value || typeof value !== "object") {
     return EMPTY_SHOWCASE;
   }
-  const row = value as { layout?: unknown; slots?: unknown; quote?: unknown };
+  const row = value as { layout?: unknown; slots?: unknown; quote?: unknown; quoteTranslation?: unknown };
   const layout = PROFILE_STILL_LAYOUTS.some((option) => option.layout === row.layout)
     ? (row.layout as ProfileStillLayout)
     : "triptych";
-  return { layout, slots: parseSlots(row.slots), quote: cleanQuote(row.quote) };
+  const quote = cleanQuote(row.quote);
+  return {
+    layout,
+    slots: parseSlots(row.slots),
+    quote,
+    quoteTranslation: quote ? cleanQuote(row.quoteTranslation) : null
+  };
 }
 
 async function readLocal(userId: string): Promise<ProfileShowcase> {
@@ -179,15 +194,16 @@ export async function setProfileBackdropSlot(
   slots[index] = slot;
   // A line belongs to the first still's film, so it goes when that film changes.
   const filmChanged = index === 0 && current.slots[0]?.tmdbId !== slot?.tmdbId;
-  return saveShowcase(userId, filmChanged ? { slots, quote: null } : { slots });
+  return saveShowcase(userId, filmChanged ? { slots, quote: null, quoteTranslation: null } : { slots });
 }
 
 export function setProfileStillLayout(userId: string, layout: ProfileStillLayout) {
   return saveShowcase(userId, { layout });
 }
 
-export function setProfileQuote(userId: string, quote: string | null) {
-  return saveShowcase(userId, { quote: cleanQuote(quote) });
+export function setProfileQuote(userId: string, quote: string | null, translation: string | null = null) {
+  const text = cleanQuote(quote);
+  return saveShowcase(userId, { quote: text, quoteTranslation: text ? cleanQuote(translation) : null });
 }
 
 export function hasProfileBackdrops(showcase: ProfileShowcase) {

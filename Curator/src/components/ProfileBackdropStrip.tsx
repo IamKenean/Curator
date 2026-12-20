@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Image } from "expo-image";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "./AppText";
+import { FadingQuote } from "./FadingQuote";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { backdropBaseUrl, POSTER_RADIUS, spacing, type } from "../theme";
@@ -37,7 +38,7 @@ export function ProfileBackdropStrip({
 }: ProfileBackdropStripProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const { layout, slots, quote } = showcase;
+  const { layout, slots, quote, quoteTranslation } = showcase;
   const visibleCount = slotsForLayout(layout);
   const allEmpty = slots.slice(0, visibleCount).every((slot) => !slot);
   const canEdit = editable && Boolean(onAdd);
@@ -123,7 +124,7 @@ export function ProfileBackdropStrip({
         />
         <Pressable
           accessibilityRole={editable ? "button" : "text"}
-          accessibilityLabel={quote ? `${quote}, ${film.title}` : "Add a line from this film"}
+          accessibilityLabel={quote ? undefined : "Add a line from this film"}
           disabled={!editable || !onEditQuote}
           hitSlop={4}
           onPress={onEditQuote}
@@ -131,7 +132,14 @@ export function ProfileBackdropStrip({
         >
           {quote ? (
             <>
-              <Text style={styles.quoteText}>“{quote}”</Text>
+              <FadingQuote
+                quote={{ quote, translation: quoteTranslation ?? undefined, source: film.title }}
+                quoteStyle={styles.quoteText}
+                translationStyle={styles.quoteTranslation}
+                speakerStyle={styles.quoteSpeaker}
+                markColor="rgba(255,255,255,0.3)"
+                markActiveColor="#fff"
+              />
               <Text numberOfLines={1} style={styles.quoteSource}>
                 — {film.title}
               </Text>
@@ -265,6 +273,19 @@ function createStyles(colors: ColorScheme) {
       color: "#fff",
       fontSize: 16,
       lineHeight: 22
+    },
+    quoteTranslation: {
+      ...type.quote,
+      color: "rgba(255,255,255,0.78)",
+      fontSize: 16,
+      lineHeight: 22
+    },
+    quoteSpeaker: {
+      ...type.display,
+      color: "rgba(255,255,255,0.72)",
+      fontSize: 8,
+      letterSpacing: 1.2,
+      textTransform: "uppercase"
     },
     quoteSource: {
       ...type.ui,
