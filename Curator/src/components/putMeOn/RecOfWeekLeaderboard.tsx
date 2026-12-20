@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import {
   ActivityIndicator,
-  Alert,
   Dimensions,
   Modal,
   Pressable,
@@ -22,6 +21,7 @@ import { fonts, backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spa
 import type { TmdbSearchResult, TmdbTitleDetail } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropStillSheet } from "../BackdropStillSheet";
+import { showError, showToast } from "../Toast";
 
 function isRecOfWeekLeader(entry: RecOfWeekEntry): boolean {
   return entry.rank === 1;
@@ -87,7 +87,7 @@ export function RecOfWeekLeaderboard({
 
   function handlePostPress() {
     if (!board?.submissionsEnabled) {
-      Alert.alert("Posting unavailable", "Run supabase/rec-of-week.sql in Supabase SQL Editor to enable the board.");
+      showError("Posting unavailable", "Run supabase/rec-of-week.sql in Supabase SQL Editor to enable the board.");
       return;
     }
     onPostPick();
@@ -260,17 +260,17 @@ function RecOfWeekLeaderCard({
         backdropPath: path
       });
     } catch (error) {
-      Alert.alert("Could not save still", (error as Error).message);
+      showError("Could not save still", (error as Error).message);
     }
   }
 
   function handleVote() {
     if (!votingEnabled) {
-      Alert.alert("Voting unavailable", "Run supabase/rec-of-week.sql in Supabase SQL Editor to enable weekly voting.");
+      showError("Voting unavailable", "Run supabase/rec-of-week.sql in Supabase SQL Editor to enable weekly voting.");
       return;
     }
     if (entry.isOwnSubmission) {
-      Alert.alert("Can't vote for yourself", "Vote for a friend's pick instead.");
+      showToast("Can't vote for yourself", "Vote for a friend's pick instead.");
       return;
     }
     onVote();
@@ -420,11 +420,11 @@ function RecOfWeekRow({
 
   function handleVote() {
     if (!votingEnabled) {
-      Alert.alert("Voting unavailable", "Run supabase/rec-of-week.sql in Supabase SQL Editor to enable weekly voting.");
+      showError("Voting unavailable", "Run supabase/rec-of-week.sql in Supabase SQL Editor to enable weekly voting.");
       return;
     }
     if (entry.isOwnSubmission) {
-      Alert.alert("Can't vote for yourself", "Vote for a friend's pick instead.");
+      showToast("Can't vote for yourself", "Vote for a friend's pick instead.");
       return;
     }
     onVote();

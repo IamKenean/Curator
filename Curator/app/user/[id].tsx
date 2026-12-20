@@ -39,6 +39,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../src/theme";
 import type { RatedRecommendation, TmdbSearchResult, UserProfile } from "../../src/types";
+import { showError } from "../../src/components/Toast";
 
 type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
 const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
@@ -213,7 +214,7 @@ export default function FriendProfileScreen() {
       setLists(await Promise.all(visibleLists.map((list) => hydrateListEntries(list))));
       setBackdrops(nextBackdrops);
     } catch (error) {
-      Alert.alert("Could not load profile", (error as Error).message);
+      showError("Could not load profile", (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -253,7 +254,7 @@ export default function FriendProfileScreen() {
         } else if (index === 2 && blocked) {
           void unblockUser(id)
             .then(() => setBlocked(false))
-            .catch((error: Error) => Alert.alert("Could not unblock", error.message));
+            .catch((error: Error) => showError("Could not unblock", error.message));
         } else if (index === 2) {
           void confirmBlockUser(id, username).then((didBlock) => {
             if (didBlock) {

@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { ActivityIndicator, Alert, Dimensions, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Dimensions, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTmdbTitleDetail } from "../lib/tmdb";
@@ -15,6 +15,7 @@ import { backdropBaseUrl, POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, poste
 import type { MediaType, TmdbSearchResult, TmdbTitleDetail } from "../types";
 import { formatStarRating } from "../lib/ratings";
 import { QuickRatingModal } from "./QuickRatingModal";
+import { showError, showToast } from "./Toast";
 
 const HERO_HEIGHT = Math.round(Dimensions.get("window").height * 0.46);
 const POSTER_WIDTH = POSTER_CARD_WIDTH;
@@ -100,7 +101,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
       })
       .catch((error: Error) => {
         if (!cancelled) {
-          Alert.alert("Could not load title", error.message);
+          showError("Could not load title", error.message);
           onClose();
         }
       })
@@ -133,14 +134,14 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
 
   async function openTrailer() {
     if (!detail?.trailer_key) {
-      Alert.alert("No trailer", "TMDB does not have a trailer for this title yet.");
+      showToast("No trailer", "TMDB does not have a trailer for this title yet.");
       return;
     }
 
     const url = `https://www.youtube.com/watch?v=${detail.trailer_key}`;
     const supported = await Linking.canOpenURL(url);
     if (!supported) {
-      Alert.alert("Could not open trailer");
+      showError("Could not open trailer");
       return;
     }
 
@@ -149,7 +150,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
 
   async function handleWatchlistPress() {
     if (!user || !display) {
-      Alert.alert("Sign in required", "Sign in to save titles to your watchlist.");
+      showToast("Sign in required", "Sign in to save titles to your watchlist.");
       return;
     }
 
@@ -163,7 +164,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
         setOnWatchlist(true);
       }
     } catch (error) {
-      Alert.alert("Watchlist error", (error as Error).message);
+      showError("Watchlist error", (error as Error).message);
     } finally {
       setWatchlistBusy(false);
     }
@@ -171,7 +172,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
 
   async function handleQuickRating(input: { stars: number; isFavorite: boolean }) {
     if (!user || !display) {
-      Alert.alert("Sign in required", "Sign in to rate titles.");
+      showToast("Sign in required", "Sign in to rate titles.");
       return;
     }
 

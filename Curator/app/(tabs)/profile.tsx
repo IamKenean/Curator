@@ -48,6 +48,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../src/theme";
 import type { RatedRecommendation, TrustScore, TmdbSearchResult } from "../../src/types";
+import { showError, showToast } from "../../src/components/Toast";
 
 type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
 const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
@@ -199,7 +200,7 @@ export default function ProfileScreen() {
       setBackdrops(nextBackdrops);
       void preloadUserRankings(user.id);
     } catch (error) {
-      Alert.alert("Could not load profile", (error as Error).message);
+      showError("Could not load profile", (error as Error).message);
     }
   }, [user]);
 
@@ -231,7 +232,7 @@ export default function ProfileScreen() {
       setEditingList(null);
       await load();
     } catch (error) {
-      Alert.alert(editingList ? "Could not save list" : "Could not create list", (error as Error).message);
+      showError(editingList ? "Could not save list" : "Could not create list", (error as Error).message);
       throw error;
     }
   }
@@ -302,7 +303,7 @@ export default function ProfileScreen() {
       setWatchlistSearchOpen(false);
       await load();
     } catch (error) {
-      Alert.alert("Could not add to watchlist", (error as Error).message);
+      showError("Could not add to watchlist", (error as Error).message);
     }
   }
 
@@ -315,7 +316,7 @@ export default function ProfileScreen() {
       await removeFromWatchlist(user.id, item);
       await load();
     } catch (error) {
-      Alert.alert("Could not remove from watchlist", (error as Error).message);
+      showError("Could not remove from watchlist", (error as Error).message);
     }
   }
 
@@ -345,7 +346,7 @@ export default function ProfileScreen() {
       setBackdropFilm(null);
       setBackdropSlotIndex(null);
     } catch (error) {
-      Alert.alert("Could not save still", (error as Error).message);
+      showError("Could not save still", (error as Error).message);
     }
   }
 

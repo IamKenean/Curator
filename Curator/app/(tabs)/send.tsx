@@ -1,6 +1,6 @@
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { Screen } from "../../src/components/Screen";
 import { SendHouse } from "../../src/components/SendHouse";
@@ -16,6 +16,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme/colorSchemes";
 import { spacing, type } from "../../src/theme";
 import type { Friendship, TmdbSearchResult, UserProfile } from "../../src/types";
+import { showError, showToast } from "../../src/components/Toast";
 
 const RECENT_PUT_ONS_LIMIT = 4;
 
@@ -181,7 +182,7 @@ export default function SendScreen() {
       applyFriendFromParams(nextFriends);
       void suggestTitle(nextFriends);
     } catch (error) {
-      Alert.alert("Could not load friends", (error as Error).message);
+      showError("Could not load friends", (error as Error).message);
     }
   }, [user, applyFriendFromParams, suggestTitle]);
 
@@ -257,17 +258,17 @@ export default function SendScreen() {
 
   async function submit() {
     if (!user) {
-      Alert.alert("Sign in required", "Sign in again to send recommendations.");
+      showToast("Sign in required", "Sign in again to send recommendations.");
       return;
     }
 
     if (!selectedFriend) {
-      Alert.alert("Pick someone", "Choose a seat before you send.");
+      showToast("Pick someone", "Choose a seat before you send.");
       return;
     }
 
     if (!selectedTitle) {
-      Alert.alert("Pick a title", "Put a picture up before you send.");
+      showToast("Pick a title", "Put a picture up before you send.");
       return;
     }
 
@@ -296,15 +297,12 @@ export default function SendScreen() {
       setEstimatedRating(0);
       setSenderRating(0);
       void loadRecentPutOns();
-      Alert.alert(
-        "Sent",
-        result.warning ??
+      showToast("Sent", result.warning ??
           (requestPrompt
             ? `${sentTitle} was put on ${sentFriend} for "${requestPrompt}".`
-            : `${sentTitle} was sent to ${sentFriend}.`)
-      );
+            : `${sentTitle} was sent to ${sentFriend}.`));
     } catch (error) {
-      Alert.alert("Could not send recommendation", (error as Error).message);
+      showError("Could not send recommendation", (error as Error).message);
     } finally {
       setSending(false);
     }

@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, StyleSheet, View } from "react-native";
+import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { getCalibrationFeed } from "../lib/calibrationEvents";
 import { useAuth } from "../providers/AuthProvider";
@@ -12,6 +12,7 @@ import { CalibrationEventCard } from "./CalibrationEventCard";
 import { EmptyState } from "./EmptyState";
 import { InviteFriendsCard } from "./InviteFriendsCard";
 import { SortChip, SortChipRow } from "./SortChip";
+import { showError } from "./Toast";
 
 type JournalSort =
   | "newest"
@@ -58,7 +59,7 @@ export function CalibrationJournalPanel({
     try {
       setItems(await getCalibrationFeed(user.id));
     } catch (error) {
-      Alert.alert("Could not load journal", (error as Error).message);
+      showError("Could not load journal", (error as Error).message);
     } finally {
       setLoading(false);
     }

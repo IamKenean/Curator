@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, Alert, FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Modal, Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { addFriend, getFriendshipState, searchUsers } from "../lib/social";
@@ -9,6 +9,7 @@ import { fonts, spacing } from "../theme";
 import type { Friendship, UserProfile } from "../types";
 import { SearchField } from "./SearchField";
 import { UserAvatar } from "./UserAvatar";
+import { showError } from "./Toast";
 
 type AddFriendModalProps = {
   visible: boolean;
@@ -62,7 +63,7 @@ export function AddFriendModal({ visible, userId, friendships, onClose, onUpdate
       searchUsers(trimmed, userId)
         .then(setResults)
         .catch((error: Error) => {
-          Alert.alert("Search failed", error.message);
+          showError("Search failed", error.message);
           setResults([]);
         })
         .finally(() => setLoading(false));
@@ -82,7 +83,7 @@ export function AddFriendModal({ visible, userId, friendships, onClose, onUpdate
       onUpdated();
       onClose();
     } catch (error) {
-      Alert.alert("Could not add friend", (error as Error).message);
+      showError("Could not add friend", (error as Error).message);
     } finally {
       setSendingId(null);
     }

@@ -22,6 +22,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { fonts, spacing } from "../../src/theme";
 import type { TmdbSearchResult } from "../../src/types";
+import { showError } from "../../src/components/Toast";
 
 const NUM_COLUMNS = 4;
 const GRID_GAP = spacing.sm;
@@ -80,7 +81,7 @@ export default function ListDetailScreen() {
       const loaded = await getCuratorListById(id, user.id, friendIds);
       setList(loaded);
     } catch (error) {
-      Alert.alert("Could not load list", (error as Error).message);
+      showError("Could not load list", (error as Error).message);
       setList(null);
     } finally {
       setLoading(false);
@@ -149,7 +150,7 @@ export default function ListDetailScreen() {
       setEditOpen(false);
       await load();
     } catch (error) {
-      Alert.alert("Could not save list", (error as Error).message);
+      showError("Could not save list", (error as Error).message);
       throw error;
     }
   }

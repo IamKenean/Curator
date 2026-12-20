@@ -15,6 +15,7 @@ import type { ColorScheme } from "../../theme/colorSchemes";
 import { fonts, backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { TmdbTitleDetail, UserRanking } from "../../types";
 import { BackdropStillSheet } from "../BackdropStillSheet";
+import { showError } from "../Toast";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 export const RANKING_CARD_WIDTH = SCREEN_WIDTH - spacing.sm * 4;
@@ -154,7 +155,7 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
     try {
       await setTitleStill(item.user_id, item.tmdb_id, item.media_type, path);
     } catch (error) {
-      Alert.alert("Could not save still", (error as Error).message);
+      showError("Could not save still", (error as Error).message);
     }
   }
 

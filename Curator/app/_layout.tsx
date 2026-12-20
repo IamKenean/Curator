@@ -7,6 +7,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { AuthRouteGuard } from "../src/components/AuthRouteGuard";
 import { ConfigErrorScreen } from "../src/components/ConfigErrorScreen";
 import { SplashGate } from "../src/components/SplashGate";
+import { ToastHost } from "../src/components/Toast";
 import { getBlockingEnvIssues } from "../src/lib/env";
 import { AuthProvider } from "../src/providers/AuthProvider";
 import { FontProvider } from "../src/providers/FontProvider";
@@ -71,6 +72,7 @@ export default function RootLayout() {
                 <MockDataProvider>
                   <NotificationProvider>
                     <ThemedStack />
+                    <ToastHost />
                   </NotificationProvider>
                 </MockDataProvider>
               </SplashGate>

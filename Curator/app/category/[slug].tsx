@@ -1,6 +1,6 @@
 import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, Dimensions, FlatList, Pressable, StyleSheet, View } from "react-native";
+import { Dimensions, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
@@ -27,6 +27,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { fonts, spacing } from "../../src/theme";
 import type { Recommendation, TmdbSearchResult } from "../../src/types";
+import { showError, showToast } from "../../src/components/Toast";
 
 const NUM_COLUMNS = 4;
 const GRID_GAP = spacing.sm;
@@ -68,7 +69,7 @@ export default function CategoryScreen() {
       const loaded = await loadCategoryItems(user.id, config.slug);
       setItems(loaded);
     } catch (error) {
-      Alert.alert("Could not load category", (error as Error).message);
+      showError("Could not load category", (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -154,10 +155,7 @@ export default function CategoryScreen() {
     const comparison = formatComparison(recommendation.estimated_rating, input.stars);
     const hadEstimate = recommendation.estimated_rating != null && recommendation.estimated_rating > 0;
     if (comparison || summary || !hadEstimate) {
-      Alert.alert(
-        "Review sent",
-        buildCalibrationAlertMessage({ comparison, summary, hadEstimate })
-      );
+      showToast("Review sent", buildCalibrationAlertMessage({ comparison, summary, hadEstimate }));
     }
 
     closeRecommendationSheet();

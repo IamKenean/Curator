@@ -33,6 +33,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { fonts, spacing } from "../../src/theme";
 import type { TmdbSearchResult, UserProfile } from "../../src/types";
+import { showError } from "../../src/components/Toast";
 
 const REQUEST_TABS = ["Yours", "Open"] as const;
 type RequestTab = (typeof REQUEST_TABS)[number];
@@ -118,7 +119,7 @@ export default function PutMeOnScreen() {
       setFeed(nextFeed);
       await loadRecOfWeek(nextFriends);
     } catch (error) {
-      Alert.alert("Could not load Put Me On", (error as Error).message);
+      showError("Could not load Put Me On", (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -178,7 +179,7 @@ export default function PutMeOnScreen() {
       await createPutMeOnRequest(user.id, input);
       await load();
     } catch (error) {
-      Alert.alert("Could not create request", (error as Error).message);
+      showError("Could not create request", (error as Error).message);
       throw error;
     }
   }
@@ -193,7 +194,7 @@ export default function PutMeOnScreen() {
       await voteRecOfWeek(user.id, submissionId, recOfWeek.weekStart);
       await loadRecOfWeek(friends);
     } catch (error) {
-      Alert.alert("Could not vote", (error as Error).message);
+      showError("Could not vote", (error as Error).message);
     } finally {
       setVotingRecId(false);
     }
@@ -216,7 +217,7 @@ export default function PutMeOnScreen() {
       setRecOfWeekPostOpen(false);
       await loadRecOfWeek(friends);
     } catch (error) {
-      Alert.alert("Could not post pick", (error as Error).message);
+      showError("Could not post pick", (error as Error).message);
     } finally {
       setSubmittingPick(false);
     }

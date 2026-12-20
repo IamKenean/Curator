@@ -1,7 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "expo-image";
-import { Animated, Alert, Pressable, StyleSheet, View } from "react-native";
+import { Animated, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import {
   buildFriendsTheaterHouse,
@@ -24,6 +24,7 @@ import { backdropBaseUrl, posterBaseUrl, spacing, type } from "../../theme";
 import type { FriendActivityFeedItem, TmdbSearchResult, UserProfile } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropStillSheet } from "../BackdropStillSheet";
+import { showError } from "../Toast";
 
 const ROW_SCALE = [0.86, 0.9, 0.95, 1];
 // 7 seats a row fit a 375pt screen; with SEAT_HIT_SLOP a back-row seat is a ~46x42pt target.
@@ -300,7 +301,7 @@ export function FriendsTheater({
     try {
       await setTitleStill(selected.id, film.tmdb_id, film.media_type, path);
     } catch (error) {
-      Alert.alert("Could not save still", (error as Error).message);
+      showError("Could not save still", (error as Error).message);
     }
   }
 

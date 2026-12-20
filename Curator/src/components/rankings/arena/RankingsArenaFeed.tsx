@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { Alert, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "../../AppText";
 import {
   loadRankingsArenaFeed,
@@ -45,6 +45,7 @@ import { SHOW_DEV_FEATURES } from "../../../lib/betaFeatures";
 import type { ArenaFriendRef, RankWithFriendsPrompt, HotSeatCard } from "../../../lib/rankingsArenaTypes";
 import { addToTop10, reorderTop10 } from "../../../lib/userRankings";
 import type { RankingListType } from "../../../lib/rankingListTypes";
+import { showError, showToast } from "../../Toast";
 
 const PROMPT_CARD_WIDTH = 280;
 const EDGE_CARD_WIDTH = 228;
@@ -424,10 +425,10 @@ export function RankingsArenaFeed({
         hotSeat.list_type as RankingListType,
         film.rank_position
       );
-      Alert.alert("Added to your ranking", `${film.title} was added to your ${hotSeat.list_type_label} list.`);
+      showToast("Added to your ranking", `${film.title} was added to your ${hotSeat.list_type_label} list.`);
       await load();
     } catch (error) {
-      Alert.alert("Could not add pick", (error as Error).message);
+      showError("Could not add pick", (error as Error).message);
     }
   }
 
@@ -485,11 +486,11 @@ export function RankingsArenaFeed({
         const counterRanking = rankings.map((entry) => ({ ...entry.film, rank_position: entry.rank_position }));
         setHotSeatCounters((current) => ({ ...current, [counterHotSeatTarget.id]: counterRanking }));
         setSelectedHotSeat(counterHotSeatTarget);
-        Alert.alert("Counter saved", `Your ${counterHotSeatTarget.list_type_label} counter ranking is saved.`);
+        showToast("Counter saved", `Your ${counterHotSeatTarget.list_type_label} counter ranking is saved.`);
         setCounterHotSeatTarget(null);
         await load();
       } catch (error) {
-        Alert.alert("Could not save counter", (error as Error).message);
+        showError("Could not save counter", (error as Error).message);
       }
       return;
     }

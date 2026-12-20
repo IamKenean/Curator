@@ -16,6 +16,7 @@ import { fonts, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing } from "../.
 import type { TmdbSearchResult } from "../../../types";
 import { TextField } from "../../TextField";
 import { TmdbSearch } from "../../TmdbSearch";
+import { showToast } from "../../Toast";
 
 const MAX_FILMS = 10;
 const ROW_POSTER_WIDTH = 44;
@@ -90,7 +91,7 @@ export function FeaturedRankingDevSheet({ visible, userId, onClose, onSaved }: F
     }
 
     if (films.length >= MAX_FILMS) {
-      Alert.alert("Top 10 only", "Remove a film before adding another.");
+      showToast("Top 10 only", "Remove a film before adding another.");
       return;
     }
 
@@ -108,12 +109,12 @@ export function FeaturedRankingDevSheet({ visible, userId, onClose, onSaved }: F
 
     const trimmedTitle = title.trim();
     if (!trimmedTitle) {
-      Alert.alert("Title required", "Give this featured ranking a title.");
+      showToast("Title required", "Give this featured ranking a title.");
       return;
     }
 
     if (films.length === 0) {
-      Alert.alert("Add films", "Pick at least one film for the featured Top 10.");
+      showToast("Add films", "Pick at least one film for the featured Top 10.");
       return;
     }
 

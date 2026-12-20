@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { SHOW_DEV_FEATURES } from "../../lib/betaFeatures";
 import { devMatchWithSwapBot, devSwapBotReplyPutMeOn, devSwapBotRespond } from "../../lib/filmSwapBot";
@@ -9,6 +9,7 @@ import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
 import { fonts, spacing } from "../../theme";
+import { showError } from "../Toast";
 
 type FilmSwapDevControlsProps = {
   state: FilmSwapState | null;
@@ -49,7 +50,7 @@ export function FilmSwapDevControls({ state, onChanged }: FilmSwapDevControlsPro
       await action();
       onChanged();
     } catch (error) {
-      Alert.alert("Dev action failed", (error as Error).message);
+      showError("Dev action failed", (error as Error).message);
     } finally {
       setBusy(false);
     }

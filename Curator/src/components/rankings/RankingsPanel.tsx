@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import {
   addToTop10,
@@ -47,6 +47,7 @@ import { PublishRankingSheet } from "./PublishRankingSheet";
 import { RankingsListTypePicker } from "./RankingsListTypePicker";
 import { RankingsUnlockGate } from "./RankingsUnlockGate";
 import { Top10RankingList } from "./Top10RankingList";
+import { showError, showToast } from "../Toast";
 
 type RankingsPanelProps = {
   active?: boolean;
@@ -130,7 +131,7 @@ export function RankingsPanel({
         setUserRankingsCache(targetUserId, listType, snapshot);
       }
     } catch (error) {
-      Alert.alert("Could not load rankings", (error as Error).message);
+      showError("Could not load rankings", (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -190,7 +191,7 @@ export function RankingsPanel({
           setUserRankingsCache(user.id, listType, { ...cached, rankings: optimistic });
         }
       } catch (error) {
-        Alert.alert("Could not reorder", (error as Error).message);
+        showError("Could not reorder", (error as Error).message);
         await load();
       }
     },
@@ -207,7 +208,7 @@ export function RankingsPanel({
         await removeFromTop10(user.id, item.tmdb_id, item.media_type, listType);
         await load();
       } catch (error) {
-        Alert.alert("Could not remove", (error as Error).message);
+        showError("Could not remove", (error as Error).message);
       }
     },
     [listType, load, readOnly, user]
@@ -219,7 +220,7 @@ export function RankingsPanel({
     }
 
     if (rankings.length >= TOP_10_SIZE) {
-      Alert.alert("Top 10 is full", "Remove a film before adding another.");
+      showToast("Top 10 is full", "Remove a film before adding another.");
       return;
     }
 
@@ -228,7 +229,7 @@ export function RankingsPanel({
       setPendingAdd(null);
       await load();
     } catch (error) {
-      Alert.alert("Could not add to Top 10", (error as Error).message);
+      showError("Could not add to Top 10", (error as Error).message);
     }
   }
 
@@ -243,7 +244,7 @@ export function RankingsPanel({
       (ranking) => ranking.tmdb_id === item.id && ranking.media_type === item.media_type
     );
     if (existing) {
-      Alert.alert("Already ranked", `This film is already in your Top 10 ${rankingListLabel(listType, customLists)}.`);
+      showToast("Already ranked", `This film is already in your Top 10 ${rankingListLabel(listType, customLists)}.`);
       return;
     }
 
@@ -281,7 +282,7 @@ export function RankingsPanel({
       setCustomLists((current) => [...current, created]);
       setListType(created.list_type);
     } catch (error) {
-      Alert.alert("Could not create list", (error as Error).message);
+      showError("Could not create list", (error as Error).message);
       throw error;
     }
   }
@@ -310,7 +311,7 @@ export function RankingsPanel({
 
       await load();
     } catch (error) {
-      Alert.alert("Could not update list", (error as Error).message);
+      showError("Could not update list", (error as Error).message);
       throw error;
     }
   }
@@ -383,7 +384,7 @@ export function RankingsPanel({
       films: publishFilms,
       featured: input.featured
     });
-    Alert.alert("Published", "Your ranking is live. Friends can find it in Rankings search.");
+    showToast("Published", "Your ranking is live. Friends can find it in Rankings search.");
   }
 
   return (

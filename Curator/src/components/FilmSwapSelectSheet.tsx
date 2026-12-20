@@ -35,6 +35,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { TmdbSearchResult } from "../types";
+import { showError, showToast } from "./Toast";
 
 const SCREEN_HEIGHT = 176;
 const POSTER_WIDTH = 52;
@@ -195,7 +196,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
 
   async function addToInbox() {
     if (selected.length === 0) {
-      Alert.alert("Pick at least one", "Select which of their films you want in your inbox.");
+      showToast("Pick at least one", "Select which of their films you want in your inbox.");
       return;
     }
 
@@ -210,7 +211,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
         setRespondMode(needsResponse);
       }
     } catch (error) {
-      Alert.alert("Could not add to inbox", (error as Error).message);
+      showError("Could not add to inbox", (error as Error).message);
     } finally {
       setBusy(false);
     }
@@ -223,7 +224,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
       onChanged();
       setRespondMode(false);
     } catch (error) {
-      Alert.alert("Could not send your swap", (error as Error).message);
+      showError("Could not send your swap", (error as Error).message);
     } finally {
       setBusy(false);
       setRatingTarget(null);
@@ -267,7 +268,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
       setExtraDraft([]);
       onChanged();
     } catch (error) {
-      Alert.alert("Could not add picks", (error as Error).message);
+      showError("Could not add picks", (error as Error).message);
     } finally {
       setBusy(false);
     }

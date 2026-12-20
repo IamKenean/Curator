@@ -1,5 +1,6 @@
 import { ActionSheetIOS, Alert } from "react-native";
 import { supabase } from "./supabase";
+import { showError } from "../components/Toast";
 
 export type ReportContentType = "user" | "put_me_on_request" | "review" | "recommendation" | "list" | "ranking";
 export type ReportReason = "spam" | "harassment" | "hate" | "sexual" | "violence" | "other";
@@ -83,7 +84,7 @@ export function openReportFlow(input: {
         try {
           await reportContent({ ...input, reason: picked.reason });
         } catch (error) {
-          Alert.alert("Could not send report", (error as Error).message);
+          showError("Could not send report", (error as Error).message);
           return;
         }
 

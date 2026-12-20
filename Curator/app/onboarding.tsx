@@ -5,7 +5,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "expo-image";
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   Easing,
   LayoutAnimation,
@@ -28,6 +27,7 @@ import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme/colorSchemes";
 import { POSTER_ASPECT, POSTER_RADIUS, posterBaseUrl, spacing, type } from "../src/theme";
 import type { TmdbSearchResult, UserProfile } from "../src/types";
+import { showError, showToast } from "../src/components/Toast";
 
 type Step = "picks" | "referrer";
 
@@ -219,11 +219,11 @@ export default function OnboardingScreen() {
       const result = await completeOnboarding({ userId: user.id, picks, referrer: withReferrer });
       await refreshProfile();
       if (withReferrer && result.referrerAdded) {
-        Alert.alert("You're in", `You and @${withReferrer.username} are now friends.`);
+        showToast("You're in", `You and @${withReferrer.username} are now friends.`);
       }
       router.replace("/(tabs)/search" as Href);
     } catch (error) {
-      Alert.alert("Could not finish setup", (error as Error).message);
+      showError("Could not finish setup", (error as Error).message);
     } finally {
       setSaving(false);
     }
@@ -248,7 +248,7 @@ export default function OnboardingScreen() {
     } catch (error) {
       setDealing(false);
       dealProgress.setValue(0);
-      Alert.alert("Could not join the swap", (error as Error).message);
+      showError("Could not join the swap", (error as Error).message);
       setSaving(false);
     }
   }

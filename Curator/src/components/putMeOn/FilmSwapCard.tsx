@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { UserAvatar } from "../UserAvatar";
 import {
@@ -18,6 +18,7 @@ import { addFriend } from "../../lib/social";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
 import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
+import { showError } from "../Toast";
 
 type FilmSwapCardProps = {
   state: FilmSwapState | null;
@@ -60,7 +61,7 @@ export function FilmSwapCard({
       if (message.includes("already friends")) {
         setAddedFriend(true);
       } else {
-        Alert.alert("Could not add friend", message);
+        showError("Could not add friend", message);
       }
     } finally {
       setBusy(false);

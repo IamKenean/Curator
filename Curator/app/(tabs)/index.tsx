@@ -1,7 +1,7 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, ScrollView, StyleSheet, View } from "react-native";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { AddFriendsBanner, DimmedFeedOverlay } from "../../src/components/AddFriendsBanner";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { CalibrationJournalPanel } from "../../src/components/CalibrationJournalPanel";
@@ -45,6 +45,7 @@ import { formatFriendsTop10Caption } from "../../src/lib/userRankings";
 import type { HomeCategorySlug } from "../../src/lib/homeCategories";
 
 import type { HomeFeed, Recommendation, TmdbSearchResult } from "../../src/types";
+import { showError, showToast } from "../../src/components/Toast";
 
 type HomeSubTab = "Films" | "Rankings" | "Lists" | "Journal";
 const HOME_SUB_TABS: HomeSubTab[] = SHOW_LISTS_IN_BETA
@@ -174,7 +175,7 @@ export default function HomeScreen() {
       void syncInboxNotifications(hydratedInbox);
       await swapPromise;
     } catch (error) {
-      Alert.alert("Could not load home", (error as Error).message);
+      showError("Could not load home", (error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -205,10 +206,7 @@ export default function HomeScreen() {
     const comparison = formatComparison(recommendation.estimated_rating, input.stars);
     const hadEstimate = recommendation.estimated_rating != null && recommendation.estimated_rating > 0;
     if (comparison || summary || !hadEstimate) {
-      Alert.alert(
-        "Review sent",
-        buildCalibrationAlertMessage({ comparison, summary, hadEstimate })
-      );
+      showToast("Review sent", buildCalibrationAlertMessage({ comparison, summary, hadEstimate }));
     }
 
     closeRecommendationSheet();
@@ -283,7 +281,7 @@ export default function HomeScreen() {
     }
 
     await addToWatchlist(user.id, selectedRecommendation.tmdb);
-    Alert.alert("Saved to watchlist", `${selectedRecommendation.tmdb.title} is on your watchlist.`);
+    showToast("Saved to watchlist", `${selectedRecommendation.tmdb.title} is on your watchlist.`);
     closeRecommendationSheet();
   }
 

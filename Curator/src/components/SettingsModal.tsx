@@ -30,6 +30,7 @@ import type { TmdbSearchResult } from "../types";
 import { MovieSearchPanel } from "./MovieSearchModal";
 import { SplashCustomizeSettings } from "./SplashCustomizeSettings";
 import { ContentSubTabs } from "./ContentSubTabs";
+import { showError, showToast } from "./Toast";
 
 type SettingsModalProps = {
   visible: boolean;
@@ -91,7 +92,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       await deleteAccount();
       onClose();
     } catch (error) {
-      Alert.alert("Could not delete account", (error as Error).message);
+      showError("Could not delete account", (error as Error).message);
     } finally {
       setDeletingAccount(false);
     }
@@ -170,7 +171,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       await applyPosterTheme(theme);
       setSearchMode(null);
     } catch (error) {
-      Alert.alert("Could not build theme", (error as Error).message);
+      showError("Could not build theme", (error as Error).message);
     } finally {
       setApplyingTheme(false);
     }
@@ -186,10 +187,10 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       await updateUserProfile(user.id, next);
       await refreshProfile();
       if (!options?.quiet) {
-        Alert.alert("Profile updated", "Your changes are saved.");
+        showToast("Profile updated", "Your changes are saved.");
       }
     } catch (error) {
-      Alert.alert("Could not update profile", (error as Error).message);
+      showError("Could not update profile", (error as Error).message);
     } finally {
       setSavingProfile(false);
     }
@@ -249,7 +250,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
 
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permission.granted) {
-      Alert.alert("Photo access needed", "Allow photo library access to choose a profile picture.");
+      showToast("Photo access needed", "Allow photo library access to choose a profile picture.");
       return;
     }
 
@@ -271,7 +272,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       await updateUserProfile(user.id, { ...profileDraft, avatarUrl });
       await refreshProfile();
     } catch (error) {
-      Alert.alert("Could not update profile picture", (error as Error).message);
+      showError("Could not update profile picture", (error as Error).message);
     } finally {
       setUploadingAvatar(false);
     }
@@ -287,12 +288,9 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
     try {
       const summary = await importLetterboxdRatings(user.id, csv);
       setLetterboxdSummary(summary);
-      Alert.alert(
-        "Letterboxd import finished",
-        `${summary.imported} ratings imported. ${summary.skipped} rows were skipped.`
-      );
+      showToast("Letterboxd import finished", `${summary.imported} ratings imported. ${summary.skipped} rows were skipped.`);
     } catch (error) {
-      Alert.alert("Could not import Letterboxd ratings", (error as Error).message);
+      showError("Could not import Letterboxd ratings", (error as Error).message);
     } finally {
       setImportingLetterboxd(false);
     }
@@ -316,15 +314,12 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       setLetterboxdSummary(null);
       await runLetterboxdImport(csv);
     } catch (error) {
-      Alert.alert("Could not read CSV", (error as Error).message);
+      showError("Could not read CSV", (error as Error).message);
     }
   }
 
   function showLetterboxdInstructions() {
-    Alert.alert(
-      "Letterboxd import",
-      "On Letterboxd, export your account data from Settings. Unzip the export, then choose the ratings.csv file here. Curator imports the Rating column and matches titles through TMDB."
-    );
+    Alert.alert("Letterboxd import", "On Letterboxd, export your account data from Settings. Unzip the export, then choose the ratings.csv file here. Curator imports the Rating column and matches titles through TMDB.");
   }
 
   async function handleAppThemePick(themeId: string | null) {

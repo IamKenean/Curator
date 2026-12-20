@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
-import { Alert, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text } from "../src/components/AppText";
 import { Button } from "../src/components/Button";
 import { EmptyState } from "../src/components/EmptyState";
@@ -14,6 +14,7 @@ import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
 import { spacing, type } from "../src/theme";
 import type { RatedRecommendation, UserProfile } from "../src/types";
+import { showError } from "../src/components/Toast";
 
 const PREVIEW_LIMIT = 3;
 
@@ -76,7 +77,7 @@ export default function SentScreen() {
     try {
       setItems(await getSentRecommendations(user.id));
     } catch (error) {
-      Alert.alert("Could not load sent recommendations", (error as Error).message);
+      showError("Could not load sent recommendations", (error as Error).message);
     } finally {
       setLoading(false);
     }

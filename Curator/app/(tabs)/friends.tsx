@@ -1,6 +1,6 @@
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, StyleSheet } from "react-native";
+import { Pressable, StyleSheet } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { AddFriendModal } from "../../src/components/AddFriendModal";
 import { EmptyState } from "../../src/components/EmptyState";
@@ -30,6 +30,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { fonts, spacing } from "../../src/theme";
 import type { FriendActivityFeedItem, Friendship, TmdbSearchResult, UserProfile } from "../../src/types";
+import { showError } from "../../src/components/Toast";
 
 export default function FriendsScreen() {
   const router = useRouter();
@@ -90,7 +91,7 @@ export default function FriendsScreen() {
       }
       setComparatorCandidates(await loadFriendsComparatorCandidates(user.id, uniqueFriends, nextTrust));
     } catch (error) {
-      Alert.alert("Could not load friends", (error as Error).message);
+      showError("Could not load friends", (error as Error).message);
     } finally {
       setLoading(false);
     }

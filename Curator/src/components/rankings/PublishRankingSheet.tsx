@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import type { PublishedRankingFilm } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";
@@ -8,6 +8,7 @@ import type { ColorScheme } from "../../theme/colorSchemes";
 import { fonts, spacing } from "../../theme";
 import { TextField } from "../TextField";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "./RankingPosterStrip";
+import { showToast } from "../Toast";
 
 type PublishRankingSheetProps = {
   visible: boolean;
@@ -40,12 +41,12 @@ export function PublishRankingSheet({
   async function handlePublish() {
     const trimmed = title.trim();
     if (!trimmed) {
-      Alert.alert("Name required", "Give this ranking a title before publishing.");
+      showToast("Name required", "Give this ranking a title before publishing.");
       return;
     }
 
     if (films.length === 0) {
-      Alert.alert("Add films first", "Your ranking needs at least one film.");
+      showToast("Add films first", "Your ranking needs at least one film.");
       return;
     }
 

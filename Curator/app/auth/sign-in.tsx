@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { Button } from "../../src/components/Button";
 import { TextField } from "../../src/components/TextField";
 import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
@@ -12,6 +11,7 @@ import {
   requestPasswordReset,
   signInWithEmail
 } from "../../src/lib/auth";
+import { showError, showToast } from "../../src/components/Toast";
 
 export default function SignInScreen() {
   const [email, setEmail] = useState("");
@@ -21,7 +21,7 @@ export default function SignInScreen() {
   async function signIn() {
     const lockedMs = await getAuthLockRemainingMs();
     if (lockedMs > 0) {
-      Alert.alert("Wait a moment", `Too many attempts. Try again in ${Math.ceil(lockedMs / 1000)} seconds.`);
+      showToast("Wait a moment", `Too many attempts. Try again in ${Math.ceil(lockedMs / 1000)} seconds.`);
       return;
     }
 
@@ -31,12 +31,9 @@ export default function SignInScreen() {
 
     if (error) {
       const wait = await recordAuthFailure();
-      Alert.alert(
-        "Sign in failed",
-        wait > 0
+      showError("Sign in failed", wait > 0
           ? `Too many attempts. Try again in ${Math.ceil(wait / 1000)} seconds.`
-          : getAuthErrorMessage(error.message, "signin")
-      );
+          : getAuthErrorMessage(error.message, "signin"));
       return;
     }
 
@@ -46,7 +43,7 @@ export default function SignInScreen() {
 
   async function forgotPassword() {
     if (!email.trim()) {
-      Alert.alert("Enter your email", "Add it above, then try again.");
+      showToast("Enter your email", "Add it above, then try again.");
       return;
     }
 
@@ -55,11 +52,11 @@ export default function SignInScreen() {
     setLoading(false);
 
     if (error) {
-      Alert.alert("Reset failed", getAuthErrorMessage(error.message, "signin"));
+      showError("Reset failed", getAuthErrorMessage(error.message, "signin"));
       return;
     }
 
-    Alert.alert("Check your email", "If that inbox has an account, you'll get a reset link.");
+    showToast("Check your email", "If that inbox has an account, you'll get a reset link.");
   }
 
   return (

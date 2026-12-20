@@ -11,6 +11,7 @@ import {
   getAuthErrorMessage,
   signUpWithUsername
 } from "../../src/lib/auth";
+import { showError } from "../../src/components/Toast";
 
 export default function SignUpScreen() {
   const [username, setUsername] = useState("");
@@ -28,7 +29,7 @@ export default function SignUpScreen() {
     setLoading(false);
 
     if (error) {
-      Alert.alert("Could not create account", getAuthErrorMessage(error.message, "signup"));
+      showError("Could not create account", getAuthErrorMessage(error.message, "signup"));
       return;
     }
 

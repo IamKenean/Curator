@@ -5,6 +5,7 @@ import { Button } from "../../src/components/Button";
 import { TextField } from "../../src/components/TextField";
 import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
 import { MIN_PASSWORD_LENGTH, getAuthErrorMessage, updatePassword } from "../../src/lib/auth";
+import { showError, showToast } from "../../src/components/Toast";
 
 export default function ResetPasswordScreen() {
   const [password, setPassword] = useState("");
@@ -13,7 +14,7 @@ export default function ResetPasswordScreen() {
 
   async function save() {
     if (password !== confirm) {
-      Alert.alert("Passwords don't match", "Enter the same password twice.");
+      showToast("Passwords don't match", "Enter the same password twice.");
       return;
     }
 
@@ -22,7 +23,7 @@ export default function ResetPasswordScreen() {
     setLoading(false);
 
     if (error) {
-      Alert.alert("Could not update password", getAuthErrorMessage(error.message, "reset"));
+      showError("Could not update password", getAuthErrorMessage(error.message, "reset"));
       return;
     }
 

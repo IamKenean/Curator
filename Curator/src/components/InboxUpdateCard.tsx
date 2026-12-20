@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { BackdropStillSheet } from "./BackdropStillSheet";
 import {
@@ -14,6 +14,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { UserRanking } from "../types";
+import { showError } from "./Toast";
 
 const DEMO_POSTER_WIDTH = 64;
 
@@ -73,7 +74,7 @@ export function InboxUpdateCard({ userId, onDismiss }: InboxUpdateCardProps) {
     try {
       await setTitleStill(userId, example.tmdb_id, example.media_type, path);
     } catch (error) {
-      Alert.alert("Could not save still", (error as Error).message);
+      showError("Could not save still", (error as Error).message);
     }
   }
 
