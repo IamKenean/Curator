@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter, type Href } from "expo-router";
+import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -10,7 +10,6 @@ import { CreateListModal } from "../../src/components/lists/CreateListModal";
 import { ListsPanel } from "../../src/components/lists/ListsPanel";
 import { BackdropStillSheet } from "../../src/components/BackdropStillSheet";
 import { ProfileLayoutSheet, ProfileQuoteSheet } from "../../src/components/ProfileStillSheets";
-import { loadSeenSplashQuoteKeys, loadSplashQuotes } from "../../src/lib/splashQuotes";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
 import { ProfileBackdropStrip } from "../../src/components/ProfileBackdropStrip";
 import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
@@ -176,7 +175,6 @@ export default function ProfileScreen() {
   const [backdrops, setBackdrops] = useState<ProfileShowcase>(EMPTY_SHOWCASE);
   const [layoutSheetOpen, setLayoutSheetOpen] = useState(false);
   const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
-  const [lines, setLines] = useState<{ found: number; total: number } | null>(null);
   const [backdropSlotIndex, setBackdropSlotIndex] = useState<number | null>(null);
   const [backdropSearchOpen, setBackdropSearchOpen] = useState(false);
   const [backdropFilm, setBackdropFilm] = useState<TmdbSearchResult | null>(null);
@@ -208,9 +206,6 @@ export default function ProfileScreen() {
       setWatchlist(watchlistItems);
       setBackdrops(nextBackdrops);
       void preloadUserRankings(user.id);
-      void Promise.all([loadSplashQuotes(), loadSeenSplashQuoteKeys()])
-        .then(([quotes, seen]) => setLines({ found: Math.min(seen.length, quotes.length), total: quotes.length }))
-        .catch(() => setLines(null));
     } catch (error) {
       showError("Could not load profile", (error as Error).message);
     }
@@ -524,24 +519,6 @@ export default function ProfileScreen() {
             onChangeLayout={() => setLayoutSheetOpen(true)}
           />
 
-          {lines ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={`Lines collected, ${lines.found} of ${lines.total}`}
-              onPress={() => router.push("/lines" as Href)}
-              style={({ pressed }) => [styles.ledgerRow, styles.linesRow, pressed && styles.ledgerRowPressed]}
-            >
-              <View style={styles.scoreCopy}>
-                <Text style={styles.friend}>Lines collected</Text>
-                <Text style={styles.scoreMeta}>Splash lines you’ve seen. Tap one to play it again.</Text>
-              </View>
-              <Text style={styles.trustLine}>
-                {lines.found} of {lines.total}
-              </Text>
-              <Ionicons name="chevron-forward" size={14} color={colors.muted} />
-            </Pressable>
-          ) : null}
-
           <View style={styles.block}>
             <Text style={styles.kicker}>Trust</Text>
             {trustScores.length === 0 ? (
@@ -781,12 +758,6 @@ function createProfileStyles(colors: ColorScheme) {
       flexDirection: "row",
       gap: spacing.sm,
       paddingVertical: spacing.sm
-    },
-    linesRow: {
-      borderBottomColor: colors.border,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
-      borderTopWidth: StyleSheet.hairlineWidth
     },
     ledgerRowPressed: {
       opacity: 0.88
