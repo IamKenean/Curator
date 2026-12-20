@@ -2,13 +2,10 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "./AppText";
-import { Button } from "./Button";
+import { CommitButton } from "./CommitButton";
 import { SheetFrame } from "./SheetFrame";
-import {
-  PROFILE_QUOTE_MAX_LENGTH,
-  PROFILE_STILL_LAYOUTS,
-  type ProfileStillLayout
-} from "../lib/profileBackdrops";
+import { PROFILE_QUOTE_MAX_LENGTH, PROFILE_STILL_LAYOUTS, type ProfileStillLayout } from "../lib/profileBackdrops";
+import { rankingTitleMatchesQuote } from "../lib/splashRankingStartup";
 import { loadSplashQuotes, spokenQuoteText, type SplashQuote } from "../lib/splashQuotes";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
@@ -18,11 +15,7 @@ import { POSTER_RADIUS, spacing, type } from "../theme";
 function LayoutDiagram({ layout, color }: { layout: ProfileStillLayout; color: string }) {
   const box = { backgroundColor: color, borderRadius: 1 };
   if (layout === "wide" || layout === "quote") {
-    return (
-      <View style={[diagram.frame, box]}>
-        {layout === "quote" ? <View style={diagram.quoteLine} /> : null}
-      </View>
-    );
+    return <View style={[diagram.frame, box]}>{layout === "quote" ? <View style={diagram.quoteLine} /> : null}</View>;
   }
   if (layout === "feature") {
     return (
@@ -98,16 +91,6 @@ export function ProfileLayoutSheet({ visible, layout, onSelect, onClose }: Profi
   );
 }
 
-function sameTitle(a: string, b: string) {
-  const clean = (value: string) =>
-    value
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]/g, "");
-  return clean(a) === clean(b);
-}
-
 /** Mount it only while open, so the draft starts from the saved line each time. */
 type ProfileQuoteSheetProps = {
   visible: boolean;
@@ -133,7 +116,8 @@ export function ProfileQuoteSheet({ visible, filmTitle, quote, onSave, onClose }
     void loadSplashQuotes()
       .then((all) => {
         if (!cancelled) {
-          setSuggestions(all.filter((item) => sameTitle(item.source, filmTitle)));
+          // Same matching the Top 10 openers use: handles "Title (Year)" sources and accents.
+          setSuggestions(all.filter((item) => rankingTitleMatchesQuote({ title: filmTitle, year: "Unknown" }, item)));
         }
       })
       .catch(() => setSuggestions([]));
@@ -180,7 +164,11 @@ export function ProfileQuoteSheet({ visible, filmTitle, quote, onSave, onClose }
           <Text style={styles.count}>
             {trimmed.length}/{PROFILE_QUOTE_MAX_LENGTH}
           </Text>
-          <Button title="Save line" disabled={!trimmed || trimmed === savedText} onPress={() => onSave(trimmed, null)} />
+          <CommitButton
+            label="Save line"
+            ready={Boolean(trimmed) && trimmed !== savedText}
+            onPress={() => onSave(trimmed, null)}
+          />
           {quote ? (
             <Pressable accessibilityRole="button" hitSlop={6} onPress={() => onSave(null)} style={styles.remove}>
               <Text style={styles.removeText}>Remove line</Text>

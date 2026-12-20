@@ -4,7 +4,7 @@ import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { spacing, type } from "../theme";
-import { Button } from "./Button";
+import { TextAction } from "./TextAction";
 
 type InviteFriendsCardProps = {
   onInvite: () => void;
@@ -21,7 +21,7 @@ export function InviteFriendsCard({ onInvite }: InviteFriendsCardProps) {
         Your Journal fills up when you and friends complete recommendations. Add someone to start
         calibrating taste together.
       </Text>
-      <Button title="Add a friend" variant="ghost" icon="arrow-forward" onPress={onInvite} style={styles.action} />
+      <TextAction label="Add a friend" onPress={onInvite} style={styles.action} />
     </View>
   );
 }
@@ -47,7 +47,6 @@ function createStyles(colors: ColorScheme) {
       lineHeight: 20
     },
     action: {
-      marginLeft: -spacing.lg,
       marginTop: -spacing.xs
     }
   });

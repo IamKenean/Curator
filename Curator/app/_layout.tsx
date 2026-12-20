@@ -38,12 +38,12 @@ function ThemedStack() {
       <Stack.Screen name="auth/reset" options={{ headerShown: false }} />
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="sent" options={{ title: "Sent" }} />
-      <Stack.Screen name="rated" options={{ title: "Rated" }} />
+      <Stack.Screen name="sent" options={{ headerShown: false }} />
+      <Stack.Screen name="rated" options={{ headerShown: false }} />
       <Stack.Screen name="lines" options={{ headerShown: false }} />
-      <Stack.Screen name="responses" options={{ title: "Responses" }} />
-      <Stack.Screen name="category/[slug]" options={{ title: "Browse" }} />
-      <Stack.Screen name="list/[id]" options={{ title: "List" }} />
+      <Stack.Screen name="responses" options={{ headerShown: false }} />
+      <Stack.Screen name="category/[slug]" options={{ headerShown: false }} />
+      <Stack.Screen name="list/[id]" options={{ headerShown: false }} />
       <Stack.Screen name="user/[id]" options={{ headerShown: false }} />
     </Stack>
     </>

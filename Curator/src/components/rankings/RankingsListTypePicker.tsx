@@ -460,8 +460,7 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.xs
     },
     composerSubmit: {
-      backgroundColor: colors.text,
-      borderRadius: 2
+      backgroundColor: "transparent"
     },
     composerCancel: {
       ...type.uiMedium,
@@ -470,7 +469,7 @@ function createStyles(colors: ColorScheme) {
     },
     composerSubmitText: {
       ...type.uiMedium,
-      color: colors.background,
+      color: colors.accent,
       fontSize: 12
     },
     deleteTrigger: {

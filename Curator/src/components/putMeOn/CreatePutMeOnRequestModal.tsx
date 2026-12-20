@@ -14,7 +14,7 @@ import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { fonts, spacing } from "../../theme";
 import type { TmdbSearchResult, UserProfile } from "../../types";
-import { Button } from "../Button";
+import { CommitButton } from "../CommitButton";
 import { TextField } from "../TextField";
 import { TmdbSearch } from "../TmdbSearch";
 import { UserAvatar } from "../UserAvatar";
@@ -259,9 +259,9 @@ export function CreatePutMeOnRequestModal({
               />
             </View>
 
-            <Button
-              title={submitting ? "Posting..." : "Post request"}
-              disabled={submitting || !canSubmit}
+            <CommitButton
+              label={submitting ? "Posting" : "Post request"}
+              ready={!submitting && canSubmit}
               onPress={() => void handleCreate()}
             />
           </ScrollView>

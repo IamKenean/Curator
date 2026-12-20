@@ -4,7 +4,7 @@ import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { spacing, type } from "../theme";
-import { Button } from "./Button";
+import { TextAction } from "./TextAction";
 
 export function EmptyState({
   title,
@@ -24,7 +24,7 @@ export function EmptyState({
     <View style={styles.wrap}>
       <Text style={styles.title}>{title}</Text>
       {body ? <Text style={styles.body}>{body}</Text> : null}
-      {actionLabel && onAction ? <Button title={actionLabel} variant="ghost" icon="arrow-forward" onPress={onAction} style={styles.action} /> : null}
+      {actionLabel && onAction ? <TextAction label={actionLabel} onPress={onAction} style={styles.action} /> : null}
     </View>
   );
 }
@@ -50,7 +50,6 @@ function createStyles(colors: ColorScheme) {
       lineHeight: 20
     },
     action: {
-      marginLeft: -spacing.lg,
       marginTop: -spacing.xs
     }
   });

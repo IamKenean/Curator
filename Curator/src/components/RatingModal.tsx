@@ -6,7 +6,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
 import { fonts, spacing } from "../theme";
 import type { Recommendation, TmdbSearchResult } from "../types";
-import { Button } from "./Button";
+import { CommitButton } from "./CommitButton";
 import { PosterCard } from "./PosterCard";
 import { StarRatingPicker } from "./StarRatingPicker";
 import { TextField } from "./TextField";
@@ -99,9 +99,9 @@ export function RatingModal({ visible, recommendation, tmdb, onClose, onSubmit }
 
             {comparison ? <Text style={styles.compareDiff}>{comparison.diffText}</Text> : null}
 
-            <Button
-              title={submitting ? "Saving..." : stars ? "Submit rating" : "Pick stars to submit"}
-              disabled={submitting || !stars}
+            <CommitButton
+              label={submitting ? "Saving" : stars ? "Submit rating" : "Pick stars to submit"}
+              ready={!submitting && Boolean(stars)}
               onPress={handleSubmit}
             />
 

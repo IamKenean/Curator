@@ -225,8 +225,8 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: 4
     },
     btnFill: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
+      backgroundColor: "transparent",
+      borderColor: "transparent"
     },
     btnText: {
       ...type.uiMedium,
@@ -235,8 +235,8 @@ function createStyles(colors: ColorScheme) {
     },
     btnFillText: {
       ...type.uiMedium,
-      color: colors.background,
-      fontSize: 11
+      color: colors.accent,
+      fontSize: 12
     },
     pressed: {
       opacity: 0.86

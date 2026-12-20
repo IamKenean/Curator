@@ -12,7 +12,7 @@ import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { fonts, spacing } from "../../theme";
 import type { TmdbSearchResult } from "../../types";
-import { Button } from "../Button";
+import { CommitButton } from "../CommitButton";
 import { TextField } from "../TextField";
 import { TmdbSearch } from "../TmdbSearch";
 import { ListEntryRows } from "./ListEntryRows";
@@ -247,9 +247,9 @@ export function CreateListModal({ visible, list, onClose, onSubmit }: CreateList
               ) : null}
             </View>
 
-            <Button
-              title={submitting ? "Saving..." : isEditing ? "Save changes" : "Save list"}
-              disabled={submitting || !canSubmit}
+            <CommitButton
+              label={submitting ? "Saving" : isEditing ? "Save changes" : "Save list"}
+              ready={!submitting && canSubmit}
               onPress={() => void handleCreate()}
             />
           </ScrollView>

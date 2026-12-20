@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Dimensions, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
@@ -7,6 +7,7 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal, filmTargetFromItem } from "../../src/components/FilmDetailModal";
 import { RecommendationActionModal } from "../../src/components/RecommendationActionModal";
 import { Screen } from "../../src/components/Screen";
+import { BackTopBar } from "../../src/components/TabTopBar";
 import { SearchField } from "../../src/components/SearchField";
 import { GridSkeleton } from "../../src/components/Skeletons";
 import { SortChip, SortChipRow } from "../../src/components/SortChip";
@@ -37,7 +38,6 @@ const CELL_WIDTH = (SCREEN_WIDTH - H_PADDING * 2 - GRID_GAP * (NUM_COLUMNS - 1))
 const ALL_SENDERS = "__all_senders__";
 
 export default function CategoryScreen() {
-  const router = useRouter();
   const { slug, senderId } = useLocalSearchParams<{ slug: string; senderId?: string }>();
   const { user } = useAuth();
   const { revision } = useMockData();
@@ -169,38 +169,24 @@ export default function CategoryScreen() {
 
   if (!config) {
     return (
-      <Screen edges={["left", "right", "bottom"]} contentContainerStyle={styles.screenContent}>
+      <Screen
+        edges={["left", "right", "bottom"]}
+        header={<BackTopBar title="Browse" />}
+        contentContainerStyle={styles.screenContent}
+      >
         <EmptyState title="Unknown category" body="Go back and try again." />
       </Screen>
     );
   }
 
   return (
-    <Screen scroll={false} fill edges={["left", "right", "bottom"]} contentContainerStyle={styles.screenContent}>
-      <Stack.Screen
-        options={{
-          title: config.title,
-          headerBackTitle: "",
-          headerBackVisible: false,
-          unstable_headerLeftItems: () => [
-            {
-              type: "custom",
-              hidesSharedBackground: true,
-              element: (
-                <Pressable
-                  accessibilityLabel="Go back"
-                  accessibilityRole="button"
-                  hitSlop={12}
-                  onPress={() => router.back()}
-                  style={styles.headerBackButton}
-                >
-                  <Text style={styles.headerBackText}>{"<"}</Text>
-                </Pressable>
-              )
-            }
-          ]
-        }}
-      />
+    <Screen
+      scroll={false}
+      fill
+      edges={["left", "right", "bottom"]}
+      header={<BackTopBar title={config.title} />}
+      contentContainerStyle={styles.screenContent}
+    >
       <View style={styles.wrap}>
         <View style={styles.sortSection}>
           <Text style={styles.subtitle}>{config.subtitle}</Text>
@@ -315,17 +301,6 @@ function createStyles(colors: ColorScheme) {
   wrap: {
     flex: 1,
     gap: spacing.md
-  },
-  headerBackButton: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingRight: spacing.md
-  },
-  headerBackText: {
-    color: colors.accent,
-    fontSize: 30,
-    fontWeight: "400",
-    lineHeight: 32
   },
   sortSection: {
     flexGrow: 0,

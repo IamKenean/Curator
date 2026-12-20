@@ -856,19 +856,18 @@ function createStyles(colors: ColorScheme) {
     /** Same language as RecommendationActionModal ("Put on you") — black/white, not accent ovals. */
     bwBtn: {
       alignItems: "center",
-      borderWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       justifyContent: "center",
-      minHeight: 48,
+      minHeight: 52,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     bwBtnPrimary: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
+      backgroundColor: "transparent"
     },
     bwBtnSecondary: {
-      backgroundColor: colors.background,
-      borderColor: colors.border
+      backgroundColor: "transparent"
     },
     bwBtnPressed: {
       opacity: 0.86
@@ -878,12 +877,12 @@ function createStyles(colors: ColorScheme) {
     },
     bwBtnPrimaryText: {
       ...type.uiMedium,
-      color: colors.background,
+      color: colors.accent,
       fontSize: 15
     },
     bwBtnSecondaryText: {
       ...type.uiMedium,
-      color: colors.text,
+      color: colors.muted,
       fontSize: 15
     },
     secondary: {

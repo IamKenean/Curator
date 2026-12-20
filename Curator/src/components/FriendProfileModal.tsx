@@ -6,7 +6,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
 import { fonts, spacing } from "../theme";
 import type { FriendProfileDetail } from "../lib/friendInsights";
-import { Button } from "./Button";
+import { CommitButton } from "./CommitButton";
 import { UserAvatar } from "./UserAvatar";
 
 type FriendProfileModalProps = {
@@ -116,9 +116,9 @@ export function FriendProfileModal({ visible, profile, onClose, onPutMeOn }: Fri
               Hit rate is based on watched recs between you two. Global stats across all friendships require more data.
             </Text>
 
-            <Button
-              title="Put Me On"
-              icon="paper-plane"
+            <CommitButton
+              label="Put Me On"
+              ready
               onPress={() => onPutMeOn(profile.friend.id)}
               style={styles.putMeOnButton}
             />

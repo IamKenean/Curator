@@ -2,10 +2,11 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Text } from "../src/components/AppText";
-import { Button } from "../src/components/Button";
+import { TextAction } from "../src/components/TextAction";
 import { EmptyState } from "../src/components/EmptyState";
 import { PosterCard } from "../src/components/PosterCard";
 import { Screen } from "../src/components/Screen";
+import { BackTopBar } from "../src/components/TabTopBar";
 import { SortChip, SortChipRow } from "../src/components/SortChip";
 import { formatComparison, formatStarRating } from "../src/lib/ratings";
 import { getSentRatedRecommendations } from "../src/lib/recommendations";
@@ -134,7 +135,7 @@ export default function ResponsesScreen() {
   }
 
   return (
-    <Screen>
+    <Screen edges={["left", "right", "bottom"]} header={<BackTopBar title="Responses" />}>
       {loading ? <Text style={styles.muted}>Loading</Text> : null}
 
       {!loading && items.length === 0 ? (
@@ -175,11 +176,11 @@ export default function ResponsesScreen() {
       ))}
 
       {!loading && hasHiddenItems && !showAll ? (
-        <Button title={`Show all (${filteredItems.length})`} variant="secondary" onPress={() => setShowAll(true)} />
+        <TextAction label={`Show all ${filteredItems.length}`} icon="chevron-down" onPress={() => setShowAll(true)} />
       ) : null}
 
       {!loading && hasHiddenItems && showAll ? (
-        <Button title="Show less" variant="ghost" onPress={() => setShowAll(false)} />
+        <TextAction label="Show less" icon="chevron-up" muted onPress={() => setShowAll(false)} />
       ) : null}
     </Screen>
   );

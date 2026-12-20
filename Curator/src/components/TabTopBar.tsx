@@ -1,4 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
@@ -60,11 +61,34 @@ export function TabTopBarSide({
   );
 }
 
+/** Top bar for pushed screens: back chevron (falls back to Home when opened directly), centered title. */
+export function BackTopBar({ title, right }: { title: string; right?: ReactNode }) {
+  const router = useRouter();
+
+  return (
+    <View style={styles.backBar}>
+      <TabTopBar
+        title={title}
+        left={
+          <TabTopBarSide
+            icon="chevron-back"
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/(tabs)"))}
+          />
+        }
+        right={right}
+      />
+    </View>
+  );
+}
+
 export function TabTopBarSpacer() {
   return <View style={styles.sideButton} />;
 }
 
 const styles = StyleSheet.create({
+  backBar: {
+    paddingHorizontal: spacing.sm
+  },
   sideButton: {
     alignItems: "center",
     height: 32,

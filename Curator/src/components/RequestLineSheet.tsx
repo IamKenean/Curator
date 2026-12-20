@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "./AppText";
-import { Button } from "./Button";
+import { CommitButton } from "./CommitButton";
 import { SheetFrame } from "./SheetFrame";
 import { showError, showToast } from "./Toast";
 import { supabase } from "../lib/supabase";
@@ -33,9 +33,7 @@ export function RequestLineSheet({ visible, onClose }: RequestLineSheetProps) {
     }
     setSending(true);
     try {
-      const { error } = await supabase
-        .from("quote_requests")
-        .insert({ title: cleanTitle, line: cleanLine || null });
+      const { error } = await supabase.from("quote_requests").insert({ title: cleanTitle, line: cleanLine || null });
       if (error) {
         const missing = error.code === "42P01" || /quote_requests/.test(error.message);
         throw new Error(missing ? "Requests aren't open yet. Try again after the next update." : error.message);
@@ -82,9 +80,9 @@ export function RequestLineSheet({ visible, onClose }: RequestLineSheetProps) {
             style={[styles.input, styles.lineInput]}
           />
         </View>
-        <Button
-          title={sending ? "Sending" : "Send request"}
-          disabled={sending || !title.trim()}
+        <CommitButton
+          label={sending ? "Sending" : "Send request"}
+          ready={!sending && Boolean(title.trim())}
           onPress={() => void submit()}
         />
       </ScrollView>

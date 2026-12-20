@@ -1,7 +1,7 @@
 import { router, type Href } from "expo-router";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { Button } from "../../src/components/Button";
+import { CommitButton } from "../../src/components/CommitButton";
 import { TextField } from "../../src/components/TextField";
 import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
 import { MIN_PASSWORD_LENGTH, getAuthErrorMessage, updatePassword } from "../../src/lib/auth";
@@ -50,9 +50,9 @@ export default function ResetPasswordScreen() {
         value={confirm}
         onChangeText={setConfirm}
       />
-      <Button
-        title={loading ? "Saving..." : "Save password"}
-        disabled={loading || password.length < MIN_PASSWORD_LENGTH || confirm.length < MIN_PASSWORD_LENGTH}
+      <CommitButton
+        label={loading ? "Saving" : "Save password"}
+        ready={!loading && password.length >= MIN_PASSWORD_LENGTH && confirm.length >= MIN_PASSWORD_LENGTH}
         onPress={() => void save()}
       />
       <TheaterAuthLink label="Sign in" onPress={() => router.replace("/auth/sign-in")} />

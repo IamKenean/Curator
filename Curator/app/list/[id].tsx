@@ -1,4 +1,4 @@
-import { Stack, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useMemo, useState } from "react";
 import { Alert, Dimensions, FlatList, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
@@ -6,6 +6,7 @@ import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CreateListModal } from "../../src/components/lists/CreateListModal";
 import { Screen } from "../../src/components/Screen";
+import { BackTopBar } from "../../src/components/TabTopBar";
 import { SortChip, SortChipRow } from "../../src/components/SortChip";
 import { UserAvatar } from "../../src/components/UserAvatar";
 import {
@@ -157,27 +158,35 @@ export default function ListDetailScreen() {
 
   if (!loading && !list) {
     return (
-      <Screen edges={["left", "right", "bottom"]} contentContainerStyle={styles.screenContent}>
-        <Stack.Screen options={{ title: "List" }} />
+      <Screen
+        edges={["left", "right", "bottom"]}
+        header={<BackTopBar title="List" />}
+        contentContainerStyle={styles.screenContent}
+      >
         <EmptyState title="List not found" body="This list may be private or no longer available." />
       </Screen>
     );
   }
 
   return (
-    <Screen scroll={false} fill edges={["left", "right", "bottom"]} contentContainerStyle={styles.screenContent}>
-      <Stack.Screen
-        options={{
-          title: list?.name ?? "List",
-          headerRight: isOwner
-            ? () => (
-                <Pressable hitSlop={10} onPress={openOwnerActions}>
-                  <Text style={styles.headerAction}>Edit</Text>
-                </Pressable>
-              )
-            : undefined
-        }}
-      />
+    <Screen
+      scroll={false}
+      fill
+      edges={["left", "right", "bottom"]}
+      header={
+        <BackTopBar
+          title={list?.name ?? "List"}
+          right={
+            isOwner ? (
+              <Pressable accessibilityRole="button" hitSlop={10} onPress={openOwnerActions}>
+                <Text style={styles.headerAction}>Edit</Text>
+              </Pressable>
+            ) : undefined
+          }
+        />
+      }
+      contentContainerStyle={styles.screenContent}
+    >
       <View style={styles.wrap}>
         {list ? (
           <View style={styles.metaSection}>

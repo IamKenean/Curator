@@ -7,7 +7,7 @@ import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
 import { fonts, spacing } from "../theme";
-import { Button } from "./Button";
+import { TextAction } from "./TextAction";
 
 type AddFriendsBannerProps = {
   onAddFriends: () => void;
@@ -31,13 +31,12 @@ export function AddFriendsBanner({ onAddFriends }: AddFriendsBannerProps) {
         </Text>
       </View>
       <View style={styles.actions}>
-        <Button title="Find people" onPress={onAddFriends} style={styles.action} />
-        <Button
-          title="Invite"
-          variant="secondary"
+        <TextAction label="Find people" onPress={onAddFriends} />
+        <TextAction
+          label="Invite"
           icon="share-outline"
+          muted
           onPress={() => void shareCuratorInvite(profile?.username)}
-          style={styles.action}
         />
       </View>
     </View>
@@ -104,10 +103,7 @@ function createStyles(colors: ColorScheme) {
     },
     actions: {
       flexDirection: "row",
-      gap: spacing.sm
-    },
-    action: {
-      flex: 1
+      gap: spacing.lg
     }
   });
 }

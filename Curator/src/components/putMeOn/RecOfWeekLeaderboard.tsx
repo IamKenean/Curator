@@ -911,16 +911,14 @@ function createStyles(colors: ColorScheme) {
     },
     emptyPostButton: {
       alignSelf: "flex-start",
-      backgroundColor: colors.text,
+      justifyContent: "center",
       marginTop: spacing.xs,
-      minHeight: 44,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
+      minHeight: 44
     },
     emptyPostButtonText: {
       ...type.uiMedium,
-      color: colors.background,
-      fontSize: 14
+      color: colors.accent,
+      fontSize: 15
     },
     modalOverlay: {
       flex: 1,

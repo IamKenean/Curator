@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Button } from "../../src/components/Button";
+import { CommitButton } from "../../src/components/CommitButton";
 import { TextField } from "../../src/components/TextField";
 import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
 import {
@@ -78,9 +78,9 @@ export default function SignInScreen() {
         value={password}
         onChangeText={setPassword}
       />
-      <Button
-        title={loading ? "Signing in..." : "Sign in"}
-        disabled={loading || !email.trim() || !password}
+      <CommitButton
+        label={loading ? "Signing in" : "Sign in"}
+        ready={!loading && Boolean(email.trim()) && Boolean(password)}
         onPress={() => void signIn()}
       />
       <TheaterAuthLink label="Forgot password" onPress={() => void forgotPassword()} />

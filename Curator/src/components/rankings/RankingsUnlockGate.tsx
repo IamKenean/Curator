@@ -5,7 +5,7 @@ import { RANKINGS_UNLOCK_RATING_COUNT } from "../../lib/titleRatings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
 import { fonts, spacing } from "../../theme";
-import { Button } from "../Button";
+import { TextAction } from "../TextAction";
 
 type RankingsUnlockGateProps = {
   ratingCount: number;
@@ -32,7 +32,7 @@ export function RankingsUnlockGate({ ratingCount, onSearchRate, onGoToInbox }: R
         {ratingCount}/{RANKINGS_UNLOCK_RATING_COUNT}
       </Text>
 
-      <Button title="Search & rate a film" onPress={onSearchRate} />
+      <TextAction label="Search & rate a film" onPress={onSearchRate} />
       {onGoToInbox ? (
         <Pressable onPress={onGoToInbox}>
           <Text style={styles.secondaryCta}>Or rate from your inbox</Text>

@@ -7,7 +7,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { fonts, spacing } from "../theme";
 import type { TmdbSearchResult } from "../types";
-import { Button } from "./Button";
+import { CommitButton } from "./CommitButton";
 import { PosterCard } from "./PosterCard";
 import { StarRatingPicker } from "./StarRatingPicker";
 
@@ -85,9 +85,9 @@ export function QuickRatingModal({
             onFavoriteChange={setIsFavorite}
           />
 
-          <Button
-            title={submitting ? "Saving..." : "Save rating"}
-            disabled={submitting || !stars}
+          <CommitButton
+            label={submitting ? "Saving" : "Save rating"}
+            ready={!submitting && Boolean(stars)}
             onPress={() => void handleSubmit()}
           />
         </View>

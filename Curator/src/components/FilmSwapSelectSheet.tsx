@@ -710,16 +710,13 @@ function createStyles(colors: ColorScheme) {
     },
     secondaryBtn: {
       alignItems: "center",
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
       marginTop: spacing.sm,
       minHeight: 44,
       paddingVertical: spacing.sm
     },
     secondaryBtnText: {
       ...type.uiMedium,
-      color: colors.text,
+      color: colors.accent,
       fontSize: 14
     },
     footer: {
@@ -731,9 +728,6 @@ function createStyles(colors: ColorScheme) {
     },
     primaryBtn: {
       alignItems: "center",
-      backgroundColor: colors.text,
-      borderColor: colors.text,
-      borderWidth: StyleSheet.hairlineWidth,
       justifyContent: "center",
       minHeight: 48,
       paddingHorizontal: spacing.md,
@@ -744,7 +738,7 @@ function createStyles(colors: ColorScheme) {
     },
     primaryBtnText: {
       ...type.uiMedium,
-      color: colors.background,
+      color: colors.accent,
       fontSize: 15
     },
     pressed: {

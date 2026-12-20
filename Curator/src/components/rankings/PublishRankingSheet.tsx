@@ -192,14 +192,15 @@ function createStyles(colors: ColorScheme) {
     },
     publishButton: {
       alignItems: "center",
-      backgroundColor: colors.accent,
-      borderRadius: 999,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      justifyContent: "center",
       marginHorizontal: spacing.lg,
-      paddingVertical: spacing.sm + 2
+      minHeight: 52
     },
     publishButtonText: {
-      color: "#fff",
-      fontSize: 14,
+      color: colors.accent,
+      fontSize: 15,
       fontFamily: fonts.uiMedium,
       fontWeight: "400"
     }

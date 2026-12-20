@@ -498,16 +498,12 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs
     },
     publishButton: {
-      backgroundColor: colors.text,
-      borderColor: colors.text,
-      borderRadius: 2,
-      borderWidth: 1,
-      paddingHorizontal: spacing.sm,
+      paddingHorizontal: spacing.xs,
       paddingVertical: 4
     },
     publishButtonText: {
-      color: colors.background,
-      fontSize: 10,
+      color: colors.accent,
+      fontSize: 12,
       fontFamily: fonts.uiMedium,
       fontWeight: "400"
     },

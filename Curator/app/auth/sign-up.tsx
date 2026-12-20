@@ -1,7 +1,7 @@
 import { router } from "expo-router";
 import { useState } from "react";
 import { Alert } from "react-native";
-import { Button } from "../../src/components/Button";
+import { CommitButton } from "../../src/components/CommitButton";
 import { TextField } from "../../src/components/TextField";
 import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
 import {
@@ -72,9 +72,9 @@ export default function SignUpScreen() {
         value={password}
         onChangeText={setPassword}
       />
-      <Button
-        title={loading ? "Creating..." : "Create account"}
-        disabled={loading || !canSubmit}
+      <CommitButton
+        label={loading ? "Creating" : "Create account"}
+        ready={!loading && canSubmit}
         onPress={() => void signUp()}
       />
       <TheaterAuthLink label="Sign in" onPress={() => router.replace("/auth/sign-in")} />

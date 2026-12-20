@@ -485,7 +485,7 @@ function createStyles(colors: ColorScheme) {
       fontSize: 12
     },
     actions: {
-      gap: spacing.sm
+      gap: 0
     },
     rateBlock: {
       borderTopColor: colors.border,
@@ -512,29 +512,28 @@ function createStyles(colors: ColorScheme) {
     },
     btn: {
       alignItems: "center",
-      borderWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       justifyContent: "center",
-      minHeight: 48,
+      minHeight: 52,
       paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     btnPrimary: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
+      backgroundColor: "transparent"
     },
     btnSecondary: {
-      backgroundColor: colors.background,
-      borderColor: colors.border
+      backgroundColor: "transparent"
     },
     btnPressed: {
-      opacity: 0.86
+      opacity: 0.6
     },
     btnDisabled: {
       opacity: 0.4
     },
     btnPrimaryText: {
       ...type.uiMedium,
-      color: colors.background,
+      color: colors.accent,
       fontSize: 15
     },
     btnSecondaryText: {
