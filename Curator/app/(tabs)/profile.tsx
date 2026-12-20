@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useFocusEffect, useRouter, type Href } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -9,6 +9,8 @@ import { FilmDetailModal } from "../../src/components/FilmDetailModal";
 import { CreateListModal } from "../../src/components/lists/CreateListModal";
 import { ListsPanel } from "../../src/components/lists/ListsPanel";
 import { BackdropStillSheet } from "../../src/components/BackdropStillSheet";
+import { ProfileLayoutSheet, ProfileQuoteSheet } from "../../src/components/ProfileStillSheets";
+import { loadSeenSplashQuoteKeys, loadSplashQuotes } from "../../src/lib/splashQuotes";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
 import { ProfileBackdropStrip } from "../../src/components/ProfileBackdropStrip";
 import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
@@ -37,10 +39,14 @@ import {
 } from "../../src/lib/recommendations";
 import { addToWatchlist, getWatchlist, removeFromWatchlist, type WatchlistItem } from "../../src/lib/watchlist";
 import {
-  getProfileBackdrops,
+  EMPTY_SHOWCASE,
+  getProfileShowcase,
   setProfileBackdropSlot,
+  setProfileQuote,
+  setProfileStillLayout,
   type ProfileBackdropSlot,
-  type ProfileBackdrops
+  type ProfileShowcase,
+  type ProfileStillLayout
 } from "../../src/lib/profileBackdrops";
 import { preloadUserRankings } from "../../src/lib/rankingsPreload";
 import { useAuth } from "../../src/providers/AuthProvider";
@@ -48,7 +54,7 @@ import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../src/theme";
 import type { RatedRecommendation, TrustScore, TmdbSearchResult } from "../../src/types";
-import { showError, showToast } from "../../src/components/Toast";
+import { showError } from "../../src/components/Toast";
 
 type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
 const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
@@ -167,7 +173,10 @@ export default function ProfileScreen() {
   const [editingList, setEditingList] = useState<CuratorList | null>(null);
   const [watchlistSearchOpen, setWatchlistSearchOpen] = useState(false);
   const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
-  const [backdrops, setBackdrops] = useState<ProfileBackdrops>([null, null, null]);
+  const [backdrops, setBackdrops] = useState<ProfileShowcase>(EMPTY_SHOWCASE);
+  const [layoutSheetOpen, setLayoutSheetOpen] = useState(false);
+  const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
+  const [lines, setLines] = useState<{ found: number; total: number } | null>(null);
   const [backdropSlotIndex, setBackdropSlotIndex] = useState<number | null>(null);
   const [backdropSearchOpen, setBackdropSearchOpen] = useState(false);
   const [backdropFilm, setBackdropFilm] = useState<TmdbSearchResult | null>(null);
@@ -188,7 +197,7 @@ export default function ProfileScreen() {
         getSentRecommendations(user.id),
         SHOW_LISTS_IN_BETA ? getUserLists(user.id) : Promise.resolve([]),
         getWatchlist(user.id),
-        getProfileBackdrops(user.id)
+        getProfileShowcase(user.id)
       ]);
       setSent(stats.sent);
       setRated(stats.rated);
@@ -199,6 +208,9 @@ export default function ProfileScreen() {
       setWatchlist(watchlistItems);
       setBackdrops(nextBackdrops);
       void preloadUserRankings(user.id);
+      void Promise.all([loadSplashQuotes(), loadSeenSplashQuoteKeys()])
+        .then(([quotes, seen]) => setLines({ found: Math.min(seen.length, quotes.length), total: quotes.length }))
+        .catch(() => setLines(null));
     } catch (error) {
       showError("Could not load profile", (error as Error).message);
     }
@@ -384,6 +396,30 @@ export default function ProfileScreen() {
     ]);
   }
 
+  async function handleStillLayout(layout: ProfileStillLayout) {
+    setLayoutSheetOpen(false);
+    if (!user || layout === backdrops.layout) {
+      return;
+    }
+    try {
+      setBackdrops(await setProfileStillLayout(user.id, layout));
+    } catch (error) {
+      showError("Could not change layout", (error as Error).message);
+    }
+  }
+
+  async function handleProfileQuote(quote: string | null) {
+    setQuoteSheetOpen(false);
+    if (!user) {
+      return;
+    }
+    try {
+      setBackdrops(await setProfileQuote(user.id, quote));
+    } catch (error) {
+      showError("Could not save line", (error as Error).message);
+    }
+  }
+
   const displayName = profile?.username ?? "curator";
   const favoriteFilm = favoriteFilmFromProfile(profile);
 
@@ -480,11 +516,31 @@ export default function ProfileScreen() {
 
           <ProfileBackdropStrip
             editable
-            slots={backdrops}
+            showcase={backdrops}
             onAdd={openBackdropSlot}
             onPressFilled={openFilledBackdrop}
             onLongPressFilled={confirmBackdropSlot}
+            onEditQuote={() => setQuoteSheetOpen(true)}
+            onChangeLayout={() => setLayoutSheetOpen(true)}
           />
+
+          {lines ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Lines collected, ${lines.found} of ${lines.total}`}
+              onPress={() => router.push("/lines" as Href)}
+              style={({ pressed }) => [styles.ledgerRow, styles.linesRow, pressed && styles.ledgerRowPressed]}
+            >
+              <View style={styles.scoreCopy}>
+                <Text style={styles.friend}>Lines collected</Text>
+                <Text style={styles.scoreMeta}>Splash lines you’ve seen. Tap one to play it again.</Text>
+              </View>
+              <Text style={styles.trustLine}>
+                {lines.found} of {lines.total}
+              </Text>
+              <Ionicons name="chevron-forward" size={14} color={colors.muted} />
+            </Pressable>
+          ) : null}
 
           <View style={styles.block}>
             <Text style={styles.kicker}>Trust</Text>
@@ -591,13 +647,29 @@ export default function ProfileScreen() {
           tmdbId={backdropFilm.id}
           mediaType={backdropFilm.media_type}
           selectedPath={
-            backdropSlotIndex != null ? backdrops[backdropSlotIndex]?.backdropPath ?? null : null
+            backdropSlotIndex != null ? backdrops.slots[backdropSlotIndex]?.backdropPath ?? null : null
           }
           onClose={() => {
             setBackdropFilm(null);
             setBackdropSlotIndex(null);
           }}
           onSelect={(path) => void handleBackdropStill(path)}
+        />
+      ) : null}
+
+      <ProfileLayoutSheet
+        visible={layoutSheetOpen}
+        layout={backdrops.layout}
+        onSelect={(layout) => void handleStillLayout(layout)}
+        onClose={() => setLayoutSheetOpen(false)}
+      />
+      {quoteSheetOpen && backdrops.slots[0] ? (
+        <ProfileQuoteSheet
+          visible
+          filmTitle={backdrops.slots[0].title}
+          quote={backdrops.quote}
+          onSave={(quote) => void handleProfileQuote(quote)}
+          onClose={() => setQuoteSheetOpen(false)}
         />
       ) : null}
 
@@ -709,6 +781,12 @@ function createProfileStyles(colors: ColorScheme) {
       flexDirection: "row",
       gap: spacing.sm,
       paddingVertical: spacing.sm
+    },
+    linesRow: {
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth
     },
     ledgerRowPressed: {
       opacity: 0.88

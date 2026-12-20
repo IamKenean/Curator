@@ -28,9 +28,10 @@ import {
 } from "../../src/lib/recommendations";
 import { closenessPhrase, formatStarRating, trustPhraseFromPercent } from "../../src/lib/ratings";
 import {
-  getProfileBackdrops,
+  EMPTY_SHOWCASE,
+  getProfileShowcase,
   hasProfileBackdrops,
-  type ProfileBackdrops
+  type ProfileShowcase
 } from "../../src/lib/profileBackdrops";
 import { getFriendships, getOtherUser, getUserProfile } from "../../src/lib/social";
 import { confirmBlockUser, getBlockedUserIds, openReportFlow, unblockUser } from "../../src/lib/moderation";
@@ -158,7 +159,7 @@ export default function FriendProfileScreen() {
   const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>("Profile");
   const [loading, setLoading] = useState(true);
   const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
-  const [backdrops, setBackdrops] = useState<ProfileBackdrops>([null, null, null]);
+  const [backdrops, setBackdrops] = useState<ProfileShowcase>(EMPTY_SHOWCASE);
   const [blocked, setBlocked] = useState(false);
   const recentSentGroups = useMemo(
     () => groupRecentSentByTitle(recentPutOns).slice(0, RECENT_PUT_ONS_LIMIT),
@@ -188,7 +189,7 @@ export default function FriendProfileScreen() {
         getRecommendationStats(id),
         getSentRecommendations(id),
         SHOW_LISTS_IN_BETA ? getUserLists(id) : Promise.resolve([]),
-        getProfileBackdrops(id),
+        getProfileShowcase(id),
         getBlockedUserIds(user.id)
       ]);
       setBlocked(blockedIds.has(id));
@@ -349,7 +350,7 @@ export default function FriendProfileScreen() {
               </View>
 
               {hasProfileBackdrops(backdrops) ? (
-                <ProfileBackdropStrip slots={backdrops} />
+                <ProfileBackdropStrip showcase={backdrops} />
               ) : null}
 
               {favoriteFilm ? (

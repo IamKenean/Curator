@@ -28,6 +28,7 @@ import type { ColorScheme } from "../theme/colorSchemes";
 import { POSTER_RADIUS, spacing, type } from "../theme";
 import type { TmdbSearchResult } from "../types";
 import { MovieSearchPanel } from "./MovieSearchModal";
+import { RequestLineSheet } from "./RequestLineSheet";
 import { SplashCustomizeSettings } from "./SplashCustomizeSettings";
 import { ContentSubTabs } from "./ContentSubTabs";
 import { showError, showToast } from "./Toast";
@@ -117,6 +118,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
   const [savingProfile, setSavingProfile] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [importingLetterboxd, setImportingLetterboxd] = useState(false);
+  const [requestLineOpen, setRequestLineOpen] = useState(false);
   const [letterboxdCsv, setLetterboxdCsv] = useState("");
   const [letterboxdFileName, setLetterboxdFileName] = useState<string | null>(null);
   const [letterboxdSummary, setLetterboxdSummary] = useState<LetterboxdImportSummary | null>(null);
@@ -725,6 +727,36 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
                   {activeTab === "Theme" ? themeTab : null}
                   {activeTab === "Splash" ? (
                     <View style={styles.section}>
+                      <View style={styles.row}>
+                        <View style={styles.rowCopy}>
+                          <Text style={styles.rowTitle}>Your lines</Text>
+                          <Text style={styles.rowHint}>Every splash line you’ve collected. Tap one to play it.</Text>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => {
+                            onClose();
+                            router.push("/lines" as Href);
+                          }}
+                          style={styles.smallButton}
+                        >
+                          <Text style={styles.smallButtonText}>Open</Text>
+                        </Pressable>
+                      </View>
+                      <View style={styles.row}>
+                        <View style={styles.rowCopy}>
+                          <Text style={styles.rowTitle}>Request a line</Text>
+                          <Text style={styles.rowHint}>Name a film you want on the splash, and the line if you have it.</Text>
+                        </View>
+                        <Pressable
+                          accessibilityRole="button"
+                          onPress={() => setRequestLineOpen(true)}
+                          style={styles.smallButton}
+                        >
+                          <Text style={styles.smallButtonText}>Request</Text>
+                        </Pressable>
+                      </View>
+                      <RequestLineSheet visible={requestLineOpen} onClose={() => setRequestLineOpen(false)} />
                       <SplashCustomizeSettings
                         hideHeading
                         onPlaySplash={() => {
