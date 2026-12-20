@@ -23,6 +23,22 @@ $$;
 
 grant execute on function public.require_viewer(uuid) to authenticated;
 
+-- Drop before recreating: a live database may hold older versions with different
+-- return columns, which "create or replace" refuses to change. Only other function
+-- bodies call these (no views or policies), so nothing else depends on them.
+-- Execute grants are restored by the block at the end of this file.
+drop function if exists public.viewer_friend_ids(uuid);
+drop function if exists public.get_friends_rated_highly(uuid, numeric);
+drop function if exists public.get_high_trust_friends_picks(uuid);
+drop function if exists public.get_home_feed_bundle(uuid);
+drop function if exists public.get_new_from_friends(uuid);
+drop function if exists public.get_taste_match_picks(uuid);
+drop function if exists public.get_user_rating_count(uuid);
+drop function if exists public.get_friends_top_10_picks(uuid);
+drop function if exists public.get_rankings_arena_custom_lists(uuid);
+drop function if exists public.get_rankings_arena_rankings(uuid);
+drop function if exists public.get_put_me_on_leaderboard(uuid);
+
 -- viewer_friend_ids (from home-feed.sql)
 create or replace function public.viewer_friend_ids(viewer_id uuid)
 returns setof uuid
