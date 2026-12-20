@@ -40,7 +40,7 @@ function ThemedStack() {
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="sent" options={{ title: "Sent" }} />
       <Stack.Screen name="rated" options={{ title: "Rated" }} />
-      <Stack.Screen name="lines" options={{ title: "Lines" }} />
+      <Stack.Screen name="lines" options={{ headerShown: false }} />
       <Stack.Screen name="responses" options={{ title: "Responses" }} />
       <Stack.Screen name="category/[slug]" options={{ title: "Browse" }} />
       <Stack.Screen name="list/[id]" options={{ title: "List" }} />
