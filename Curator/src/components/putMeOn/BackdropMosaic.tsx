@@ -1,4 +1,5 @@
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
 import { pickMosaicTiles } from "../../lib/putMeOnMosaics";
 
 const MOSAIC_COLUMNS = 2;
@@ -36,7 +37,7 @@ function Tile({
 }) {
   const frameStyle = { width: widthPct as `${number}%`, height };
 
-  const image = <Image resizeMode="cover" source={{ uri }} style={styles.image} />;
+  const image = <Image contentFit="cover" source={{ uri }} style={styles.image} />;
 
   if (!onPress) {
     return <View style={[styles.tileFrame, frameStyle]}>{image}</View>;
@@ -164,7 +165,7 @@ export function BackdropMosaic({
         rows.map((row, rowIndex) => (
           <View key={`row-${rowIndex}`} style={styles.row}>
             {row.map((uri, columnIndex) => (
-              <Image key={`${uri}-${columnIndex}`} resizeMode="cover" source={{ uri }} style={styles.legacyTile} />
+              <Image key={`${uri}-${columnIndex}`} contentFit="cover" source={{ uri }} style={styles.legacyTile} />
             ))}
             {row.length === 1 ? <View style={styles.legacyTile} /> : null}
           </View>

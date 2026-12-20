@@ -2,14 +2,13 @@ import * as Notifications from "expo-notifications";
 import { useRouter } from "expo-router";
 import { createContext, useContext, useEffect, type PropsWithChildren } from "react";
 import { AppState } from "react-native";
-import { deliverPendingPutMeOnNotifications } from "../lib/putMeOnNotifications";
 import {
   configureNotifications,
   ensureNotificationPermissions,
-  notifyRecommendationReceived,
   syncInboxNotifications,
   type InboxNotificationItem
 } from "../lib/notifications";
+import { registerPushToken } from "../lib/pushTokens";
 import { getIncomingPendingRecommendations } from "../lib/recommendations";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "./AuthProvider";
@@ -31,7 +30,6 @@ async function syncPendingInboxNotifications(userId: string) {
     const pending = await getIncomingPendingRecommendations(userId);
     const withSenders = await Promise.all(pending.map((item) => attachSenderProfile(item)));
     await syncInboxNotifications(withSenders);
-    await deliverPendingPutMeOnNotifications(userId);
   } catch (error) {
     console.warn("Notification sync skipped:", (error as Error).message);
   }
@@ -49,9 +47,17 @@ export function NotificationProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
-      const type = response.notification.request.content.data?.type;
-      if (type === "put_me_on_request") {
+      const data = response.notification.request.content.data as
+        | { type?: string; fromUserId?: string }
+        | undefined;
+      const type = data?.type;
+      if (type === "put_me_on_request" || type === "put_me_on_response") {
         router.push("/(tabs)/search");
+        return;
+      }
+
+      if (type === "new_friend" && data?.fromUserId) {
+        router.push({ pathname: "/user/[id]", params: { id: data.fromUserId } });
         return;
       }
 
@@ -68,16 +74,20 @@ export function NotificationProvider({ children }: PropsWithChildren) {
 
     let active = true;
 
-    async function handleIncomingRecommendation(recommendation: InboxNotificationItem) {
-      const item = await attachSenderProfile(recommendation);
-      if (!active) {
-        return;
+    // Pushes for new recommendations, Put Me On and friends come from the server
+    // (supabase/push-notifications.sql). Here: permission, this phone's token, and reminders.
+    void ensureNotificationPermissions().then((granted) => {
+      if (granted && active) {
+        void registerPushToken();
       }
+    });
 
-      await notifyRecommendationReceived(item);
-    }
-
-    void ensureNotificationPermissions();
+    // Expo can rotate the token; register the new one.
+    const tokenSubscription = Notifications.addPushTokenListener(() => {
+      if (active) {
+        void registerPushToken();
+      }
+    });
 
     const syncTimer = setTimeout(() => {
       if (active) {
@@ -91,31 +101,11 @@ export function NotificationProvider({ children }: PropsWithChildren) {
       }
     });
 
-    const channel = supabase
-      .channel(`recommendations-inbox-${user.id}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "recommendations",
-          filter: `to_user_id=eq.${user.id}`
-        },
-        (payload) => {
-          void handleIncomingRecommendation(payload.new as InboxNotificationItem);
-        }
-      )
-      .subscribe((status) => {
-        if (status === "CHANNEL_ERROR" || status === "TIMED_OUT") {
-          void supabase.removeChannel(channel);
-        }
-      });
-
     return () => {
       active = false;
       clearTimeout(syncTimer);
+      tokenSubscription.remove();
       appStateSubscription.remove();
-      void supabase.removeChannel(channel);
     };
   }, [user]);
 

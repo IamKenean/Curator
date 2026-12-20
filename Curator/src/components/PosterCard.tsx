@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Ionicons } from "@expo/vector-icons";
-import { Image, StyleSheet, TouchableOpacity, View } from "react-native";
+import { Image } from "expo-image";
+import { StyleSheet, TouchableOpacity, View } from "react-native";
 import { Text } from "./AppText";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";

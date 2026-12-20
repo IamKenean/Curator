@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActionSheetIOS, Alert, Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { ActionSheetIOS, Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { EmptyState } from "../../src/components/EmptyState";

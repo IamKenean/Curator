@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../AppText";
 import type { ArenaFilmRef, HotSeatCard } from "../../../lib/rankingsArenaTypes";
 import { isLightSurface } from "../../../lib/colorUtils";
@@ -100,7 +101,7 @@ export function HotSeatArenaCard({ hotSeat, onPress, onOpenProfile, onOpenFilm }
                 setBackdropFailed(true);
               }
             }}
-            resizeMode="cover"
+            contentFit="cover"
             source={{ uri: stillUri }}
             style={styles.still}
           />

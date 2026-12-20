@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { isLightSurface } from "../../lib/colorUtils";
 import { timeAgoLabel } from "../../lib/friendsFeed";
@@ -223,7 +224,7 @@ function ReviewCard({
                 setBackdropFailed(true);
               }
             }}
-            resizeMode="cover"
+            contentFit="cover"
             source={{ uri: stillUri }}
             style={styles.still}
           />

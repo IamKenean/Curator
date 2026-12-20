@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { backdropBaseUrl, POSTER_RADIUS } from "../theme";
@@ -41,7 +42,7 @@ export function ProfileBackdropStrip({
               style={styles.cell}
             >
               <Image
-                resizeMode="cover"
+                contentFit="cover"
                 source={{ uri: `${backdropBaseUrl}${slot.backdropPath}` }}
                 style={styles.still}
               />

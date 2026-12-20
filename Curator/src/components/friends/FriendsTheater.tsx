@@ -1,6 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Animated, Alert, Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Animated, Alert, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import {
   buildFriendsTheaterHouse,
@@ -331,7 +332,7 @@ export function FriendsTheater({
                         setBackdropFailed(true);
                       }
                     }}
-                    resizeMode="cover"
+                    contentFit="cover"
                     source={{ uri: screenUri }}
                     style={styles.banner}
                   />

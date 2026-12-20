@@ -1,13 +1,14 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../AppText";
 import { isLightSurface } from "../../../lib/colorUtils";
 import { getTmdbTitleDetail } from "../../../lib/tmdb";
 import type { ArenaRankedFilm } from "../../../lib/rankingsArenaTypes";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { POSTER_RADIUS, backdropBaseUrl, posterBaseUrl, spacing, type } from "../../../theme";
+import { POSTER_RADIUS, backdropBaseUrl, posterLargeBaseUrl, spacing, type } from "../../../theme";
 import type { TmdbTitleDetail } from "../../../types";
 
 export const FEATURED_RANK_CARD_WIDTH_FIRST = 200;
@@ -70,7 +71,7 @@ export function FeaturedRankingFilmCard({ film, first = false, onPress }: Featur
     };
   }, [film.media_type, film.tmdb_id]);
 
-  const posterUri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
+  const posterUri = film.poster_path ? `${posterLargeBaseUrl}${film.poster_path}` : undefined;
   const backdropUri = detail?.backdrop_path ? `${backdropBaseUrl}${detail.backdrop_path}` : null;
   const yearLabel = film.year && film.year !== "Unknown" ? film.year : null;
   const overview = detail?.overview ?? "";
@@ -98,9 +99,9 @@ export function FeaturedRankingFilmCard({ film, first = false, onPress }: Featur
 
       <View style={[styles.hero, { height: heroHeight }]} pointerEvents="none">
         {backdropUri ? (
-          <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.banner} />
+          <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} />
         ) : posterUri ? (
-          <Image resizeMode="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
+          <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
         ) : (
           <View style={[styles.banner, styles.bannerFallback]} />
         )}

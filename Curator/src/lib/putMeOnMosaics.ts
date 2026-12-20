@@ -1,7 +1,7 @@
 import { getDiscoveryBackdropUris, getTmdbPrimaryBackdrop, getTmdbTitle } from "./tmdb";
 import { getAllUserRankingTitles } from "./userRankings";
 import { supabase } from "./supabase";
-import { backdropBaseUrl, posterBaseUrl } from "../theme";
+import { backdropBaseUrl, posterLargeBaseUrl } from "../theme";
 import type { MediaType } from "../types";
 
 const POOL_CAP = 16;
@@ -22,14 +22,14 @@ export async function uriForTitle(tmdbId: number, mediaType: MediaType, posterPa
     return `${backdropBaseUrl}${backdrop}`;
   }
   if (posterPath) {
-    return `${posterBaseUrl}${posterPath}`;
+    return `${posterLargeBaseUrl}${posterPath}`;
   }
   const title = await getTmdbTitle(tmdbId, mediaType).catch(() => null);
-  return title?.poster_path ? `${posterBaseUrl}${title.poster_path}` : null;
+  return title?.poster_path ? `${posterLargeBaseUrl}${title.poster_path}` : null;
 }
 
 function posterUri(path?: string | null) {
-  return path ? `${posterBaseUrl}${path}` : null;
+  return path ? `${posterLargeBaseUrl}${path}` : null;
 }
 
 /**
@@ -132,7 +132,7 @@ async function urisFromSlots(slots: { tmdb_id: number; media_type: MediaType; po
   const uris = await Promise.all(
     picked.map(async (slot) => {
       if (slot.poster_path) {
-        return `${posterBaseUrl}${slot.poster_path}`;
+        return `${posterLargeBaseUrl}${slot.poster_path}`;
       }
       return uriForTitle(slot.tmdb_id, slot.media_type, slot.poster_path).catch(() => null);
     })

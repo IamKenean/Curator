@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { listTmdbBackdrops } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
@@ -88,7 +89,7 @@ export function BackdropStillSheet({
                     style={[styles.cell, selected && styles.cellSelected]}
                   >
                     <Image
-                      resizeMode="cover"
+                      contentFit="cover"
                       source={{ uri: `${backdropBaseUrl}${path}` }}
                       style={styles.still}
                     />

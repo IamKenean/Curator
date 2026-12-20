@@ -1,5 +1,6 @@
 import { useMemo } from "react";
-import { Image, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import type { PublishedRankingFilm } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";

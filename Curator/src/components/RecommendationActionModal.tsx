@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "expo-image";
 import {
-  Image,
   KeyboardAvoidingView,
   Modal,
   Platform,
@@ -185,7 +185,7 @@ export function RecommendationActionModal({
                           setBackdropFailed(true);
                         }
                       }}
-                      resizeMode="cover"
+                      contentFit="cover"
                       source={{ uri: stillUri }}
                       style={styles.still}
                     />

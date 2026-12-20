@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Dimensions, Image, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { ActivityIndicator, Alert, Dimensions, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTmdbTitleDetail } from "../lib/tmdb";
@@ -211,9 +212,9 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
           <View style={[styles.hero, { height: heroHeight }]}>
             <View style={styles.bannerClip} pointerEvents="none">
               {backdropUri ? (
-                <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.banner} />
+                <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} />
               ) : posterUri ? (
-                <Image resizeMode="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={10} />
+                <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={10} />
               ) : (
                 <View style={[styles.banner, styles.bannerFallback]} />
               )}

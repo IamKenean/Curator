@@ -2,7 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { parseQuoteSource, splashBackdropUri } from "./splashRankingStartup";
 import { FINAL_SPLASH_QUOTE, ORIGINAL_CURATOR_QUOTE, splashQuoteKey, type SplashQuote } from "./splashQuotes";
 import { getTmdbPrimaryBackdrop, searchTmdb } from "./tmdb";
-import { posterBaseUrl } from "../theme";
+import { posterLargeBaseUrl } from "../theme";
 
 const CACHE_KEY = "curator.quoteBanner.v1";
 const LOOKUP_MS = 2200;
@@ -92,7 +92,7 @@ async function lookupBannerUri(quote: SplashQuote): Promise<string | null> {
   }
 
   if (match.poster_path) {
-    return `${posterBaseUrl}${match.poster_path}`;
+    return `${posterLargeBaseUrl}${match.poster_path}`;
   }
 
   return null;

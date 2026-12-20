@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { getTmdbTitleDetail } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
@@ -61,11 +62,11 @@ export function FilmSynopsisPreviewModal({
         <View style={styles.card}>
           <View style={styles.hero}>
             {backdropUri ? (
-              <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.heroBackdrop} />
+              <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.heroBackdrop} />
             ) : posterUri ? (
               <Image
                 blurRadius={12}
-                resizeMode="cover"
+                contentFit="cover"
                 source={{ uri: posterUri }}
                 style={styles.heroBackdrop}
               />

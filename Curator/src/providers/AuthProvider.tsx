@@ -5,6 +5,7 @@ import { deleteMyAccount } from "../lib/account";
 import { clearNotificationStateForSignOut } from "../lib/notifications";
 import { invalidateUserRankingsCache, preloadUserRankings } from "../lib/rankingsPreload";
 import { clearPutMeOnNotificationStateForSignOut } from "../lib/putMeOnNotifications";
+import { unregisterPushToken } from "../lib/pushTokens";
 import type { UserProfile } from "../types";
 
 type AuthContextValue = {
@@ -20,7 +21,9 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
+/** Runs before the Supabase sign-out, while the session can still remove this phone's push token. */
 async function clearLocalUserState(userId: string | undefined) {
+  await unregisterPushToken();
   await clearNotificationStateForSignOut();
   if (userId) {
     await clearPutMeOnNotificationStateForSignOut(userId);

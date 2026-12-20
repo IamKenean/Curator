@@ -1,6 +1,7 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
-import { Dimensions, Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Dimensions, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { isLightSurface } from "../../lib/colorUtils";
 import type { FriendsComparatorPage } from "../../lib/friendsComparator";
@@ -124,9 +125,9 @@ function Still({
   return (
     <View style={[styles.bannerClip, { height }]}>
       {media.backdropUri ? (
-        <Image resizeMode="cover" source={{ uri: media.backdropUri }} style={styles.banner} />
+        <Image contentFit="cover" source={{ uri: media.backdropUri }} style={styles.banner} />
       ) : media.posterUri ? (
-        <Image blurRadius={12} resizeMode="cover" source={{ uri: media.posterUri }} style={styles.banner} />
+        <Image blurRadius={12} contentFit="cover" source={{ uri: media.posterUri }} style={styles.banner} />
       ) : (
         <View style={[styles.banner, styles.bannerFallback]} />
       )}

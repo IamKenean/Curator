@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
@@ -18,7 +19,6 @@ import { Screen } from "../../src/components/Screen";
 import { loadFilmSwap, type FilmSwap, type FilmSwapState } from "../../src/lib/filmSwaps";
 import { getPutMeOnFeed, type PutMeOnFeed, type PutMeOnSort } from "../../src/lib/putMeOnFeed";
 import { loadPutMeOnMosaicPools } from "../../src/lib/putMeOnMosaics";
-import { queuePutMeOnRequestNotifications } from "../../src/lib/putMeOnNotifications";
 import {
   createPutMeOnRequest,
   deletePutMeOnRequest,
@@ -174,17 +174,8 @@ export default function PutMeOnScreen() {
     }
 
     try {
-      const created = await createPutMeOnRequest(user.id, input);
-      const recipientIds =
-        input.audience === "all_friends" ? friends.map((friend) => friend.id) : input.friendIds;
-
-      await queuePutMeOnRequestNotifications(recipientIds, {
-        requestId: created.id,
-        fromUserId: user.id,
-        fromUsername: profile?.username ?? "curator",
-        prompt: input.prompt.trim()
-      });
-
+      // The server pushes the request to the friends it's aimed at.
+      await createPutMeOnRequest(user.id, input);
       await load();
     } catch (error) {
       Alert.alert("Could not create request", (error as Error).message);

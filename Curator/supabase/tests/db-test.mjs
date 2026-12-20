@@ -3,6 +3,7 @@
 //   1. lockdown    feed RPCs allow your own id, refuse others' ids and logged-out callers
 //   2. moderation  block/unblock/report rules hold in the database itself
 //   3. deletion    delete_my_account removes the caller and their data, nobody else's
+//   4. push        the right people get pushes, tokens stay private, nobody can send pushes directly
 // Exits 1 when any file fails to apply or any check fails.
 //
 // Usage: npm run test:db            (from Curator/)
@@ -27,7 +28,7 @@ const ORDER = [
   "put-me-on-leaderboard.sql", "trust-score-precision.sql", "recalculate-trust.sql",
   "rec-of-week.sql", "rec-of-week-still.sql", "notifications-realtime.sql",
   "instant-friends.sql", "onboarding-swaps.sql", "film-swap-week.sql",
-  "delete-account.sql", "moderation.sql", "lock-down-rpcs.sql"
+  "delete-account.sql", "moderation.sql", "push-notifications.sql", "lock-down-rpcs.sql"
 ];
 
 // What Supabase provides before any of our files run.
@@ -60,12 +61,22 @@ alter table storage.objects enable row level security;
 create function storage.foldername(name text) returns text[] language sql immutable as
   $$ select string_to_array(name, '/') $$;
 grant usage on schema storage to anon, authenticated;
+-- pg_net stand-in: records each request instead of sending it.
+create schema net;
+create table net._http_response (id bigint primary key, status_code int, content text, created timestamptz default now());
+create table net.test_calls (id bigserial primary key, url text, body jsonb);
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}',
+  headers jsonb default '{}', timeout_milliseconds int default 5000) returns bigint
+  language sql as $$ insert into net.test_calls (url, body) values (url, body) returning id $$;
 `;
 
 const ALICE = "11111111-1111-4111-8111-111111111111";
 const BOB = "22222222-2222-4222-8222-222222222222";
 const CAROL = "33333333-3333-4333-8333-333333333333";
 const DAVE = "44444444-4444-4444-8444-444444444444";
+const ERIN = "55555555-5555-4555-8555-555555555555";
+const FRANK = "66666666-6666-4666-8666-666666666666";
+const GRACE = "77777777-7777-4777-8777-777777777777";
 
 const db = new PGlite({ extensions: { pgcrypto, pg_trgm } });
 const failures = [];
@@ -250,6 +261,92 @@ const leftoverTotal = Object.values(leftovers).reduce((sum, n) => sum + n, 0);
 record(leftoverTotal === 0, "all of dave's data is gone", leftoverTotal ? JSON.stringify(leftovers) : "");
 const usersAfter = (await db.query(`select count(*)::int as n from public.users`)).rows[0].n;
 record(usersAfter === usersBefore - 1, "nobody else was deleted", `${usersBefore} -> ${usersAfter} users`);
+
+// ---------------------------------------------------------------------------
+log("\n4. Push notifications");
+await addUser(ERIN, "erin");
+await addUser(FRANK, "frank");
+await addUser(GRACE, "grace");
+const ERIN_TOKEN = "ExponentPushToken[erin-phone]";
+const FRANK_TOKEN = "ExponentPushToken[frank-phone]";
+const lastCall = async () => (await db.query(`select coalesce(max(id), 0)::int as id from net.test_calls`)).rows[0].id;
+/** Who got a push since call id `after`: [{to, title, body, type}] */
+const pushesSince = async (after) =>
+  (await db.query(`select body from net.test_calls where id > $1 order by id`, [after])).rows.flatMap((r) =>
+    r.body.map((m) => ({ to: m.to, title: m.title, body: m.body, type: m.data?.type }))
+  );
+
+expect("logged out cannot register a token", await asAnon("select public.register_push_token($1)", [ERIN_TOKEN]), false);
+expect("junk token refused", await asUser(ERIN, "select public.register_push_token($1)", ["hello"]), false);
+expect("erin registers her phone", await asUser(ERIN, "select public.register_push_token($1, 'ios')", [ERIN_TOKEN]), true);
+expect("frank registers his phone", await asUser(FRANK, "select public.register_push_token($1, 'ios')", [FRANK_TOKEN]), true);
+const frankSees = await asUser(FRANK, "select token from public.push_tokens");
+record(frankSees.ok && frankSees.rows.length === 1 && frankSees.rows[0].token === FRANK_TOKEN,
+  "tokens are private to their owner", `${frankSees.rows?.length ?? "?"} visible`);
+expect("cannot write tokens directly",
+  await asUser(FRANK, "insert into public.push_tokens (token, user_id) values ('ExponentPushToken[x]', $1)", [ERIN]), false);
+expect("cannot call send_push",
+  await asUser(FRANK, "select private.send_push($1, 't', 'b', '{}')", [ERIN]), false);
+
+let mark = await lastCall();
+await asUser(FRANK, `insert into public.friendships (user_id, friend_id, status) values ($1, $2, 'accepted')`, [FRANK, ERIN]);
+let got = await pushesSince(mark);
+record(got.length === 1 && got[0].to === ERIN_TOKEN && got[0].type === "new_friend" && got[0].body.includes("@frank"),
+  "new friend: erin is told frank added her", JSON.stringify(got));
+
+mark = await lastCall();
+expect("frank recommends to erin", await recommend(FRANK, ERIN), true);
+got = await pushesSince(mark);
+record(got.length === 1 && got[0].to === ERIN_TOKEN && got[0].type === "received",
+  "recommendation: only erin is pushed", JSON.stringify(got));
+
+await befriend(FRANK, GRACE);
+expect("grace registers her phone",
+  await asUser(GRACE, "select public.register_push_token($1)", ["ExponentPushToken[grace-phone]"]), true);
+expect("erin turns off Put Me On pushes",
+  await asUser(ERIN, "update public.users set push_put_me_on = false where id = $1", [ERIN]), true);
+mark = await lastCall();
+const frankRequest = await asUser(FRANK,
+  `insert into public.put_me_on_requests (owner_id, prompt, expires_at) values ($1, 'cozy anime', now() + interval '3 days') returning id`, [FRANK]);
+got = await pushesSince(mark);
+record(got.length === 1 && got[0].to === "ExponentPushToken[grace-phone]" && got[0].type === "put_me_on_request",
+  "request: friends pushed, opted-out erin skipped", JSON.stringify(got));
+expect("erin turns Put Me On pushes back on",
+  await asUser(ERIN, "update public.users set push_put_me_on = true where id = $1", [ERIN]), true);
+
+mark = await lastCall();
+await asUser(FRANK,
+  `insert into public.put_me_on_requests (owner_id, prompt, audience, friend_ids, expires_at)
+   values ($1, 'one for grace', 'selected', array[$2::uuid], now() + interval '3 days')`, [FRANK, GRACE]);
+got = await pushesSince(mark);
+record(got.length === 1 && got[0].to === "ExponentPushToken[grace-phone]",
+  "selected request: only the chosen friend", JSON.stringify(got.map((g) => g.to)));
+
+mark = await lastCall();
+expect("erin answers frank's request",
+  await asUser(ERIN, `insert into public.put_me_on_responses (request_id, from_user_id, tmdb_id, media_type) values ($1, $2, 129, 'movie')`,
+    [frankRequest.rows?.[0]?.id, ERIN]), true);
+got = await pushesSince(mark);
+record(got.length === 1 && got[0].to === FRANK_TOKEN && got[0].type === "put_me_on_response" && got[0].body.includes("cozy anime"),
+  "answer: request owner frank is pushed", JSON.stringify(got));
+
+// Expo says erin's phone is gone: the next send removes her token.
+const erinSend = (await db.query(`select request_id from private.push_sends where $1 = any(tokens) order by request_id desc limit 1`, [ERIN_TOKEN])).rows[0];
+await db.query(`insert into net._http_response (id, status_code, content) values ($1, 200, $2)`, [
+  erinSend?.request_id ?? -1,
+  JSON.stringify({ data: [{ status: "error", details: { error: "DeviceNotRegistered" } }] })
+]);
+await recommend(ERIN, FRANK);
+const erinTokens = (await db.query(`select count(*)::int as n from public.push_tokens where token = $1`, [ERIN_TOKEN])).rows[0].n;
+record(erinTokens === 0, "unregistered phones are pruned", `${erinTokens} left`);
+
+expect("frank cannot remove grace's token (no error, no effect)",
+  await asUser(FRANK, "select public.unregister_push_token($1)", ["ExponentPushToken[grace-phone]"]), true);
+const graceLeft = (await db.query(`select count(*)::int as n from public.push_tokens where user_id = $1`, [GRACE])).rows[0].n;
+record(graceLeft === 1, "other people's tokens survive unregister", `${graceLeft} left`);
+expect("frank signs out", await asUser(FRANK, "select public.unregister_push_token($1)", [FRANK_TOKEN]), true);
+const frankLeft = (await db.query(`select count(*)::int as n from public.push_tokens where user_id = $1`, [FRANK])).rows[0].n;
+record(frankLeft === 0, "sign-out removes your token", `${frankLeft} left`);
 
 // ---------------------------------------------------------------------------
 if (failures.length) {

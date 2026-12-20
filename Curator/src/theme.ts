@@ -20,5 +20,12 @@ export function posterHeight(width: number = POSTER_CARD_WIDTH) {
   return width * POSTER_ASPECT;
 }
 
-export const posterBaseUrl = "https://image.tmdb.org/t/p/w500";
+/** 342px wide: sharp for posters up to ~114pt on a 3x screen, which covers most of the app. */
+export const posterBaseUrl = "https://image.tmdb.org/t/p/w342";
+/** 500px wide, for the few posters drawn larger than ~114pt (heroes, featured cards, mosaics). */
+export const posterLargeBaseUrl = "https://image.tmdb.org/t/p/w500";
+
+export function posterBaseUrlFor(width: number) {
+  return width > 114 ? posterLargeBaseUrl : posterBaseUrl;
+}
 export const backdropBaseUrl = "https://image.tmdb.org/t/p/w780";

@@ -87,7 +87,13 @@ async function tmdbFetch<T>(path: string, params: Record<string, string> = {}): 
   url.searchParams.set("api_key", env.tmdbApiKey);
   Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
 
-  const response = await fetch(url.toString());
+  let response = await fetch(url.toString());
+  if (response.status === 429) {
+    // Screens load films in parallel; back off once if TMDB rate-limits a burst.
+    const waitSeconds = Number(response.headers.get("Retry-After")) || 1;
+    await new Promise((resolve) => setTimeout(resolve, Math.min(waitSeconds, 5) * 1000));
+    response = await fetch(url.toString());
+  }
   if (!response.ok) {
     throw new Error(`TMDB request failed: ${response.status}`);
   }
@@ -109,15 +115,23 @@ export async function searchTmdb(query: string): Promise<TmdbSearchResult[]> {
   return data.results.map(normalizeResult).filter((item): item is TmdbSearchResult => Boolean(item)).slice(0, 20);
 }
 
-const titleCache = new Map<string, TmdbSearchResult>();
+// Holds the pending request too, so two callers asking for the same film share one fetch.
+const titleCache = new Map<string, Promise<TmdbSearchResult>>();
 
-export async function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<TmdbSearchResult> {
+export function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<TmdbSearchResult> {
   const cacheKey = `${mediaType}-${tmdbId}`;
   const cached = titleCache.get(cacheKey);
   if (cached) {
     return cached;
   }
 
+  const request = fetchTmdbTitle(tmdbId, mediaType);
+  titleCache.set(cacheKey, request);
+  request.catch(() => titleCache.delete(cacheKey));
+  return request;
+}
+
+async function fetchTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<TmdbSearchResult> {
   const item = await tmdbFetch<RawTmdbResult>(`/${mediaType}/${tmdbId}`);
   const title =
     normalizeResult({ ...item, media_type: mediaType }) ?? {
@@ -129,7 +143,6 @@ export async function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promis
       overview: null
     };
 
-  titleCache.set(cacheKey, title);
   return title;
 }
 

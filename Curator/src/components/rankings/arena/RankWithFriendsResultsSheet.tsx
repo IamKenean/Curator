@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../AppText";
 import type {
   ArenaFilmRef,

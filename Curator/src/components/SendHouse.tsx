@@ -1,8 +1,8 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { Image } from "expo-image";
 import {
   ActivityIndicator,
-  Image,
   Keyboard,
   Pressable,
   ScrollView,
@@ -22,7 +22,7 @@ import { SplashQuoteBody } from "./SplashQuoteBody";
 import { getTmdbTitleDetail, listTmdbBackdrops, searchTmdb } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { backdropBaseUrl, posterBaseUrl, spacing, type } from "../theme";
+import { backdropBaseUrl, posterBaseUrl, posterLargeBaseUrl, spacing, type } from "../theme";
 import type { TmdbSearchResult, TmdbTitleDetail, UserProfile } from "../types";
 
 const SCREEN_HEIGHT = 220;
@@ -261,7 +261,7 @@ export function SendHouse({
     };
   }, [selectedTitle]);
 
-  const posterUri = selectedTitle?.poster_path ? `${posterBaseUrl}${selectedTitle.poster_path}` : undefined;
+  const posterUri = selectedTitle?.poster_path ? `${posterLargeBaseUrl}${selectedTitle.poster_path}` : undefined;
   const backdropUris = backdropPaths.map((path) => `${backdropBaseUrl}${path}`);
   const screenUris = backdropUris.length > 0 ? backdropUris : posterUri ? [posterUri] : [];
   const usingPosterFallback = backdropUris.length === 0 && Boolean(posterUri);
@@ -427,7 +427,7 @@ export function SendHouse({
                   <Image
                     key={`still-${stillIndex}`}
                     blurRadius={usingPosterFallback ? 12 : 0}
-                    resizeMode="cover"
+                    contentFit="cover"
                     source={{ uri }}
                     style={{ height: SCREEN_HEIGHT, width: screenWidth }}
                   />

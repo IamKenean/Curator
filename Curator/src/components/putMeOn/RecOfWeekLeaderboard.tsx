@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "expo-image";
 import {
   ActivityIndicator,
   Alert,
   Dimensions,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -318,9 +318,9 @@ function RecOfWeekLeaderCard({
         >
           <View style={styles.leaderBannerClip} pointerEvents="none">
             {backdropUri ? (
-              <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.leaderBanner} />
+              <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.leaderBanner} />
             ) : posterUri ? (
-              <Image resizeMode="cover" source={{ uri: posterUri }} style={styles.leaderBanner} blurRadius={10} />
+              <Image contentFit="cover" source={{ uri: posterUri }} style={styles.leaderBanner} blurRadius={10} />
             ) : (
               <View style={[styles.leaderBanner, styles.leaderBannerFallback]} />
             )}

@@ -1,7 +1,8 @@
 import { openReportFlow } from "../../lib/moderation";
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo, type ComponentProps } from "react";
-import { Image, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { formatStarRating } from "../../lib/ratings";
 import { timeAgoLabel } from "../../lib/friendsFeed";

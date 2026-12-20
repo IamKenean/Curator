@@ -28,6 +28,22 @@ function filmKey(tmdbId: number, mediaType: string) {
   return `${mediaType}-${tmdbId}`;
 }
 
+type HydrateFilm = (tmdbId: number, mediaType: MediaType) => Promise<ArenaFilmRef | null>;
+
+/** Looks up every film at once and keeps the found ones in their original order. */
+async function hydrateAll(refs: { tmdb_id: number; media_type: string }[], hydrateFilm: HydrateFilm) {
+  const films = await Promise.all(refs.map((ref) => hydrateFilm(ref.tmdb_id, ref.media_type as MediaType)));
+  return films.filter((film): film is ArenaFilmRef => film !== null);
+}
+
+async function hydrateRanked(rows: RawRankingRow[], hydrateFilm: HydrateFilm): Promise<ArenaRankedFilm[]> {
+  const films = await Promise.all(rows.map((row) => hydrateFilm(row.tmdb_id, row.media_type as MediaType)));
+  return rows.flatMap((row, index) => {
+    const film = films[index];
+    return film ? [{ ...film, rank_position: row.rank_position }] : [];
+  });
+}
+
 function friendRef(row: RawRankingRow): ArenaFriendRef {
   return {
     user_id: row.user_id,
@@ -69,23 +85,27 @@ async function buildAsync(input: {
   const friendIds = [...new Set(input.rankings.map((row) => row.user_id).filter((id) => id !== input.userId))];
   const myProfile = myRows[0];
 
-  const tasteMatches = await buildTasteMatches(input.userId, myAllTime, input.rankings, input.hydrateFilm);
-  const rankWithFriends = await buildPrompts(input.prompts, input.hydrateFilm);
-  const edgesOut = await buildEdgesOut(myAllTime, input.rankings, friendIds, input.hydrateFilm);
-  const featuredRanking = await buildFeaturedRanking({
-    userId: input.userId,
-    username: myProfile?.username ?? "you",
-    avatar_url: myProfile?.avatar_url ?? null,
-    customLists: input.customLists,
-    rankings: input.rankings,
-    prompts: input.prompts,
-    devFeatured: input.devFeatured,
-    publishedFeatured: input.publishedFeatured,
-    hydrateFilm: input.hydrateFilm
-  });
-  const hotSeat = await buildHotSeat(input.rankings, friendIds, input.hydrateFilm);
-  const rankedDisagreements = await buildDisagreements(myAllTime, input.rankings, friendIds, input.hydrateFilm);
-  const tasteTrails = await buildTasteTrails(myAllTime, input.rankings, input.customLists, input.hydrateFilm);
+  // Every section is independent, so build them side by side instead of one after another.
+  const [tasteMatches, rankWithFriends, edgesOut, featuredRanking, hotSeat, rankedDisagreements, tasteTrails] =
+    await Promise.all([
+      buildTasteMatches(input.userId, myAllTime, input.rankings, input.hydrateFilm),
+      buildPrompts(input.prompts, input.hydrateFilm),
+      buildEdgesOut(myAllTime, input.rankings, friendIds, input.hydrateFilm),
+      buildFeaturedRanking({
+        userId: input.userId,
+        username: myProfile?.username ?? "you",
+        avatar_url: myProfile?.avatar_url ?? null,
+        customLists: input.customLists,
+        rankings: input.rankings,
+        prompts: input.prompts,
+        devFeatured: input.devFeatured,
+        publishedFeatured: input.publishedFeatured,
+        hydrateFilm: input.hydrateFilm
+      }),
+      buildHotSeat(input.rankings, friendIds, input.hydrateFilm),
+      buildDisagreements(myAllTime, input.rankings, friendIds, input.hydrateFilm),
+      buildTasteTrails(myAllTime, input.rankings, input.customLists, input.hydrateFilm)
+    ]);
 
   return {
     tasteMatches,
@@ -106,78 +126,85 @@ async function buildTasteMatches(
 ): Promise<TasteMatchCard[]> {
   const myMap = new Map(myAllTime.map((row) => [filmKey(row.tmdb_id, row.media_type), row.rank_position]));
   const friendIds = [...new Set(allRows.map((row) => row.user_id).filter((id) => id !== userId))];
-  const cards: TasteMatchCard[] = [];
-
-  for (const friendId of friendIds) {
-    const friendRows = allRows.filter((row) => row.user_id === friendId && row.list_type === ALL_TIME);
-    if (friendRows.length === 0) {
-      continue;
-    }
-
-    const sharedKeys = friendRows
-      .map((row) => filmKey(row.tmdb_id, row.media_type))
-      .filter((key) => myMap.has(key));
-
-    if (sharedKeys.length < 2) {
-      continue;
-    }
-
-    let diffSum = 0;
-    let maxDiff = 0;
-    let maxDiffKey = sharedKeys[0];
-    for (const key of sharedKeys) {
-      const friendRow = friendRows.find((row) => filmKey(row.tmdb_id, row.media_type) === key)!;
-      const diff = Math.abs(myMap.get(key)! - friendRow.rank_position);
-      diffSum += diff;
-      if (diff > maxDiff) {
-        maxDiff = diff;
-        maxDiffKey = key;
+  const built = await Promise.all(
+    friendIds.map(async (friendId): Promise<TasteMatchCard | null> => {
+      const friendRows = allRows.filter((row) => row.user_id === friendId && row.list_type === ALL_TIME);
+      if (friendRows.length === 0) {
+        return null;
       }
-    }
 
-    const matchPercent = Math.max(0, Math.round(100 - (diffSum / sharedKeys.length / 9) * 100));
-    const friend = friendRef(friendRows[0]);
-    const sharedHydrated: TasteMatchSharedFilm[] = [];
+      const sharedKeys = friendRows.map((row) => filmKey(row.tmdb_id, row.media_type)).filter((key) => myMap.has(key));
 
-    for (const key of sharedKeys.slice(0, 4)) {
-      const friendRow = friendRows.find((row) => filmKey(row.tmdb_id, row.media_type) === key)!;
-      const film = await hydrateFilm(friendRow.tmdb_id, friendRow.media_type as MediaType);
-      if (film) {
-        sharedHydrated.push({
-          ...film,
-          rank_position: myMap.get(key)!,
-          friend_rank: friendRow.rank_position
-        });
+      if (sharedKeys.length < 2) {
+        return null;
       }
-    }
 
-    const disagreeRow = friendRows.find((row) => filmKey(row.tmdb_id, row.media_type) === maxDiffKey);
-    const disagreeFilm = disagreeRow ? await hydrateFilm(disagreeRow.tmdb_id, disagreeRow.media_type as MediaType) : null;
+      let diffSum = 0;
+      let maxDiff = 0;
+      let maxDiffKey = sharedKeys[0];
+      for (const key of sharedKeys) {
+        const friendRow = friendRows.find((row) => filmKey(row.tmdb_id, row.media_type) === key)!;
+        const diff = Math.abs(myMap.get(key)! - friendRow.rank_position);
+        diffSum += diff;
+        if (diff > maxDiff) {
+          maxDiff = diff;
+          maxDiffKey = key;
+        }
+      }
 
-    cards.push({
-      id: `tm-${friendId}`,
-      kind: matchPercent >= 70 ? "percent" : "overlap-count",
-      headline:
-        matchPercent >= 70
-          ? `${capitalize(friend.username)}: ${matchPercent}% ranking match`
-          : `${capitalize(friend.username)} shares ${sharedKeys.length} of your Top 10`,
-      friend,
-      match_percent: matchPercent,
-      detail: {
+      const matchPercent = Math.max(0, Math.round(100 - (diffSum / sharedKeys.length / 9) * 100));
+      const friend = friendRef(friendRows[0]);
+      const sharedHydrated: TasteMatchSharedFilm[] = [];
+
+      const sharedRows = sharedKeys.slice(0, 4).map((key) => ({
+        key,
+        friendRow: friendRows.find((row) => filmKey(row.tmdb_id, row.media_type) === key)!
+      }));
+      const sharedFilms = await Promise.all(
+        sharedRows.map(({ friendRow }) => hydrateFilm(friendRow.tmdb_id, friendRow.media_type as MediaType))
+      );
+      for (const [index, { key, friendRow }] of sharedRows.entries()) {
+        const film = sharedFilms[index];
+        if (film) {
+          sharedHydrated.push({
+            ...film,
+            rank_position: myMap.get(key)!,
+            friend_rank: friendRow.rank_position
+          });
+        }
+      }
+
+      const disagreeRow = friendRows.find((row) => filmKey(row.tmdb_id, row.media_type) === maxDiffKey);
+      const disagreeFilm = disagreeRow
+        ? await hydrateFilm(disagreeRow.tmdb_id, disagreeRow.media_type as MediaType)
+        : null;
+
+      return {
+        id: `tm-${friendId}`,
+        kind: matchPercent >= 70 ? "percent" : "overlap-count",
+        headline:
+          matchPercent >= 70
+            ? `${capitalize(friend.username)}: ${matchPercent}% ranking match`
+            : `${capitalize(friend.username)} shares ${sharedKeys.length} of your Top 10`,
         friend,
         match_percent: matchPercent,
-        shared: sharedHydrated,
-        biggest_disagreement:
-          disagreeFilm && disagreeRow && maxDiff >= 3
-            ? {
-                title: disagreeFilm.title,
-                your_rank: myMap.get(maxDiffKey)!,
-                their_rank: disagreeRow.rank_position
-              }
-            : undefined
-      }
-    });
-  }
+        detail: {
+          friend,
+          match_percent: matchPercent,
+          shared: sharedHydrated,
+          biggest_disagreement:
+            disagreeFilm && disagreeRow && maxDiff >= 3
+              ? {
+                  title: disagreeFilm.title,
+                  your_rank: myMap.get(maxDiffKey)!,
+                  their_rank: disagreeRow.rank_position
+                }
+              : undefined
+        }
+      };
+    })
+  );
+  const cards = built.filter((card): card is TasteMatchCard => card !== null);
 
   return cards.sort((a, b) => (b.match_percent ?? 0) - (a.match_percent ?? 0)).slice(0, 6);
 }
@@ -188,14 +215,11 @@ async function buildPrompts(
 ): Promise<RankWithFriendsPrompt[]> {
   const results: RankWithFriendsPrompt[] = [];
 
-  for (const prompt of prompts.slice(0, 8)) {
-    const films: ArenaFilmRef[] = [];
-    for (const slot of prompt.films.slice(0, 5)) {
-      const film = await hydrateFilm(slot.tmdb_id, slot.media_type);
-      if (film) {
-        films.push(film);
-      }
-    }
+  const promptSlice = prompts.slice(0, 8);
+  const promptFilms = await Promise.all(promptSlice.map((prompt) => hydrateAll(prompt.films.slice(0, 5), hydrateFilm)));
+
+  for (const [index, prompt] of promptSlice.entries()) {
+    const films = promptFilms[index];
 
     if (films.length < 2) {
       continue;
@@ -219,13 +243,7 @@ async function buildPrompts(
       { tmdb_id: 300668, media_type: "movie" },
       { tmdb_id: 157336, media_type: "movie" }
     ];
-    const films: ArenaFilmRef[] = [];
-    for (const slot of fallbackRefs) {
-      const film = await hydrateFilm(slot.tmdb_id, slot.media_type);
-      if (film) {
-        films.push(film);
-      }
-    }
+    const films = await hydrateAll(fallbackRefs, hydrateFilm);
 
     if (films.length >= 2) {
       results.push({
@@ -250,6 +268,14 @@ async function buildEdgesOut(
 ): Promise<EdgeOutCard[]> {
   const cards: EdgeOutCard[] = [];
   const myByRank = new Map(myAllTime.map((row) => [row.rank_position, row]));
+  const candidates: {
+    friendId: string;
+    friendRows: RawRankingRow[];
+    rank: number;
+    sharedKey: string;
+    myRow: RawRankingRow;
+    friendAtRank: RawRankingRow;
+  }[] = [];
 
   for (const friendId of friendIds) {
     const friendRows = allRows.filter((row) => row.user_id === friendId && row.list_type === ALL_TIME);
@@ -271,37 +297,51 @@ async function buildEdgesOut(
       const friendAtRankAbove = friendByRank.get(rank - 1);
       const friendAtRankBelow = friendByRank.get(rank + 1);
       const sharedOneSlotAway =
-        (friendAtRankAbove &&
-          filmKey(friendAtRankAbove.tmdb_id, friendAtRankAbove.media_type) === sharedKey) ||
-        (friendAtRankBelow &&
-          filmKey(friendAtRankBelow.tmdb_id, friendAtRankBelow.media_type) === sharedKey);
+        (friendAtRankAbove && filmKey(friendAtRankAbove.tmdb_id, friendAtRankAbove.media_type) === sharedKey) ||
+        (friendAtRankBelow && filmKey(friendAtRankBelow.tmdb_id, friendAtRankBelow.media_type) === sharedKey);
 
       if (!sharedOneSlotAway) {
         continue;
       }
 
-      const [sharedFilm, winningFilm] = await Promise.all([
-        hydrateFilm(myRow.tmdb_id, myRow.media_type as MediaType),
-        hydrateFilm(friendAtRank.tmdb_id, friendAtRank.media_type as MediaType)
-      ]);
-
-      if (!sharedFilm || !winningFilm) {
-        continue;
-      }
-
-      cards.push({
-        id: `eo-${friendId}-${rank}-${sharedKey}`,
-        headline: `${winningFilm.title} edges out ${sharedFilm.title}`,
-        winning_title: winningFilm.title,
-        losing_title: sharedFilm.title,
-        winning_film: winningFilm,
-        losing_film: sharedFilm,
-        friend: friendRef(friendRows[0]),
-        your_rank: rank,
-        their_rank: rank,
-        list_label: "all-time Top 10"
+      candidates.push({
+        friendId,
+        friendRows,
+        rank,
+        sharedKey,
+        myRow,
+        friendAtRank
       });
     }
+  }
+
+  const hydrated = await Promise.all(
+    candidates.map(({ myRow, friendAtRank }) =>
+      Promise.all([
+        hydrateFilm(myRow.tmdb_id, myRow.media_type as MediaType),
+        hydrateFilm(friendAtRank.tmdb_id, friendAtRank.media_type as MediaType)
+      ])
+    )
+  );
+
+  for (const [index, { friendId, friendRows, rank, sharedKey }] of candidates.entries()) {
+    const [sharedFilm, winningFilm] = hydrated[index];
+    if (!sharedFilm || !winningFilm) {
+      continue;
+    }
+
+    cards.push({
+      id: `eo-${friendId}-${rank}-${sharedKey}`,
+      headline: `${winningFilm.title} edges out ${sharedFilm.title}`,
+      winning_title: winningFilm.title,
+      losing_title: sharedFilm.title,
+      winning_film: winningFilm,
+      losing_film: sharedFilm,
+      friend: friendRef(friendRows[0]),
+      your_rank: rank,
+      their_rank: rank,
+      list_label: "all-time Top 10"
+    });
   }
 
   return cards.slice(0, 8);
@@ -337,13 +377,7 @@ async function buildFeaturedRanking(input: {
 
   const featuredPrompt = input.prompts.find((prompt) => prompt.is_featured);
   if (featuredPrompt) {
-    const hydrated: ArenaFilmRef[] = [];
-    for (const ref of featuredPrompt.films.slice(0, 10)) {
-      const film = await input.hydrateFilm(ref.tmdb_id, ref.media_type);
-      if (film) {
-        hydrated.push(film);
-      }
-    }
+    const hydrated = await hydrateAll(featuredPrompt.films.slice(0, 10), input.hydrateFilm);
 
     if (hydrated.length > 0) {
       const films = toRankedFilms(hydrated);
@@ -380,13 +414,7 @@ async function buildFeaturedRanking(input: {
     .sort((a, b) => a.rank_position - b.rank_position)
     .slice(0, 10);
 
-  const films: ArenaRankedFilm[] = [];
-  for (const row of rows) {
-    const film = await input.hydrateFilm(row.tmdb_id, row.media_type as MediaType);
-    if (film) {
-      films.push({ ...film, rank_position: row.rank_position });
-    }
-  }
+  const films = await hydrateRanked(rows, input.hydrateFilm);
 
   if (films.length === 0) {
     return null;
@@ -440,13 +468,7 @@ async function buildHotSeat(
     .sort((a, b) => a.rank_position - b.rank_position)
     .slice(0, 5);
 
-  const preview: ArenaRankedFilm[] = [];
-  for (const row of rows) {
-    const film = await hydrateFilm(row.tmdb_id, row.media_type as MediaType);
-    if (film) {
-      preview.push({ ...film, rank_position: row.rank_position });
-    }
-  }
+  const preview = await hydrateRanked(rows, hydrateFilm);
 
   if (preview.length === 0) {
     return null;
@@ -473,7 +495,10 @@ async function buildDisagreements(
 ): Promise<RankedDisagreement[]> {
   const byFilm = new Map<string, { friend: ArenaFriendRef; rank_position: number }[]>();
 
-  for (const row of [...myAllTime, ...allRows.filter((r) => friendIds.includes(r.user_id) && r.list_type === ALL_TIME)]) {
+  for (const row of [
+    ...myAllTime,
+    ...allRows.filter((r) => friendIds.includes(r.user_id) && r.list_type === ALL_TIME)
+  ]) {
     const key = filmKey(row.tmdb_id, row.media_type);
     const placements = byFilm.get(key) ?? [];
     placements.push({
@@ -484,19 +509,20 @@ async function buildDisagreements(
   }
 
   const cards: RankedDisagreement[] = [];
-
-  for (const [key, placements] of byFilm) {
-    if (placements.length < 2) {
-      continue;
-    }
+  const contested = [...byFilm].filter(([, placements]) => {
     const ranks = placements.map((p) => p.rank_position);
-    const gap = Math.max(...ranks) - Math.min(...ranks);
-    if (gap < MIN_DISAGREEMENT_GAP) {
-      continue;
-    }
+    return placements.length >= 2 && Math.max(...ranks) - Math.min(...ranks) >= MIN_DISAGREEMENT_GAP;
+  });
+  const contestedFilms = await Promise.all(
+    contested.map(([key]) => {
+      // filmKey is "<mediaType>-<tmdbId>".
+      const [mediaType, tmdbId] = key.split("-");
+      return hydrateFilm(Number(tmdbId), mediaType as MediaType);
+    })
+  );
 
-    const [tmdbId, mediaType] = key.split("-");
-    const film = await hydrateFilm(Number(tmdbId), mediaType as MediaType);
+  for (const [index, [key, placements]] of contested.entries()) {
+    const film = contestedFilms[index];
     if (!film) {
       continue;
     }
@@ -525,8 +551,12 @@ async function buildTasteTrails(
   const listNameByType = new Map(customLists.map((list) => [list.list_type, list]));
   const trails: TasteTrail[] = [];
 
-  for (const anchor of anchors) {
-    const film = await hydrateFilm(anchor.tmdb_id, anchor.media_type as MediaType);
+  const anchorFilms = await Promise.all(
+    anchors.map((anchor) => hydrateFilm(anchor.tmdb_id, anchor.media_type as MediaType))
+  );
+
+  for (const [index, anchor] of anchors.entries()) {
+    const film = anchorFilms[index];
     if (!film) {
       continue;
     }

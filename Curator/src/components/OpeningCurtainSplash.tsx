@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
-import { Animated, Dimensions, Easing, Image, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Animated, Dimensions, Easing, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { spokenQuoteText, type SplashQuote } from "../lib/splashQuotes";
 import { SplashQuoteBody } from "./SplashQuoteBody";
@@ -307,7 +308,7 @@ export function OpeningCurtainSplash({
 
         {stillUri ? (
           <Animated.View style={{ opacity: quoteOpacity }}>
-            <Image resizeMode="cover" source={{ uri: stillUri }} style={styles.stillImage} />
+            <Image contentFit="cover" source={{ uri: stillUri }} style={styles.stillImage} />
           </Animated.View>
         ) : null}
 

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "../../AppText";
 import type { ArenaFilmRef, HotSeatCard } from "../../../lib/rankingsArenaTypes";
 import { isLightSurface } from "../../../lib/colorUtils";
@@ -103,7 +104,7 @@ export function HotSeatDetailSheet({
                     setBackdropFailed(true);
                   }
                 }}
-                resizeMode="cover"
+                contentFit="cover"
                 source={{ uri: stillUri }}
                 style={styles.still}
               />

@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useMemo } from "react";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import type { CuratorList } from "../../lib/curatorLists";
 import { useTheme } from "../../providers/ThemeProvider";

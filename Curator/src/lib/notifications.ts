@@ -2,19 +2,12 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import {
-  RECEIVED_NOTIFICATION_TITLE,
-  REMINDER_NOTIFICATION_TITLE,
-  receivedNotificationBody,
-  reminderNotificationBody
-} from "./notificationMessages";
+import { REMINDER_NOTIFICATION_TITLE, reminderNotificationBody } from "./notificationMessages";
 import type { Recommendation, TmdbSearchResult } from "../types";
 
 const RECEIVED_IDS_KEY = "@curator/notified_received_ids";
 const REMINDER_SENT_IDS_KEY = "@curator/reminded_recommendation_ids";
 export const REMINDER_DELAY_MS = 7 * 24 * 60 * 60 * 1000;
-
-const inFlightReceived = new Set<string>();
 
 export type InboxNotificationItem = Recommendation & {
   from_user?: { username?: string | null };
@@ -75,44 +68,6 @@ export async function ensureNotificationPermissions() {
 
   const requested = await Notifications.requestPermissionsAsync();
   return requested.granted || requested.ios?.status === Notifications.IosAuthorizationStatus.PROVISIONAL;
-}
-
-export async function notifyRecommendationReceived(item: InboxNotificationItem) {
-  if (!canUseNotifications() || inFlightReceived.has(item.id)) {
-    return;
-  }
-
-  inFlightReceived.add(item.id);
-
-  try {
-    const receivedIds = await readIdSet(RECEIVED_IDS_KEY);
-    if (receivedIds.has(item.id)) {
-      return;
-    }
-
-    const permitted = await ensureNotificationPermissions();
-    if (!permitted) {
-      return;
-    }
-
-    await Notifications.scheduleNotificationAsync({
-      identifier: `received-${item.id}`,
-      content: {
-        title: RECEIVED_NOTIFICATION_TITLE,
-        body: receivedNotificationBody(item.id, item.from_user?.username),
-        data: {
-          type: "received",
-          recommendationId: item.id
-        }
-      },
-      trigger: null
-    });
-
-    receivedIds.add(item.id);
-    await writeIdSet(RECEIVED_IDS_KEY, receivedIds);
-  } finally {
-    inFlightReceived.delete(item.id);
-  }
 }
 
 export async function notifyRecommendationReminder(item: InboxNotificationItem) {
@@ -205,9 +160,8 @@ export async function syncInboxNotifications(items: InboxNotificationItem[]) {
     }
   }
 
+  // "Recommendation received" is pushed by the server; only the 7-day reminders are local.
   for (const item of items) {
-    await notifyRecommendationReceived(item);
-
     const createdAt = new Date(item.created_at).getTime();
     const remindAt = createdAt + REMINDER_DELAY_MS;
     const ageMs = Date.now() - createdAt;

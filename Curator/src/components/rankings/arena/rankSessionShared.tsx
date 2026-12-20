@@ -1,10 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
-import { Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../AppText";
 import { Easing } from "react-native-reanimated";
 import type { ArenaFilmRef } from "../../../lib/rankingsArenaTypes";
 import type { ColorScheme } from "../../../theme/colorSchemes";
-import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../../theme";
+import { POSTER_RADIUS, posterBaseUrlFor, posterHeight, spacing, type } from "../../../theme";
 import type { LayoutRectangle } from "react-native";
 
 export const RANK_SLOT_COUNT = 5;
@@ -63,7 +64,7 @@ export function RankSessionFilmPoster({
   elevated?: boolean;
 }) {
   const height = posterHeight(width);
-  const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
+  const uri = film.poster_path ? `${posterBaseUrlFor(width)}${film.poster_path}` : undefined;
 
   return (
     <View style={[styles.posterFrame, elevated && styles.posterFrameElevated, { width, height }]}>

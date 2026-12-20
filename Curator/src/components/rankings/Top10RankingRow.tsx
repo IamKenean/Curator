@@ -1,7 +1,8 @@
 import { Ionicons } from "@expo/vector-icons";
 import { LinearGradient } from "expo-linear-gradient";
 import { memo, useEffect, useMemo, useState } from "react";
-import { Alert, Dimensions, Image, Pressable, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Alert, Dimensions, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import { isLightSurface } from "../../lib/colorUtils";
 import { getTmdbTitleDetail } from "../../lib/tmdb";
@@ -210,9 +211,9 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
       >
         <View style={styles.bannerClip} pointerEvents="none">
           {backdropUri ? (
-            <Image resizeMode="cover" source={{ uri: backdropUri }} style={styles.banner} />
+            <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} />
           ) : posterUri ? (
-            <Image resizeMode="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
+            <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
           ) : (
             <View style={[styles.banner, styles.bannerFallback]} />
           )}

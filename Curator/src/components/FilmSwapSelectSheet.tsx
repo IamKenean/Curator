@@ -1,9 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
+import { Image } from "expo-image";
 import {
   ActivityIndicator,
   Alert,
-  Image,
   Modal,
   Pressable,
   ScrollView,
@@ -298,7 +298,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
                     setBackdropFailed(true);
                   }
                 }}
-                resizeMode="cover"
+                contentFit="cover"
                 source={{ uri: stillUri }}
                 style={styles.still}
               />

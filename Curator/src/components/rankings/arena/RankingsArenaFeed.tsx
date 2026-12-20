@@ -2,7 +2,8 @@ import { LinearGradient } from "expo-linear-gradient";
 import type { ReactNode } from "react";
 import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Alert, Image, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { Image } from "expo-image";
+import { Alert, Pressable, ScrollView, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { Text } from "../../AppText";
 import {
   loadRankingsArenaFeed,
@@ -95,7 +96,7 @@ function EdgeBannerCrop({
     <View style={styles.edgeBannerHalf}>
       {uri ? (
         <Image
-          resizeMode="cover"
+          contentFit="cover"
           source={{ uri }}
           style={[styles.edgeBannerImage, side === "left" ? styles.edgeBannerImageLeft : styles.edgeBannerImageRight]}
         />

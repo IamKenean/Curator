@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
 import { BackdropStillSheet } from "./BackdropStillSheet";
 import {

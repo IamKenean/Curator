@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image } from "expo-image";
+import { StyleSheet, View } from "react-native";
 import { getTmdbBackdropStill } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
@@ -72,7 +73,7 @@ export function FilmSwapStackPoster({ films, width, height, faded = false }: Fil
         return (
           <View key={key} style={[styles.band, { height: bandHeight }]}>
             {uri ? (
-              <Image resizeMode="cover" source={{ uri }} style={styles.still} />
+              <Image contentFit="cover" source={{ uri }} style={styles.still} />
             ) : (
               <View style={[styles.still, styles.empty]} />
             )}
