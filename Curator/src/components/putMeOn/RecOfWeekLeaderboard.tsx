@@ -373,7 +373,7 @@ function RecOfWeekLeaderCard({
             <Ionicons
               name={selected ? "checkmark" : "heart-outline"}
               size={15}
-              color={selected ? colors.background : colors.text}
+              color={selected ? colors.accent : colors.text}
             />
             <Text style={[styles.leaderVoteButtonText, selected && styles.leaderVoteButtonTextSelected]}>
               {selected ? "Voted" : "Vote for this pick"}
@@ -463,9 +463,7 @@ function RecOfWeekRow({
         </View>
       </Pressable>
       <View style={styles.voteBlock}>
-        {entry.voteCount === 0 || entry.isDailyDefault ? (
-          <Text style={styles.pickLabel}>This week's pick</Text>
-        ) : (
+        {entry.voteCount === 0 || entry.isDailyDefault ? null : (
           <Text style={styles.voteCount}>{entry.voteCount}</Text>
         )}
         {!entry.isOwnSubmission && !entry.isDailyDefault ? (
@@ -477,7 +475,7 @@ function RecOfWeekRow({
             <Ionicons
               name={selected ? "checkmark" : "heart-outline"}
               size={14}
-              color={selected ? colors.background : colors.text}
+              color={selected ? colors.accent : colors.text}
             />
           </Pressable>
         ) : null}
@@ -610,23 +608,18 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.lg
     },
     list: {
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
       gap: 0
     },
     leaderCard: {
-      backgroundColor: colors.card,
       borderBottomColor: colors.border,
       borderBottomWidth: StyleSheet.hairlineWidth,
       overflow: "visible"
     },
     leaderHeader: {
       alignItems: "center",
-      backgroundColor: colors.card,
       flexDirection: "row",
       gap: spacing.sm,
       justifyContent: "space-between",
-      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm + 2
     },
     leaderHeaderMain: {
@@ -722,8 +715,7 @@ function createStyles(colors: ColorScheme) {
     },
     leaderSummaryBody: {
       gap: spacing.xs,
-      paddingBottom: spacing.xs,
-      paddingHorizontal: spacing.md
+      paddingBottom: spacing.xs
     },
     leaderTagline: {
       color: colors.muted,
@@ -744,10 +736,9 @@ function createStyles(colors: ColorScheme) {
     },
     leaderBody: {
       borderTopColor: colors.border,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       gap: spacing.sm,
       paddingBottom: spacing.md,
-      paddingHorizontal: spacing.md,
       paddingTop: spacing.sm
     },
     leaderSenderRow: {
@@ -780,8 +771,7 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.sm
     },
     leaderVoteButtonSelected: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
+      borderColor: colors.accent
     },
     leaderVoteButtonText: {
       ...type.uiMedium,
@@ -789,7 +779,7 @@ function createStyles(colors: ColorScheme) {
       fontSize: 13
     },
     leaderVoteButtonTextSelected: {
-      color: colors.background
+      color: colors.accent
     },
     leaderOwnNote: {
       color: colors.muted,
@@ -804,7 +794,6 @@ function createStyles(colors: ColorScheme) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.sm,
-      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     rowMain: {
@@ -866,14 +855,6 @@ function createStyles(colors: ColorScheme) {
       gap: 2,
       minWidth: 28
     },
-    pickLabel: {
-      color: colors.muted,
-      fontSize: 8,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      textAlign: "center",
-      width: 52
-    },
     voteCount: {
       color: colors.text,
       fontSize: 12,
@@ -889,14 +870,15 @@ function createStyles(colors: ColorScheme) {
       width: 28
     },
     voteButtonSelected: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
+      borderColor: colors.accent
     },
     emptyCard: {
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
       gap: spacing.sm,
-      padding: spacing.md
+      paddingVertical: spacing.md
     },
     emptyTitle: {
       ...type.uiMedium,

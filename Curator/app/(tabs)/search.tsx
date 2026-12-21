@@ -2,7 +2,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
@@ -15,7 +15,11 @@ import { PutMeOnLeaderboard } from "../../src/components/putMeOn/PutMeOnLeaderbo
 import { PutMeOnRequestsPanel } from "../../src/components/putMeOn/PutMeOnRequestsPanel";
 import { PutMeOnYourRequestsSection } from "../../src/components/putMeOn/PutMeOnYourRequestsSection";
 import { RecOfWeekLeaderboard } from "../../src/components/putMeOn/RecOfWeekLeaderboard";
+import { CommitButton } from "../../src/components/CommitButton";
 import { Screen } from "../../src/components/Screen";
+import { SheetFrame } from "../../src/components/SheetFrame";
+import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../../src/components/TabTopBar";
+import { TextAction } from "../../src/components/TextAction";
 import { loadFilmSwap, type FilmSwap, type FilmSwapState } from "../../src/lib/filmSwaps";
 import { getPutMeOnFeed, type PutMeOnFeed, type PutMeOnSort } from "../../src/lib/putMeOnFeed";
 import { loadPutMeOnMosaicPools } from "../../src/lib/putMeOnMosaics";
@@ -66,6 +70,8 @@ export default function PutMeOnScreen() {
   const [requestTab, setRequestTab] = useState<RequestTab>("Yours");
   const [swapState, setSwapState] = useState<FilmSwapState | null>(null);
   const [swapSheetOpen, setSwapSheetOpen] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const friendIds = useMemo(() => new Set(friends.map((friend) => friend.id)), [friends]);
   const hasSwapPicks = (profile?.swap_picks?.length ?? 0) > 0;
 
@@ -115,9 +121,12 @@ export default function PutMeOnScreen() {
         .filter((friend): friend is UserProfile => Boolean(friend));
 
       setFriends(nextFriends);
-      const [nextFeed] = await Promise.all([getPutMeOnFeed(user.id, nextFriends), loadSwap()]);
-      setFeed(nextFeed);
-      await loadRecOfWeek(nextFriends);
+      // Each section shows as soon as its own data is in.
+      await Promise.all([
+        getPutMeOnFeed(user.id, nextFriends).then(setFeed),
+        loadSwap(),
+        loadRecOfWeek(nextFriends)
+      ]);
     } catch (error) {
       showError("Could not load Put Me On", (error as Error).message);
     } finally {
@@ -224,42 +233,55 @@ export default function PutMeOnScreen() {
   }
 
   function confirmDeleteRequest(requestId: string) {
-    Alert.alert("Delete request?", "Friends won't be able to put you on for this prompt anymore.", [
-      { text: "Cancel", style: "cancel" },
-      {
-        text: "Delete",
-        style: "destructive",
-        onPress: () => {
-          if (!user) {
-            return;
-          }
-          void deletePutMeOnRequest(user.id, requestId)
-            .then(load)
-            .catch((error: Error) => Alert.alert("Could not delete request", error.message));
-        }
-      }
-    ]);
+    setDeleteTarget(requestId);
   }
+
+  async function deleteRequest() {
+    if (!user || !deleteTarget) {
+      return;
+    }
+    setDeleting(true);
+    try {
+      await deletePutMeOnRequest(user.id, deleteTarget);
+      setDeleteTarget(null);
+      await load();
+    } catch (error) {
+      showError("Could not delete request", (error as Error).message);
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  const canCreate = feed != null && feed.yourRequests.length < MAX_USER_PUT_ME_ON_REQUESTS;
 
   return (
     <>
-      <Screen edges={["top", "left", "right"]} contentContainerStyle={styles.screenContent}>
-        {loading && !feed ? (
-          <View style={styles.loading}>
-            <ActivityIndicator color={colors.accent} />
-          </View>
-        ) : null}
-
-        {feed ? (
-          <>
-            {!feed.backendReady ? (
+      <Screen
+        edges={["left", "right"]}
+        contentContainerStyle={styles.screenContent}
+        headerStyle={styles.screenHeader}
+        header={
+          <TabTopBar
+            title="Put Me On"
+            left={<TabTopBarSpacer />}
+            right={
+              canCreate ? (
+                <TabTopBarSide icon="add" accessibilityLabel="Create a request" onPress={() => setCreateOpen(true)} />
+              ) : (
+                <TabTopBarSpacer />
+              )
+            }
+          />
+        }
+      >
+        {feed && !feed.backendReady ? (
               <View style={styles.setupBanner}>
                 <Text style={styles.setupTitle}>Friend requests need Supabase setup</Text>
                 <Text style={styles.setupBody}>
                   Run supabase/put-me-on.sql in your Supabase SQL Editor, then have your friend post again.
                 </Text>
               </View>
-            ) : null}
+        ) : null}
 
             {user ? (
               <FilmSwapCard
@@ -285,6 +307,14 @@ export default function PutMeOnScreen() {
               onOpenFilm={setFilmDetailTarget}
             />
 
+        {loading && !feed ? (
+          <View style={styles.loading}>
+            <ActivityIndicator color={colors.accent} />
+          </View>
+        ) : null}
+
+        {feed ? (
+          <>
             <View style={styles.requestSwitch}>
               <View style={styles.requestTabs}>
                 <ContentSubTabs
@@ -296,13 +326,8 @@ export default function PutMeOnScreen() {
                 />
               </View>
               {requestTab === "Yours" ? (
-                feed.yourRequests.length < MAX_USER_PUT_ME_ON_REQUESTS ? (
-                  <Pressable onPress={() => setCreateOpen(true)} style={styles.requestAction}>
-                    <Ionicons name="add" size={16} color={colors.accent} />
-                    <Text style={styles.requestActionText}>Create</Text>
-                  </Pressable>
-                ) : (
-                  <Text style={styles.requestActionMuted}>2/2</Text>
+                canCreate ? null : (
+                  <Text style={[styles.requestActionMuted, styles.requestAction]}>2/2 active</Text>
                 )
               ) : (
                 <Pressable onPress={cycleSort} style={styles.requestAction}>
@@ -339,6 +364,23 @@ export default function PutMeOnScreen() {
           </>
         ) : null}
       </Screen>
+
+      <SheetFrame
+        visible={deleteTarget != null}
+        kicker="Your request"
+        title="Delete this request?"
+        onClose={() => setDeleteTarget(null)}
+      >
+        <Text style={styles.deleteBody}>Friends won&apos;t be able to put you on for it anymore.</Text>
+        {deleting ? (
+          <ActivityIndicator color={colors.accent} />
+        ) : (
+          <>
+            <CommitButton label="Delete request" ready onPress={() => void deleteRequest()} />
+            <TextAction label="Keep it" icon="arrow-back" muted onPress={() => setDeleteTarget(null)} />
+          </>
+        )}
+      </SheetFrame>
 
       <CreatePutMeOnRequestModal
         visible={createOpen}
@@ -391,13 +433,19 @@ function createStyles(colors: ColorScheme) {
       alignItems: "center",
       paddingVertical: spacing.xl
     },
+    screenHeader: {
+      paddingHorizontal: spacing.sm
+    },
+    deleteBody: {
+      color: colors.muted,
+      fontSize: 14,
+      lineHeight: 20
+    },
     setupBanner: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 12,
-      borderWidth: 1,
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       gap: spacing.xs,
-      padding: spacing.md
+      paddingVertical: spacing.md
     },
     setupTitle: {
       color: colors.text,

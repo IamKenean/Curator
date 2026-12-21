@@ -4,6 +4,8 @@ import { pickMosaicTiles } from "../../lib/putMeOnMosaics";
 import { Text } from "../AppText";
 import { fonts } from "../../theme";
 
+const EMPTY_HEIGHT = 112;
+
 const MOSAIC_COLUMNS = 2;
 const MOSAIC_ROWS = 2;
 const MOSAIC_ROW_HEIGHT = 88;
@@ -24,6 +26,8 @@ type BackdropMosaicProps = {
   /** @deprecated Use fillUris */
   fillSlots?: (string | null)[];
   onPressSlot?: (index: number) => void;
+  /** Shown dimmed while nobody has put them on yet (the "in the vein of" posters). */
+  emptyUris?: string[];
 };
 
 function Tile({
@@ -54,22 +58,24 @@ function Tile({
 
 function ProgressiveFill({
   uris,
+  emptyUris = [],
   onPressSlot
 }: {
   uris: string[];
+  emptyUris?: string[];
   onPressSlot?: (index: number) => void;
 }) {
   const count = Math.min(uris.length, 4);
-
   if (count === 0) {
-    // Empty seats for the four picks, so a new request doesn't read as a broken black box.
+    // A dim strip of what they asked about, until the first film comes in.
     return (
-      <View style={styles.emptySlots}>
-        {Array.from({ length: SLOT_COUNT }, (_, index) => (
-          <View key={`open-${index}`} style={styles.emptySlot}>
-            <Text style={styles.emptySlotNumber}>{index + 1}</Text>
-          </View>
+      <View style={styles.emptyStrip}>
+        {emptyUris.slice(0, 3).map((uri) => (
+          <Image key={uri} contentFit="cover" source={{ uri }} style={styles.emptyPoster} />
         ))}
+        <View pointerEvents="none" style={styles.emptyShade}>
+          <Text style={styles.emptyLabel}>Fills as people put you on</Text>
+        </View>
       </View>
     );
   }
@@ -147,7 +153,8 @@ export function BackdropMosaic({
   fillUris,
   fillExpectedCount,
   fillSlots,
-  onPressSlot
+  onPressSlot,
+  emptyUris
 }: BackdropMosaicProps) {
   const progressive =
     fillUris ??
@@ -156,10 +163,11 @@ export function BackdropMosaic({
   const inFillMode = progressive != null || fillExpectedCount != null;
 
   if (inFillMode) {
+    const empty = (progressive ?? []).length === 0;
     return (
-      <View style={styles.wrap}>
-        <ProgressiveFill uris={progressive ?? []} onPressSlot={onPressSlot} />
-        <View pointerEvents="none" style={styles.shade} />
+      <View style={[styles.wrap, empty && styles.wrapEmpty]}>
+        <ProgressiveFill uris={progressive ?? []} emptyUris={emptyUris} onPressSlot={onPressSlot} />
+        {empty ? null : <View pointerEvents="none" style={styles.shade} />}
       </View>
     );
   }
@@ -213,26 +221,31 @@ const styles = StyleSheet.create({
     height: "100%",
     width: "100%"
   },
-  emptySlots: {
+  wrapEmpty: {
+    height: EMPTY_HEIGHT
+  },
+  emptyStrip: {
     flexDirection: "row",
-    gap: 8,
-    height: MOSAIC_HEIGHT,
-    padding: 12,
+    height: EMPTY_HEIGHT,
     width: "100%"
   },
-  emptySlot: {
-    alignItems: "center",
-    borderColor: "rgba(255,255,255,0.22)",
-    borderRadius: 2,
-    borderStyle: "dashed",
-    borderWidth: 1,
+  emptyPoster: {
     flex: 1,
+    height: EMPTY_HEIGHT,
+    opacity: 0.35
+  },
+  emptyShade: {
+    ...StyleSheet.absoluteFill,
+    alignItems: "center",
+    backgroundColor: "rgba(0,0,0,0.45)",
     justifyContent: "center"
   },
-  emptySlotNumber: {
-    color: "rgba(255,255,255,0.4)",
+  emptyLabel: {
+    color: "rgba(255,255,255,0.78)",
     fontFamily: fonts.display,
-    fontSize: 18
+    fontSize: 10,
+    letterSpacing: 1.2,
+    textTransform: "uppercase"
   },
   rowFill: {
     flexDirection: "row",

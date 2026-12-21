@@ -8,7 +8,8 @@ import { openReportFlow } from "../../lib/moderation";
 import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { fonts, spacing } from "../../theme";
+import { fonts, spacing, type } from "../../theme";
+import { TextAction } from "../TextAction";
 import type { TmdbSearchResult } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropMosaic } from "./BackdropMosaic";
@@ -63,11 +64,9 @@ export function PutMeOnRequestCard({
         <UserAvatar profile={request.user} size={36} />
         <View style={styles.headerCopy}>
           <Text style={styles.name}>{request.user.username}</Text>
-          <Text style={styles.looking}>is looking for:</Text>
-        </View>
-        <View style={styles.timerPill}>
-          <Ionicons name="time-outline" size={12} color={colors.accent} />
-          <Text style={styles.timerText}>{timerLabel}</Text>
+          <Text style={styles.looking}>
+            is looking for · <Text style={styles.timerText}>{timerLabel}</Text>
+          </Text>
         </View>
         {isOwn ? null : (
           <Pressable
@@ -81,7 +80,7 @@ export function PutMeOnRequestCard({
         )}
       </View>
 
-      <Text style={styles.prompt}>"{request.prompt}"</Text>
+      <Text style={styles.prompt}>“{request.prompt}”</Text>
       <PutMeOnGenreTags genres={request.genres} />
       <Text style={styles.meta}>
         {request.responseCount} {request.responseCount === 1 ? "person" : "people"} put them on · {request.filmCount}/
@@ -95,11 +94,7 @@ export function PutMeOnRequestCard({
         onOpenFilm={onOpenFilm}
       />
 
-      <View style={styles.footer}>
-        <Pressable onPress={handlePutThemOn} style={styles.action}>
-          <Text style={styles.actionText}>Put them on</Text>
-        </Pressable>
-      </View>
+      <TextAction label="Put them on" onPress={handlePutThemOn} />
       </View>
     </View>
   );
@@ -108,15 +103,13 @@ export function PutMeOnRequestCard({
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      overflow: "hidden"
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      paddingBottom: spacing.sm
     },
     cardBody: {
       gap: spacing.sm,
-      padding: spacing.md
+      paddingTop: spacing.md
     },
     header: {
       alignItems: "center",
@@ -141,12 +134,10 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "400"
     },
     prompt: {
+      ...type.quote,
       color: colors.text,
-      fontSize: 16,
-      fontStyle: "italic",
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      lineHeight: 21
+      fontSize: 18,
+      lineHeight: 26
     },
     meta: {
       color: colors.muted,
@@ -154,39 +145,8 @@ function createStyles(colors: ColorScheme) {
       fontFamily: fonts.uiMedium,
       fontWeight: "400"
     },
-    timerPill: {
-      alignItems: "center",
-      backgroundColor: `${colors.accent}1F`,
-      borderColor: colors.accent,
-      borderRadius: 999,
-      borderWidth: 1,
-      flexDirection: "row",
-      gap: 3,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 3
-    },
     timerText: {
-      color: colors.accent,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-    },
-    footer: {
-      alignItems: "flex-end",
-      marginTop: spacing.xs
-    },
-    action: {
-      borderColor: colors.accent,
-      borderRadius: 8,
-      borderWidth: 1,
-      paddingHorizontal: spacing.md,
-      paddingVertical: spacing.sm
-    },
-    actionText: {
-      color: colors.accent,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
+      color: colors.accent
     }
   });
 }

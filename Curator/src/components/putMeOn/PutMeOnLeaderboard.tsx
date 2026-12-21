@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import { Pressable, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
+import { ContentSubTabs } from "../ContentSubTabs";
 import type { LeaderboardEntry } from "../../lib/putMeOnFeed";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
@@ -14,6 +15,8 @@ const TABS: { id: LeaderboardTab; label: string; hint: string }[] = [
   { id: "responses", label: "Responses", hint: "Who keeps answering." },
   { id: "for_you", label: "For you", hint: "Who answered your asks." }
 ];
+
+const TAB_LABELS = TABS.map((tab) => tab.label);
 
 type PutMeOnLeaderboardProps = {
   entries: LeaderboardEntry[];
@@ -69,20 +72,13 @@ export function PutMeOnLeaderboard({ entries }: PutMeOnLeaderboardProps) {
         <Text style={styles.quote}>{active.hint}</Text>
       </View>
 
-      <View style={styles.tabs}>
-        {TABS.map((tab) => {
-          const selected = activeTab === tab.id;
-          return (
-            <Pressable
-              key={tab.id}
-              onPress={() => setActiveTab(tab.id)}
-              style={[styles.tab, selected && styles.tabSelected]}
-            >
-              <Text style={[styles.tabText, selected && styles.tabTextSelected]}>{tab.label}</Text>
-            </Pressable>
-          );
-        })}
-      </View>
+      <ContentSubTabs
+        align="start"
+        tabs={TAB_LABELS}
+        activeTab={active.label}
+        onTabPress={(label) => setActiveTab(TABS.find((tab) => tab.label === label)?.id ?? "trust")}
+        tone="quiet"
+      />
 
       <View style={styles.bill}>
         {visibleEntries.map((entry) => {
@@ -135,32 +131,9 @@ function createStyles(colors: ColorScheme) {
       fontSize: 16,
       lineHeight: 22
     },
-    tabs: {
-      flexDirection: "row",
-      flexWrap: "wrap",
-      gap: spacing.xs
-    },
-    tab: {
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth,
-      paddingHorizontal: spacing.sm + 2,
-      paddingVertical: spacing.xs + 2
-    },
-    tabSelected: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
-    },
-    tabText: {
-      ...type.uiMedium,
-      color: colors.muted,
-      fontSize: 12
-    },
-    tabTextSelected: {
-      color: colors.background
-    },
     bill: {
-      borderColor: colors.border,
-      borderWidth: StyleSheet.hairlineWidth
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth
     },
     row: {
       alignItems: "center",
@@ -168,7 +141,6 @@ function createStyles(colors: ColorScheme) {
       borderBottomWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
       gap: spacing.sm,
-      paddingHorizontal: spacing.md,
       paddingVertical: spacing.sm
     },
     rank: {

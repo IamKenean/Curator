@@ -19,11 +19,7 @@ export function PutMeOnGenreTags({ genres }: PutMeOnGenreTagsProps) {
 
   return (
     <View style={styles.row}>
-      {genres.map((genre) => (
-        <View key={genre} style={styles.chip}>
-          <Text style={styles.chipText}>{genre}</Text>
-        </View>
-      ))}
+      <Text style={styles.chipText}>{genres.join(" · ")}</Text>
     </View>
   );
 }
@@ -35,17 +31,9 @@ function createStyles(colors: ColorScheme) {
       flexWrap: "wrap",
       gap: spacing.xs
     },
-    chip: {
-      backgroundColor: colors.background,
-      borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: spacing.xs
-    },
     chipText: {
       color: colors.muted,
-      fontSize: 10,
+      fontSize: 11,
       fontFamily: fonts.uiMedium,
       fontWeight: "400",
     }

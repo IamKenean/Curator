@@ -124,14 +124,12 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "400"
     },
     panelBody: {
-      gap: spacing.sm
+      gap: spacing.lg
     },
     emptyCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      overflow: "hidden"
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      paddingBottom: spacing.sm
     },
     emptyCopy: {
       alignItems: "center",

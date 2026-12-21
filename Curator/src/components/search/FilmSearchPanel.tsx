@@ -279,7 +279,18 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
           {friendsLately.length > 0 ? (
             <View style={styles.section}>
               <Text style={styles.kicker}>Your friends lately</Text>
-              {friendsLately.slice(0, 6).map((item) =>
+              {friendsLately
+                .filter(
+                  (item, index, all) =>
+                    all.findIndex(
+                      (other) =>
+                        other.user_id === item.user_id &&
+                        other.tmdb_id === item.tmdb_id &&
+                        other.media_type === item.media_type
+                    ) === index
+                )
+                .slice(0, 6)
+                .map((item) =>
                 item.tmdb ? (
                   <Pressable
                     key={`${item.user_id}-${item.media_type}-${item.tmdb_id}`}

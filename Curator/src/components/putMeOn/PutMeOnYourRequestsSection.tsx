@@ -105,17 +105,15 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "400"
     },
     emptyCard: {
-      backgroundColor: colors.card,
-      borderColor: colors.border,
-      borderRadius: 14,
-      borderWidth: 1,
-      overflow: "hidden"
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      paddingBottom: spacing.sm
     },
     emptyHint: {
       color: colors.muted,
       fontSize: 13,
       lineHeight: 18,
-      padding: spacing.md
+      paddingTop: spacing.md
     }
   });
 }

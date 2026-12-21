@@ -640,3 +640,18 @@ export async function findPutMeOnRequest(
 
   return hydrateResponses(mapDbRequest(data as DbPutMeOnRequest));
 }
+
+const HOLD_TO_DELETE_TIP_KEY = "curator.putMeOn.holdToDeleteTip.v1";
+
+/** The "*Hold to delete" note on your own request shows until the first hold. */
+export async function hasSeenHoldToDeleteTip(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(HOLD_TO_DELETE_TIP_KEY)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function markHoldToDeleteTipSeen(): Promise<void> {
+  await AsyncStorage.setItem(HOLD_TO_DELETE_TIP_KEY, "1");
+}

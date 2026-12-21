@@ -46,16 +46,24 @@ export function TabTopBar({ title, center, left, right }: TabTopBarProps) {
 export function TabTopBarSide({
   icon,
   onPress,
-  size = 22
+  size = 22,
+  accessibilityLabel
 }: {
   icon: keyof typeof Ionicons.glyphMap;
   onPress: () => void;
   size?: number;
+  accessibilityLabel?: string;
 }) {
   const { colors } = useTheme();
 
   return (
-    <Pressable hitSlop={8} onPress={onPress} style={styles.sideButton}>
+    <Pressable
+      accessibilityLabel={accessibilityLabel}
+      accessibilityRole="button"
+      hitSlop={8}
+      onPress={onPress}
+      style={styles.sideButton}
+    >
       <Ionicons name={icon} size={size} color={colors.text} />
     </Pressable>
   );
