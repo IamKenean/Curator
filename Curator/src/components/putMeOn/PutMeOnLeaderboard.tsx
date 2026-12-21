@@ -86,7 +86,7 @@ export function PutMeOnLeaderboard({ entries }: PutMeOnLeaderboardProps) {
           const first = entry.rank === 1;
           return (
             <View key={entry.user.id} style={styles.row}>
-              <Text style={[styles.rank, first && styles.rankFirst]}>No. {entry.rank}</Text>
+              <Text style={[styles.rank, first && styles.rankFirst]}>{entry.rank}</Text>
               <UserAvatar profile={entry.user} size={28} />
               <View style={styles.copy}>
                 <Text numberOfLines={1} style={styles.name}>
@@ -144,16 +144,17 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.sm
     },
     rank: {
-      ...type.ui,
+      ...type.display,
       color: colors.muted,
-      fontSize: 11,
-      width: 44
+      fontSize: 18,
+      fontVariant: ["tabular-nums"],
+      lineHeight: 20,
+      width: 28
     },
     rankFirst: {
-      ...type.display,
-      color: colors.text,
-      fontSize: 11,
-      letterSpacing: 0.8
+      color: colors.accent,
+      fontSize: 24,
+      lineHeight: 26
     },
     copy: {
       flex: 1,

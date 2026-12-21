@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Ionicons } from "@expo/vector-icons";
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../AppText";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -12,10 +13,9 @@ import {
 } from "../../lib/putMeOnRequests";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
-import { fonts, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, spacing, type } from "../../theme";
 import type { TmdbSearchResult, UserProfile } from "../../types";
 import { CommitButton } from "../CommitButton";
-import { TextField } from "../TextField";
 import { TmdbSearch } from "../TmdbSearch";
 import { UserAvatar } from "../UserAvatar";
 import { ExampleFilmSlots } from "./ExampleFilmSlots";
@@ -45,6 +45,7 @@ export function CreatePutMeOnRequestModal({
   const [selectedGenres, setSelectedGenres] = useState<string[]>([]);
   const [exampleFilms, setExampleFilms] = useState<TmdbSearchResult[]>([]);
   const [exampleSearchOpen, setExampleSearchOpen] = useState(false);
+  const [friendListOpen, setFriendListOpen] = useState(false);
 
   useEffect(() => {
     if (!visible) {
@@ -57,6 +58,7 @@ export function CreatePutMeOnRequestModal({
     setSelectedGenres([]);
     setExampleFilms([]);
     setExampleSearchOpen(false);
+    setFriendListOpen(false);
   }, [visible, friends]);
 
   async function handleCreate() {
@@ -159,87 +161,119 @@ export function CreatePutMeOnRequestModal({
 
   return (
     <Modal animationType="slide" transparent visible={visible} onRequestClose={handleDismiss}>
+      {/* iOS: the sheet is a fixed tall height and the list scrolls above the keyboard, so nothing jumps. */}
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        behavior={Platform.OS === "ios" ? undefined : "height"}
+        enabled={Platform.OS !== "ios"}
         style={styles.overlay}
       >
         <Pressable style={styles.backdrop} onPress={handleDismiss} />
         <View style={[styles.sheet, { paddingBottom: insets.bottom + spacing.lg }]}>
           <ScrollView
+            automaticallyAdjustKeyboardInsets
             bounces={false}
+            keyboardDismissMode="interactive"
             keyboardShouldPersistTaps="handled"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={styles.content}
           >
             <View style={styles.header}>
-              <Text style={styles.title}>Create request</Text>
-              <Pressable onPress={handleClose}>
+              <View style={styles.headerCopy}>
+                <Text style={styles.kicker}>Put me on</Text>
+                <Text style={styles.title}>New request</Text>
+              </View>
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={handleClose}>
                 <Text style={styles.close}>Close</Text>
               </Pressable>
             </View>
 
             <Text style={styles.hint}>
-              Tell friends what you're looking for. Closes after {MAX_PUT_ME_ON_RESPONSES} films or {PUT_ME_ON_REQUEST_DAYS}{" "}
-              days · {slotsLeft} slot
-              {slotsLeft === 1 ? "" : "s"} left
+              Tell friends what you&apos;re in the mood for. Closes after {MAX_PUT_ME_ON_RESPONSES} films or{" "}
+              {PUT_ME_ON_REQUEST_DAYS} days · {slotsLeft} slot{slotsLeft === 1 ? "" : "s"} left
             </Text>
 
-            <TextField
-              placeholder='e.g. "Something that will ruin me."'
-              value={prompt}
-              onChangeText={setPrompt}
-              multiline
-              maxLength={160}
-              style={styles.input}
-            />
+            <View style={styles.field}>
+              <TextInput
+                accessibilityLabel="What you're looking for"
+                placeholder="Something that will ruin me."
+                placeholderTextColor={colors.subtle}
+                value={prompt}
+                onChangeText={setPrompt}
+                multiline
+                maxLength={160}
+                style={styles.input}
+              />
+            </View>
             <Text style={styles.counter}>{prompt.trim().length}/160</Text>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Who can put you on?</Text>
+              <Text style={styles.sectionLabel}>Who can put you on</Text>
               {friends.length === 0 ? (
                 <Text style={styles.emptyFriends}>Add friends first to receive recommendations.</Text>
               ) : (
                 <>
                   <View style={styles.friendHeaderRow}>
-                    <Text style={styles.friendHint}>Choose who gets notified.</Text>
-                    <Pressable onPress={toggleSelectAll} hitSlop={8}>
-                      <Text style={[styles.selectAll, allFriendsSelected && styles.selectAllActive]}>Select all</Text>
+                    <Text style={styles.friendHint}>
+                      {allFriendsSelected
+                        ? `All ${friends.length} friends get a notification.`
+                        : `${selectedFriendIds.length} of ${friends.length} friends get a notification.`}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={friendListOpen ? toggleSelectAll : () => setFriendListOpen(true)}
+                      hitSlop={8}
+                    >
+                      <Text style={styles.selectAll}>
+                        {!friendListOpen ? "Choose" : allFriendsSelected ? "Clear" : "Everyone"}
+                      </Text>
                     </Pressable>
                   </View>
-                  <View style={styles.chipRow}>
+                  {friendListOpen ? (
+                  <View>
                     {friends.map((friend) => {
                       const selected = allFriendsSelected || selectedFriendIds.includes(friend.id);
                       return (
                         <Pressable
                           key={friend.id}
+                          accessibilityRole="checkbox"
+                          accessibilityState={{ checked: selected }}
                           onPress={() => toggleFriend(friend.id)}
-                          style={[styles.friendChip, selected && styles.friendChipSelected]}
+                          style={styles.friendRow}
                         >
-                          <UserAvatar profile={friend} size={22} />
+                          <UserAvatar profile={friend} size={28} />
                           <Text
-                            style={[styles.friendChipText, selected && styles.friendChipTextSelected]}
+                            style={[styles.friendName, !selected && styles.friendNameOff]}
                             numberOfLines={1}
                           >
                             @{friend.username}
                           </Text>
+                          <Ionicons
+                            name={selected ? "checkmark" : "add"}
+                            size={18}
+                            color={selected ? colors.accent : colors.muted}
+                          />
                         </Pressable>
                       );
                     })}
                   </View>
+                  ) : null}
                 </>
               )}
             </View>
 
             <View style={styles.section}>
-              <Text style={styles.sectionLabel}>Genres (optional)</Text>
+              <Text style={styles.sectionLabel}>Genres · optional</Text>
               <View style={styles.chipRow}>
                 {PUT_ME_ON_GENRES.map((genre) => {
                   const selected = selectedGenres.includes(genre);
                   return (
                     <Pressable
                       key={genre}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: selected }}
+                      hitSlop={6}
                       onPress={() => toggleGenre(genre)}
-                      style={[styles.chip, selected && styles.chipSelected]}
+                      style={styles.chip}
                     >
                       <Text style={[styles.chipText, selected && styles.chipTextSelected]}>{genre}</Text>
                     </Pressable>
@@ -249,8 +283,8 @@ export function CreatePutMeOnRequestModal({
             </View>
 
             <View style={[styles.section, styles.exampleSection]}>
-              <Text style={styles.sectionLabel}>In the vein of (optional)</Text>
-              <Text style={styles.sectionHint}>Tap + to add up to {MAX_PUT_ME_ON_EXAMPLE_FILMS} reference titles.</Text>
+              <Text style={styles.sectionLabel}>In the vein of · optional</Text>
+              <Text style={styles.sectionHint}>Up to {MAX_PUT_ME_ON_EXAMPLE_FILMS} films that set the mood.</Text>
               <ExampleFilmSlots
                 films={exampleFilms}
                 maxSlots={MAX_PUT_ME_ON_EXAMPLE_FILMS}
@@ -259,11 +293,13 @@ export function CreatePutMeOnRequestModal({
               />
             </View>
 
-            <CommitButton
-              label={submitting ? "Posting" : "Post request"}
-              ready={!submitting && canSubmit}
-              onPress={() => void handleCreate()}
-            />
+            <View style={styles.footer}>
+              <CommitButton
+                label={submitting ? "Posting" : "Post request"}
+                ready={!submitting && canSubmit}
+                onPress={() => void handleCreate()}
+              />
+            </View>
           </ScrollView>
         </View>
 
@@ -283,18 +319,15 @@ export function CreatePutMeOnRequestModal({
               <View style={styles.pickerCard}>
                 <View style={styles.pickerHeader}>
                   <View style={styles.pickerHeaderCopy}>
-                    <Text style={styles.pickerTitle}>Pick a reference</Text>
-                    <Text style={styles.pickerSubtitle}>
-                      Choose a film that matches the vibe you're going for.
-                    </Text>
+                    <Text style={styles.kicker}>In the vein of</Text>
+                    <Text style={styles.pickerTitle}>Pick a film</Text>
                   </View>
                   <Pressable
-                    accessibilityLabel="Close"
+                    accessibilityRole="button"
                     hitSlop={10}
                     onPress={() => setExampleSearchOpen(false)}
-                    style={styles.pickerCloseButton}
                   >
-                    <Text style={styles.pickerCloseText}>×</Text>
+                    <Text style={styles.close}>Close</Text>
                   </Pressable>
                 </View>
 
@@ -318,220 +351,204 @@ export function CreatePutMeOnRequestModal({
 
 function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
-  overlay: {
-    flex: 1,
-    justifyContent: "flex-end"
-  },
-  backdrop: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.72)"
-  },
-  sheet: {
-    backgroundColor: colors.background,
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    maxHeight: "92%"
-  },
-  content: {
-    gap: spacing.md,
-    padding: spacing.lg
-  },
-  header: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  title: {
-    color: colors.text,
-    fontSize: 22,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
-  },
-  close: {
-    color: colors.accent,
-    fontSize: 15,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
-  },
-  pickerOverlay: {
-    ...StyleSheet.absoluteFill,
-    alignItems: "center",
-    justifyContent: "center",
-    zIndex: 20
-  },
-  pickerScrim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: "rgba(0,0,0,0.62)"
-  },
-  pickerCenter: {
-    alignItems: "center",
-    justifyContent: "center",
-    maxHeight: "82%",
-    paddingHorizontal: spacing.lg,
-    width: "100%"
-  },
-  pickerCard: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderRadius: 20,
-    borderWidth: 1,
-    maxHeight: "100%",
-    overflow: "hidden",
-    width: "100%"
-  },
-  pickerHeader: {
-    alignItems: "flex-start",
-    borderBottomColor: colors.border,
-    borderBottomWidth: 1,
-    flexDirection: "row",
-    gap: spacing.sm,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.md
-  },
-  pickerHeaderCopy: {
-    flex: 1,
-    gap: spacing.xs
-  },
-  pickerTitle: {
-    color: colors.text,
-    fontSize: 20,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
-  },
-  pickerSubtitle: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  pickerCloseButton: {
-    alignItems: "center",
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 32,
-    justifyContent: "center",
-    width: 32
-  },
-  pickerCloseText: {
-    color: colors.muted,
-    fontSize: 22,
-    fontWeight: "300",
-    lineHeight: 24,
-    marginTop: -2
-  },
-  pickerBody: {
-    gap: spacing.md,
-    padding: spacing.lg
-  },
-  exampleSection: {
-    overflow: "visible",
-    paddingTop: spacing.xs
-  },
-  hint: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  input: {
-    minHeight: 96,
-    textAlignVertical: "top"
-  },
-  counter: {
-    color: colors.muted,
-    fontSize: 11,
-    marginTop: -spacing.sm,
-    textAlign: "right"
-  },
-  section: {
-    gap: spacing.sm
-  },
-  sectionLabel: {
-    color: colors.muted,
-    fontSize: 11,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400",
-  },
-  sectionHint: {
-    color: colors.muted,
-    fontSize: 12,
-    lineHeight: 16,
-    marginTop: -spacing.xs
-  },
-  emptyFriends: {
-    color: colors.muted,
-    fontSize: 13,
-    lineHeight: 18
-  },
-  friendHeaderRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between"
-  },
-  friendHint: {
-    color: colors.muted,
-    fontSize: 12
-  },
-  selectAll: {
-    color: colors.muted,
-    fontSize: 12,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
-  },
-  selectAllActive: {
-    color: colors.text
-  },
-  chipRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: spacing.xs
-  },
-  chip: {
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderRadius: 999,
-    borderWidth: 1,
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: spacing.xs + 2
-  },
-  chipSelected: {
-    backgroundColor: "rgba(230, 57, 70, 0.16)",
-    borderColor: colors.accent
-  },
-  chipText: {
-    color: colors.muted,
-    fontSize: 12,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
-  },
-  chipTextSelected: {
-    color: colors.accent
-  },
-  friendChip: {
-    alignItems: "center",
-    backgroundColor: colors.card,
-    borderColor: colors.border,
-    borderRadius: 999,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: spacing.xs,
-    maxWidth: "100%",
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs
-  },
-  friendChipSelected: {
-    borderColor: colors.accent,
-    backgroundColor: "rgba(230, 57, 70, 0.1)"
-  },
-  friendChipText: {
-    color: colors.muted,
-    flexShrink: 1,
-    fontSize: 12,
-    fontFamily: fonts.uiMedium,
-    fontWeight: "400"
-  },
-  friendChipTextSelected: {
-    color: colors.text
-  }
+    overlay: {
+      flex: 1,
+      justifyContent: "flex-end"
+    },
+    backdrop: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: "rgba(0,0,0,0.72)"
+    },
+    sheet: {
+      backgroundColor: colors.background,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      ...(Platform.OS === "ios" ? { height: "92%" as const } : { maxHeight: "92%" as const })
+    },
+    content: {
+      flexGrow: 1,
+      gap: spacing.lg,
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.md
+    },
+    header: {
+      alignItems: "flex-start",
+      flexDirection: "row",
+      gap: spacing.md,
+      justifyContent: "space-between"
+    },
+    headerCopy: {
+      flex: 1,
+      gap: 4,
+      minWidth: 0
+    },
+    kicker: {
+      ...type.display,
+      color: colors.muted,
+      fontSize: 10,
+      letterSpacing: 1.6,
+      textTransform: "uppercase"
+    },
+    title: {
+      ...type.display,
+      color: colors.text,
+      fontSize: 22,
+      lineHeight: 26
+    },
+    close: {
+      ...type.uiMedium,
+      color: colors.text,
+      fontSize: 13
+    },
+    pickerOverlay: {
+      ...StyleSheet.absoluteFill,
+      alignItems: "center",
+      justifyContent: "center",
+      zIndex: 20
+    },
+    pickerScrim: {
+      ...StyleSheet.absoluteFill,
+      backgroundColor: "rgba(0,0,0,0.62)"
+    },
+    pickerCenter: {
+      alignItems: "center",
+      justifyContent: "center",
+      maxHeight: "82%",
+      paddingHorizontal: spacing.md,
+      width: "100%"
+    },
+    pickerCard: {
+      backgroundColor: colors.background,
+      borderColor: colors.border,
+      borderRadius: POSTER_RADIUS,
+      borderWidth: StyleSheet.hairlineWidth,
+      maxHeight: "100%",
+      overflow: "hidden",
+      width: "100%"
+    },
+    pickerHeader: {
+      alignItems: "flex-start",
+      flexDirection: "row",
+      gap: spacing.sm,
+      paddingHorizontal: spacing.md,
+      paddingTop: spacing.md
+    },
+    pickerHeaderCopy: {
+      flex: 1,
+      gap: 4
+    },
+    pickerTitle: {
+      ...type.display,
+      color: colors.text,
+      fontSize: 20,
+      lineHeight: 24
+    },
+    pickerBody: {
+      gap: spacing.md,
+      padding: spacing.md
+    },
+    footer: {
+      marginTop: "auto"
+    },
+    exampleSection: {
+      overflow: "visible"
+    },
+    hint: {
+      color: colors.muted,
+      fontSize: 13,
+      lineHeight: 18
+    },
+    field: {
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      paddingBottom: spacing.sm
+    },
+    input: {
+      ...type.quote,
+      color: colors.text,
+      fontSize: 19,
+      lineHeight: 27,
+      minHeight: 64,
+      padding: 0,
+      textAlignVertical: "top"
+    },
+    counter: {
+      color: colors.muted,
+      fontSize: 11,
+      marginTop: -spacing.sm,
+      textAlign: "right"
+    },
+    section: {
+      gap: spacing.sm
+    },
+    sectionLabel: {
+      ...type.display,
+      color: colors.muted,
+      fontSize: 10,
+      letterSpacing: 1.4,
+      textTransform: "uppercase"
+    },
+    sectionHint: {
+      color: colors.muted,
+      fontSize: 12,
+      lineHeight: 16,
+      marginTop: -spacing.xs
+    },
+    emptyFriends: {
+      color: colors.muted,
+      fontSize: 13,
+      lineHeight: 18
+    },
+    friendHeaderRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      justifyContent: "space-between"
+    },
+    friendHint: {
+      color: colors.muted,
+      fontSize: 12
+    },
+    selectAll: {
+      color: colors.accent,
+      fontSize: 12,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
+    },
+    friendRow: {
+      alignItems: "center",
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      gap: spacing.sm,
+      minHeight: 44
+    },
+    friendName: {
+      ...type.uiMedium,
+      color: colors.text,
+      flex: 1,
+      fontSize: 14
+    },
+    friendNameOff: {
+      color: colors.muted
+    },
+    chipRow: {
+      columnGap: spacing.md,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      rowGap: spacing.sm
+    },
+    chip: {
+      paddingVertical: 2
+    },
+    chipText: {
+      color: colors.muted,
+      fontSize: 14,
+      fontFamily: fonts.uiMedium,
+      fontWeight: "400"
+    },
+    chipTextSelected: {
+      color: colors.accent,
+      textDecorationLine: "underline"
+    }
   });
 }

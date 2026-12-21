@@ -43,11 +43,13 @@ function createStyles(colors: ColorScheme) {
     },
     fallback: {
       alignItems: "center",
-      backgroundColor: colors.accent,
+      backgroundColor: colors.card,
+      borderColor: colors.border,
+      borderWidth: StyleSheet.hairlineWidth,
       justifyContent: "center"
     },
     initial: {
-      color: colors.text,
+      color: colors.muted,
       fontFamily: fonts.uiMedium,
       fontWeight: "400"
     }

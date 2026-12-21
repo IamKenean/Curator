@@ -100,7 +100,7 @@ export function RecOfWeekLeaderboard({
           <View style={styles.headerCopy}>
             <Text style={styles.sectionLabel}>Rec of the week</Text>
             <Text style={styles.countdown}>
-              {board.usingDailyDefaults ? "Resets in" : "Ends in"} {countdown || board.countdownLabel}
+              One film, voted by friends · {countdown || board.countdownLabel} left
             </Text>
           </View>
           <View style={styles.headerActions}>
@@ -287,7 +287,7 @@ function RecOfWeekLeaderCard({
       >
         <View style={styles.leaderHeader}>
           <View style={styles.leaderHeaderMain}>
-            <Text style={styles.leaderRank}>No. 1</Text>
+            <Text style={styles.leaderRank}>1</Text>
             <View style={styles.leaderTitleGroup}>
               <Text numberOfLines={2} style={styles.leaderTitle}>
                 {display?.title ?? "Unknown title"}
@@ -336,12 +336,12 @@ function RecOfWeekLeaderCard({
 
         <View style={[styles.leaderSummaryBody, { paddingTop: REC_OF_WEEK_POSTER_OVERHANG + spacing.sm }]}>
           {detail?.tagline ? (
-            <Text numberOfLines={1} style={styles.leaderTagline}>
-              {detail.tagline.toUpperCase()}
+            <Text numberOfLines={2} style={styles.leaderTagline}>
+              {detail.tagline}
             </Text>
           ) : null}
           {display?.overview ? (
-            <Text numberOfLines={4} style={styles.leaderOverview}>
+            <Text numberOfLines={2} style={styles.leaderOverview}>
               {display.overview}
             </Text>
           ) : (
@@ -363,7 +363,7 @@ function RecOfWeekLeaderCard({
           </Text>
         ) : null}
         {entry.isDailyDefault ? (
-          <Text style={styles.leaderOwnNote}>Today's server pick — post yours to start the weekly vote.</Text>
+          <Text style={styles.leaderOwnNote}>No votes yet. Post a pick to start this week&apos;s vote.</Text>
         ) : !entry.isOwnSubmission ? (
           <Pressable
             disabled={voting}
@@ -437,7 +437,7 @@ function RecOfWeekRow({
         onPress={onOpenFilm}
         style={({ pressed }) => [styles.rowMain, pressed && styles.cardPressed]}
       >
-        <Text style={styles.rank}>No. {entry.rank}</Text>
+        <Text style={styles.rank}>{entry.rank}</Text>
         {posterUri ? (
           <Image source={{ uri: posterUri }} style={styles.poster} />
         ) : (
@@ -576,15 +576,15 @@ function createStyles(colors: ColorScheme) {
     sectionLabel: {
       ...type.display,
       color: colors.text,
-      fontSize: 10,
+      fontSize: 12,
       letterSpacing: 1.6,
       textTransform: "uppercase"
     },
     countdown: {
-      color: colors.accent,
-      fontSize: 11,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400"
+      ...type.quote,
+      color: colors.muted,
+      fontSize: 14,
+      lineHeight: 19
     },
     viewAll: {
       color: colors.muted,
@@ -631,9 +631,10 @@ function createStyles(colors: ColorScheme) {
     },
     leaderRank: {
       ...type.display,
-      color: colors.text,
-      fontSize: 14,
-      letterSpacing: 1.2
+      color: colors.accent,
+      fontSize: 24,
+      fontVariant: ["tabular-nums"],
+      lineHeight: 26
     },
     leaderTitleGroup: {
       flex: 1,
@@ -718,14 +719,13 @@ function createStyles(colors: ColorScheme) {
       paddingBottom: spacing.xs
     },
     leaderTagline: {
-      color: colors.muted,
-      fontSize: 10,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-      letterSpacing: 0.6
+      ...type.quote,
+      color: colors.text,
+      fontSize: 15,
+      lineHeight: 21
     },
     leaderOverview: {
-      color: colors.text,
+      color: colors.muted,
       fontSize: 12,
       lineHeight: 17
     },
@@ -807,10 +807,12 @@ function createStyles(colors: ColorScheme) {
       opacity: 0.88
     },
     rank: {
-      ...type.ui,
+      ...type.display,
       color: colors.muted,
-      fontSize: 11,
-      width: 40
+      fontSize: 18,
+      fontVariant: ["tabular-nums"],
+      lineHeight: 20,
+      width: 24
     },
     poster: {
       backgroundColor: colors.border,

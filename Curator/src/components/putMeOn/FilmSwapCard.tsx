@@ -115,14 +115,14 @@ export function FilmSwapCard({
       onPress={() => onOpenSwap?.(swap)}
       style={({ pressed }) => [styles.strip, pressed && styles.pressed]}
     >
-      <UserAvatar user={swap.partner} size={22} />
+      <UserAvatar user={swap.partner} size={28} />
       <View style={styles.copy}>
         <Text numberOfLines={1} style={styles.kicker}>
-          Swap · {handle}
+          Film swap
         </Text>
         <Text numberOfLines={1} style={styles.line}>
-          {statusLine}
-          {timer ? ` · ${timer}` : ""}
+          {handle} <Text style={styles.lineMuted}>· {statusLine}
+          {timer ? ` · ${timer}` : ""}</Text>
         </Text>
       </View>
 
@@ -197,14 +197,17 @@ function createStyles(colors: ColorScheme) {
     kicker: {
       ...type.display,
       color: colors.muted,
-      fontSize: 9,
-      letterSpacing: 1.2,
+      fontSize: 10,
+      letterSpacing: 1.4,
       textTransform: "uppercase"
     },
     line: {
       ...type.uiMedium,
       color: colors.text,
       fontSize: 13
+    },
+    lineMuted: {
+      color: colors.muted
     },
     posters: {
       flexDirection: "row",

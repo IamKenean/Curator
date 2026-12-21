@@ -22,7 +22,7 @@ import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../../src/components/
 import { TextAction } from "../../src/components/TextAction";
 import { loadFilmSwap, type FilmSwap, type FilmSwapState } from "../../src/lib/filmSwaps";
 import { getPutMeOnFeed, type PutMeOnFeed, type PutMeOnSort } from "../../src/lib/putMeOnFeed";
-import { loadPutMeOnMosaicPools } from "../../src/lib/putMeOnMosaics";
+import { getCachedPutMeOnMosaicPools, loadPutMeOnMosaicPools } from "../../src/lib/putMeOnMosaics";
 import {
   createPutMeOnRequest,
   deletePutMeOnRequest,
@@ -40,6 +40,8 @@ import type { TmdbSearchResult, UserProfile } from "../../src/types";
 import { showError } from "../../src/components/Toast";
 
 const REQUEST_TABS = ["Yours", "Open"] as const;
+const SECTIONS = ["This week", "Requests"] as const;
+type Section = (typeof SECTIONS)[number];
 type RequestTab = (typeof REQUEST_TABS)[number];
 
 const SORT_LABELS: Record<PutMeOnSort, string> = {
@@ -64,12 +66,18 @@ export default function PutMeOnScreen() {
   const [recOfWeekPostOpen, setRecOfWeekPostOpen] = useState(false);
   const [submittingPick, setSubmittingPick] = useState(false);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
-  const [appMosaic, setAppMosaic] = useState<string[]>([]);
-  const [rankingMosaic, setRankingMosaic] = useState<string[]>([]);
-  const [mosaicSeed, setMosaicSeed] = useState(0);
+  const [appMosaic, setAppMosaic] = useState<string[]>(() =>
+    user ? (getCachedPutMeOnMosaicPools(user.id)?.app ?? []) : []
+  );
+  const [rankingMosaic, setRankingMosaic] = useState<string[]>(() =>
+    user ? (getCachedPutMeOnMosaicPools(user.id)?.rankings ?? []) : []
+  );
+  // One shuffle per visit to the app, so backdrops don't change (and reload) every time you come back.
+  const [mosaicSeed] = useState(() => Date.now());
   const [requestTab, setRequestTab] = useState<RequestTab>("Yours");
   const [swapState, setSwapState] = useState<FilmSwapState | null>(null);
   const [swapSheetOpen, setSwapSheetOpen] = useState(false);
+  const [section, setSection] = useState<Section>("This week");
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const friendIds = useMemo(() => new Set(friends.map((friend) => friend.id)), [friends]);
@@ -141,14 +149,12 @@ export default function PutMeOnScreen() {
 
     try {
       const pools = await loadPutMeOnMosaicPools(user.id);
+      // Warm the cache first so tiles appear whole instead of popping in one by one.
+      await Image.prefetch([...new Set([...pools.app, ...pools.rankings])], "memory-disk").catch(() => false);
       setAppMosaic(pools.app);
       setRankingMosaic(pools.rankings);
-      await Promise.all(
-        [...new Set([...pools.app, ...pools.rankings])].map((uri) => Image.prefetch(uri).catch(() => false))
-      );
     } catch {
-      setAppMosaic([]);
-      setRankingMosaic([]);
+      // Keep whatever pools are already showing.
     }
   }, [user]);
 
@@ -158,11 +164,8 @@ export default function PutMeOnScreen() {
 
   useFocusEffect(
     useCallback(() => {
-      setMosaicSeed(Date.now());
       void load();
-      return () => {
-        void loadMosaics();
-      };
+      void loadMosaics();
     }, [load, loadMosaics])
   );
 
@@ -262,10 +265,10 @@ export default function PutMeOnScreen() {
         headerStyle={styles.screenHeader}
         header={
           <TabTopBar
-            title="Put Me On"
             left={<TabTopBarSpacer />}
+            center={<ContentSubTabs tabs={SECTIONS} activeTab={section} onTabPress={setSection} tone="quiet" />}
             right={
-              canCreate ? (
+              canCreate && section === "Requests" ? (
                 <TabTopBarSide icon="add" accessibilityLabel="Create a request" onPress={() => setCreateOpen(true)} />
               ) : (
                 <TabTopBarSpacer />
@@ -283,6 +286,8 @@ export default function PutMeOnScreen() {
               </View>
         ) : null}
 
+        {section === "This week" ? (
+          <>
             {user ? (
               <FilmSwapCard
                 state={swapState}
@@ -306,14 +311,16 @@ export default function PutMeOnScreen() {
               onPostPick={() => setRecOfWeekPostOpen(true)}
               onOpenFilm={setFilmDetailTarget}
             />
+          </>
+        ) : null}
 
-        {loading && !feed ? (
+        {section !== "This week" && loading && !feed ? (
           <View style={styles.loading}>
             <ActivityIndicator color={colors.accent} />
           </View>
         ) : null}
 
-        {feed ? (
+        {feed && section === "Requests" ? (
           <>
             <View style={styles.requestSwitch}>
               <View style={styles.requestTabs}>
@@ -360,8 +367,11 @@ export default function PutMeOnScreen() {
               />
             )}
 
-            {feed.leaderboard.length > 0 ? <PutMeOnLeaderboard entries={feed.leaderboard} /> : null}
           </>
+        ) : null}
+
+        {feed && section === "This week" && feed.leaderboard.length > 0 ? (
+          <PutMeOnLeaderboard entries={feed.leaderboard} />
         ) : null}
       </Screen>
 

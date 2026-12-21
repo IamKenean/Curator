@@ -62,9 +62,7 @@ export function ExampleFilmSlots({ films, maxSlots, onAddPress, onRemove }: Exam
             onPress={onAddPress}
             style={({ pressed }) => [styles.addSlot, pressed && styles.addSlotPressed]}
           >
-            <View style={styles.addIconWrap}>
-              <Ionicons name="add" size={20} color={colors.accent} />
-            </View>
+            <Ionicons name="add" size={20} color={colors.muted} />
           </Pressable>
         );
       })}
@@ -110,8 +108,8 @@ function createStyles(colors: ColorScheme) {
       alignItems: "center",
       backgroundColor: colors.background,
       borderColor: colors.border,
-      borderRadius: 999,
-      borderWidth: 1,
+      borderRadius: POSTER_RADIUS,
+      borderWidth: StyleSheet.hairlineWidth,
       height: 22,
       justifyContent: "center",
       position: "absolute",
@@ -129,9 +127,9 @@ function createStyles(colors: ColorScheme) {
     },
     addSlot: {
       alignItems: "center",
-      backgroundColor: colors.card,
       borderColor: colors.border,
       borderRadius: POSTER_RADIUS,
+      borderStyle: "dashed",
       borderWidth: 1,
       height: SLOT_HEIGHT,
       justifyContent: "center",
@@ -140,14 +138,6 @@ function createStyles(colors: ColorScheme) {
     addSlotPressed: {
       backgroundColor: colors.background,
       borderColor: colors.accent
-    },
-    addIconWrap: {
-      alignItems: "center",
-      backgroundColor: "rgba(230, 57, 70, 0.12)",
-      borderRadius: 999,
-      height: 32,
-      justifyContent: "center",
-      width: 32
     }
   });
 }

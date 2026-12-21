@@ -100,7 +100,6 @@ function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     card: {
       borderColor: colors.border,
-      borderRadius: 14,
       borderStyle: "dashed",
       borderWidth: 1,
       gap: spacing.xs,
@@ -131,8 +130,7 @@ function createStyles(colors: ColorScheme) {
     },
     action: {
       borderColor: colors.border,
-      borderRadius: 8,
-      borderWidth: 1,
+      borderWidth: StyleSheet.hairlineWidth,
       paddingHorizontal: spacing.sm,
       paddingVertical: 4
     },

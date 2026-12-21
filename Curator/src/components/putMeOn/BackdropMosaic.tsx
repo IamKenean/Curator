@@ -43,7 +43,9 @@ function Tile({
 }) {
   const frameStyle = { width: widthPct as `${number}%`, height };
 
-  const image = <Image contentFit="cover" source={{ uri }} style={styles.image} />;
+  const image = (
+    <Image cachePolicy="memory-disk" contentFit="cover" source={{ uri }} style={styles.image} transition={180} />
+  );
 
   if (!onPress) {
     return <View style={[styles.tileFrame, frameStyle]}>{image}</View>;
@@ -71,7 +73,14 @@ function ProgressiveFill({
     return (
       <View style={styles.emptyStrip}>
         {emptyUris.slice(0, 3).map((uri) => (
-          <Image key={uri} contentFit="cover" source={{ uri }} style={styles.emptyPoster} />
+          <Image
+            key={uri}
+            cachePolicy="memory-disk"
+            contentFit="cover"
+            source={{ uri }}
+            style={styles.emptyPoster}
+            transition={180}
+          />
         ))}
         <View pointerEvents="none" style={styles.emptyShade}>
           <Text style={styles.emptyLabel}>Fills as people put you on</Text>
@@ -184,7 +193,14 @@ export function BackdropMosaic({
         rows.map((row, rowIndex) => (
           <View key={`row-${rowIndex}`} style={styles.row}>
             {row.map((uri, columnIndex) => (
-              <Image key={`${uri}-${columnIndex}`} contentFit="cover" source={{ uri }} style={styles.legacyTile} />
+              <Image
+                key={`${uri}-${columnIndex}`}
+                cachePolicy="memory-disk"
+                contentFit="cover"
+                source={{ uri }}
+                style={styles.legacyTile}
+                transition={180}
+              />
             ))}
             {row.length === 1 ? <View style={styles.legacyTile} /> : null}
           </View>
@@ -210,6 +226,7 @@ const styles = StyleSheet.create({
     height: MOSAIC_ROW_HEIGHT
   },
   legacyTile: {
+    backgroundColor: "#111",
     flex: 1,
     height: MOSAIC_ROW_HEIGHT
   },
@@ -237,11 +254,11 @@ const styles = StyleSheet.create({
   emptyShade: {
     ...StyleSheet.absoluteFill,
     alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.45)",
+    backgroundColor: "rgba(0,0,0,0.62)",
     justifyContent: "center"
   },
   emptyLabel: {
-    color: "rgba(255,255,255,0.78)",
+    color: "#fff",
     fontFamily: fonts.display,
     fontSize: 10,
     letterSpacing: 1.2,
@@ -262,7 +279,7 @@ const styles = StyleSheet.create({
     width: "100%"
   },
   placeholder: {
-    backgroundColor: "rgba(0,0,0,0.18)",
+    backgroundColor: "#111",
     flex: 1
   },
   shade: {

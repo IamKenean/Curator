@@ -190,6 +190,13 @@ async function loadHousePool() {
   return house;
 }
 
+const poolCache = new Map<string, PutMeOnMosaicPools>();
+
+/** Last pools loaded this session, so the tab paints its backdrops at once on return. */
+export function getCachedPutMeOnMosaicPools(userId: string): PutMeOnMosaicPools | null {
+  return poolCache.get(userId) ?? null;
+}
+
 export async function loadPutMeOnMosaicPools(userId: string): Promise<PutMeOnMosaicPools> {
   const [rated, ranked, house] = await Promise.all([
     loadRatedSlots(userId).catch(() => []),
@@ -208,10 +215,12 @@ export async function loadPutMeOnMosaicPools(userId: string): Promise<PutMeOnMos
     )
   ]);
 
-  return {
+  const pools = {
     app: mergePool(app, house),
     rankings: mergePool(rankings, house)
   };
+  poolCache.set(userId, pools);
+  return pools;
 }
 
 export function pickMosaicTiles(pool: string[], seed: number, salt: string): string[] {
