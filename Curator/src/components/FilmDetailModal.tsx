@@ -3,7 +3,13 @@ import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { ActivityIndicator, Dimensions, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { useRouter } from "expo-router";
 import { Text } from "./AppText";
+import { CommitButton } from "./CommitButton";
+import { FadingQuote } from "./FadingQuote";
+import { UserAvatar } from "./UserAvatar";
+import type { SplashQuote } from "../lib/splashQuotes";
+import { getSplashLineForTitle, getTitleStats, type TitleStats } from "../lib/titleStats";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { getTmdbTitleDetail } from "../lib/tmdb";
 import { getTitleRating, saveTitleRating } from "../lib/titleRatings";
@@ -81,12 +87,17 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
   const [savedRating, setSavedRating] = useState(0);
   const [onWatchlist, setOnWatchlist] = useState(false);
   const [watchlistBusy, setWatchlistBusy] = useState(false);
+  const [stats, setStats] = useState<TitleStats | null>(null);
+  const [filmLine, setFilmLine] = useState<SplashQuote | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     if (!visible || !title) {
       setDetail(null);
       setSavedRating(0);
       setOnWatchlist(false);
+      setStats(null);
+      setFilmLine(null);
       return;
     }
 
@@ -110,6 +121,19 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
           setLoading(false);
         }
       });
+
+    void getTitleStats(title).then((loaded) => {
+      if (!cancelled) {
+        setStats(loaded);
+      }
+    });
+    void getSplashLineForTitle(title)
+      .then((line) => {
+        if (!cancelled) {
+          setFilmLine(line);
+        }
+      })
+      .catch(() => undefined);
 
     if (user) {
       void Promise.all([
@@ -168,6 +192,17 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
     } finally {
       setWatchlistBusy(false);
     }
+  }
+
+  function putSomeoneOn() {
+    if (!display) {
+      return;
+    }
+    onClose();
+    router.push({
+      pathname: "/(tabs)/send",
+      params: { tmdbId: String(display.id), mediaType: display.media_type }
+    });
   }
 
   async function handleQuickRating(input: { stars: number; isFavorite: boolean }) {
@@ -263,6 +298,68 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
             ) : null}
 
             {display.overview ? <Text style={styles.overview}>{display.overview}</Text> : null}
+
+            {stats ? (
+              stats.putOnCount + stats.top10Count + stats.ratingCount > 0 ? (
+                <View style={styles.stub}>
+                  <View style={styles.stubCell}>
+                    <Text style={styles.stubValue}>{stats.putOnCount}</Text>
+                    <Text style={styles.stubLabel}>Put on</Text>
+                  </View>
+                  <View style={styles.stubDivider} />
+                  <View style={styles.stubCell}>
+                    <Text style={styles.stubValue}>{stats.top10Count}</Text>
+                    <Text style={styles.stubLabel}>In top 10s</Text>
+                  </View>
+                  <View style={styles.stubDivider} />
+                  <View style={styles.stubCell}>
+                    <Text style={styles.stubValue}>
+                      {stats.curatorAvg != null ? `${formatStarRating(stats.curatorAvg)}★` : "–"}
+                    </Text>
+                    <Text style={styles.stubLabel}>
+                      On Curator{stats.ratingCount > 0 ? ` · ${stats.ratingCount}` : ""}
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <Text style={styles.stubEmpty}>No one on Curator has seen this yet. Be the first to put someone on.</Text>
+              )
+            ) : null}
+
+            <CommitButton label="Put someone on" ready onPress={putSomeoneOn} />
+
+            {stats && stats.friends.length > 0 ? (
+              <View style={styles.ratingsBlock}>
+                <Text style={styles.sectionLabel}>Friends who&apos;ve seen it</Text>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seats}>
+                  {stats.friends.map((friend) => (
+                    <View key={friend.user.id} style={styles.seat}>
+                      <UserAvatar user={friend.user} size={40} />
+                      <Text numberOfLines={1} style={styles.seatName}>
+                        @{friend.user.username}
+                      </Text>
+                      <Text style={styles.seatStars}>
+                        {formatStarRating(friend.stars)}★{friend.isFavorite ? " ♥" : ""}
+                      </Text>
+                    </View>
+                  ))}
+                </ScrollView>
+              </View>
+            ) : null}
+
+            {filmLine ? (
+              <View style={styles.ratingsBlock}>
+                <Text style={styles.sectionLabel}>A line from the film</Text>
+                <FadingQuote
+                  quote={filmLine}
+                  quoteStyle={styles.lineQuote}
+                  translationStyle={styles.lineTranslation}
+                  speakerStyle={styles.sectionLabel}
+                  markColor={colors.border}
+                  markActiveColor={colors.text}
+                />
+              </View>
+            ) : null}
 
             {ratingLabel || savedRating > 0 ? (
               <View style={styles.ratingsBlock}>
@@ -467,6 +564,72 @@ function createStyles(colors: ColorScheme) {
       color: colors.text,
       fontSize: 15,
       lineHeight: 23
+    },
+    stub: {
+      borderBottomColor: colors.border,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderTopColor: colors.border,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      flexDirection: "row",
+      paddingVertical: spacing.md
+    },
+    stubCell: {
+      alignItems: "center",
+      flex: 1,
+      gap: 2
+    },
+    stubDivider: {
+      backgroundColor: colors.border,
+      width: StyleSheet.hairlineWidth
+    },
+    stubValue: {
+      ...type.display,
+      color: colors.text,
+      fontSize: 22
+    },
+    stubLabel: {
+      ...type.display,
+      color: colors.muted,
+      fontSize: 9,
+      letterSpacing: 1.2,
+      textTransform: "uppercase"
+    },
+    stubEmpty: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 13,
+      lineHeight: 19
+    },
+    seats: {
+      gap: spacing.md,
+      paddingRight: spacing.md
+    },
+    seat: {
+      alignItems: "center",
+      gap: 4,
+      width: 64
+    },
+    seatName: {
+      ...type.ui,
+      color: colors.muted,
+      fontSize: 11
+    },
+    seatStars: {
+      ...type.uiMedium,
+      color: colors.star,
+      fontSize: 12
+    },
+    lineQuote: {
+      ...type.quote,
+      color: colors.text,
+      fontSize: 17,
+      lineHeight: 25
+    },
+    lineTranslation: {
+      ...type.quote,
+      color: colors.muted,
+      fontSize: 15,
+      lineHeight: 22
     },
     ratingsBlock: {
       borderTopColor: colors.border,

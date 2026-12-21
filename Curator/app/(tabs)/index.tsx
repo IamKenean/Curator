@@ -11,6 +11,7 @@ import { FilmSynopsisPreviewModal } from "../../src/components/FilmSynopsisPrevi
 import { FeedTitleCard, TrustFriendCard } from "../../src/components/FeedTitleCard";
 import { FilmSwapInboxCard } from "../../src/components/FilmSwapInboxCard";
 import { FilmSwapSelectSheet } from "../../src/components/FilmSwapSelectSheet";
+import { FilmSearchPanel } from "../../src/components/search/FilmSearchPanel";
 import { HomeFeedSetupBanner } from "../../src/components/HomeFeedSetupBanner";
 import { HomeSection } from "../../src/components/HomeSection";
 import { InboxFilmCard } from "../../src/components/InboxFilmCard";
@@ -53,10 +54,10 @@ import type { HomeCategorySlug } from "../../src/lib/homeCategories";
 import type { HomeFeed, Recommendation, TmdbSearchResult } from "../../src/types";
 import { showError, showToast } from "../../src/components/Toast";
 
-type HomeSubTab = "Films" | "Rankings" | "Lists" | "Journal";
+type HomeSubTab = "Films" | "Rankings" | "Lists" | "Journal" | "Search";
 const HOME_SUB_TABS: HomeSubTab[] = SHOW_LISTS_IN_BETA
-  ? ["Films", "Rankings", "Lists", "Journal"]
-  : ["Films", "Rankings", "Journal"];
+  ? ["Films", "Rankings", "Lists", "Journal", "Search"]
+  : ["Films", "Rankings", "Journal", "Search"];
 
 type HydratedRecommendation = Recommendation & {
   tmdb?: TmdbSearchResult;
@@ -614,6 +615,15 @@ export default function HomeScreen() {
         </View>
       ) : null}
 
+      {/* Stays mounted so the query and lobby survive switching sections. */}
+      <View style={activeSubTab === "Search" ? undefined : styles.hidden}>
+        <FilmSearchPanel
+          active={activeSubTab === "Search"}
+          friendsLately={feed.newFromFriends}
+          onOpenFilm={setFilmDetailTarget}
+        />
+      </View>
+
       {user ? (
         <FilmSwapSelectSheet
           visible={swapSheetOpen && inboxSwap != null}
@@ -674,6 +684,9 @@ function createStyles(colors: ColorScheme) {
     },
     feedSections: {
       gap: spacing.xl
+    },
+    hidden: {
+      display: "none"
     },
     rankingsArenaFeed: {
       gap: spacing.xl
