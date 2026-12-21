@@ -224,3 +224,18 @@ export async function hasSeenProfileLayoutTip(): Promise<boolean> {
 export async function markProfileLayoutTipSeen(): Promise<void> {
   await AsyncStorage.setItem(LAYOUT_TIP_KEY, "1");
 }
+
+const BIO_TIP_KEY = "curator.profile.bioTip.v1";
+
+/** The "*Tap to add a bio" note on your own profile shows until tapped once. */
+export async function hasSeenBioTip(): Promise<boolean> {
+  try {
+    return (await AsyncStorage.getItem(BIO_TIP_KEY)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export async function markBioTipSeen(): Promise<void> {
+  await AsyncStorage.setItem(BIO_TIP_KEY, "1");
+}

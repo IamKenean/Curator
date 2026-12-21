@@ -40,6 +40,8 @@ import { addToWatchlist, getWatchlist, removeFromWatchlist, type WatchlistItem }
 import {
   EMPTY_SHOWCASE,
   getProfileShowcase,
+  hasSeenBioTip,
+  markBioTipSeen,
   setProfileBackdropSlot,
   setProfileQuote,
   setProfileStillLayout,
@@ -168,6 +170,7 @@ export default function ProfileScreen() {
   const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
   const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>("Profile");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [showBioTip, setShowBioTip] = useState(false);
   const [listFormOpen, setListFormOpen] = useState(false);
   const [editingList, setEditingList] = useState<CuratorList | null>(null);
   const [watchlistSearchOpen, setWatchlistSearchOpen] = useState(false);
@@ -214,6 +217,24 @@ export default function ProfileScreen() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    void hasSeenBioTip().then((seen) => {
+      if (!cancelled) {
+        setShowBioTip(!seen);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  function openBioFromTip() {
+    setShowBioTip(false);
+    void markBioTipSeen();
+    setSettingsOpen(true);
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -471,9 +492,21 @@ export default function ProfileScreen() {
               <Text style={styles.username} numberOfLines={1}>
                 @{displayName}
               </Text>
-              <Text style={styles.bio} numberOfLines={2}>
-                {profile?.bio?.trim() || "Add a bio in settings."}
-              </Text>
+              {profile?.bio?.trim() ? (
+                <Text style={styles.bio} numberOfLines={2}>
+                  {profile.bio.trim()}
+                </Text>
+              ) : showBioTip ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Add a bio. Opens settings."
+                  hitSlop={8}
+                  onPress={openBioFromTip}
+                  style={styles.bioTip}
+                >
+                  <Text style={styles.bioTipText}>*Tap to add a bio</Text>
+                </Pressable>
+              ) : null}
               <ProfileBill
                 sent={sent}
                 rated={rated}
@@ -711,6 +744,19 @@ function createProfileStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 14,
       lineHeight: 19
+    },
+    bioTip: {
+      alignSelf: "flex-start",
+      backgroundColor: colors.card,
+      paddingHorizontal: 8,
+      paddingVertical: 4
+    },
+    bioTipText: {
+      ...type.display,
+      color: colors.text,
+      fontSize: 9,
+      letterSpacing: 0.8,
+      textTransform: "uppercase"
     },
     favoriteHit: {
       flexShrink: 0

@@ -343,9 +343,9 @@ export default function FriendProfileScreen() {
                   <Text style={styles.username} numberOfLines={1}>
                     @{displayName}
                   </Text>
-                  <Text style={styles.bio}>
-                    {friendProfile?.bio?.trim() || insight?.activityLine || "No bio yet."}
-                  </Text>
+                  {friendProfile?.bio?.trim() || insight?.activityLine ? (
+                    <Text style={styles.bio}>{friendProfile?.bio?.trim() || insight?.activityLine}</Text>
+                  ) : null}
                 </View>
               </View>
 
