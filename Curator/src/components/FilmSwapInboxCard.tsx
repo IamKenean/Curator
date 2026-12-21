@@ -9,6 +9,7 @@ import {
   needsInboxSelection,
   needsMyExtraPicks,
   needsMyFilmSwapResponse,
+  newExtraPicks,
   type FilmSwap
 } from "../lib/filmSwaps";
 import { formatStarRating } from "../lib/ratings";
@@ -46,6 +47,9 @@ function swapStatus(swap: FilmSwap) {
   if (needsMyExtraPicks(swap)) {
     return "Wants 2 more";
   }
+  if (newExtraPicks(swap).length > 0) {
+    return "New picks";
+  }
   if (swap.status !== "complete") {
     return "In inbox";
   }
@@ -68,8 +72,8 @@ export function FilmSwapInboxCard({ swap, joinable = false, myPicks, width, onPr
       : `Film swap with @${swap.partner.username}, waiting on them`
     : joinable
       ? "Join a film swap"
-      : "Film swap, finding you a match";
-  const caption = swap ? `@${swap.partner.username} · ${swapStatus(swap)}` : joinable ? "Join a swap" : "Finding a match";
+      : "Film swap, finding you a match. Tap to change your films";
+  const caption = swap ? `@${swap.partner.username} · ${swapStatus(swap)}` : joinable ? "Join a swap" : "Finding a match · Change films";
 
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} style={[styles.card, { width }]}>

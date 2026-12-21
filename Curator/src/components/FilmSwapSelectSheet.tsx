@@ -3,7 +3,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import {
   ActivityIndicator,
-  Alert,
   Modal,
   Pressable,
   ScrollView,
@@ -12,12 +11,15 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Text } from "./AppText";
+import { CommitButton } from "./CommitButton";
+import { TextAction } from "./TextAction";
 import { MovieSearchModal } from "./MovieSearchModal";
 import { QuickRatingModal } from "./QuickRatingModal";
 import { UserAvatar } from "./UserAvatar";
 import { isLightSurface } from "../lib/colorUtils";
 import {
   addFilmSwapExtraPicks,
+  canSkipFilmSwap,
   FILM_SWAP_EXTRA_PICKS,
   filmKey,
   formatFilmSwapCountdown,
@@ -25,6 +27,7 @@ import {
   needsMyFilmSwapResponse,
   respondToFilmSwap,
   selectFilmSwapInbox,
+  skipFilmSwap,
   type FilmSwap,
   type FilmSwapResponse
 } from "../lib/filmSwaps";
@@ -80,8 +83,16 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
   const [respondMode, setRespondMode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [ratingTarget, setRatingTarget] = useState<TmdbSearchResult | null>(null);
+  /** The film the user tapped to respond with; the footer asks rate or save. */
+  const [respondTarget, setRespondTarget] = useState<TmdbSearchResult | null>(null);
   const [extraSearchOpen, setExtraSearchOpen] = useState(false);
-  const [extraDraft, setExtraDraft] = useState<TmdbSearchResult[]>([]);
+  // Keyed by swap so a half-finished draft survives closing the sheet, but not a new swap.
+  const [extraDraftState, setExtraDraftState] = useState<{ swapId: string | null; picks: TmdbSearchResult[] }>({
+    swapId: null,
+    picks: []
+  });
+  const extraDraft = extraDraftState.swapId === swap?.id ? extraDraftState.picks : [];
+  const setExtraDraft = (picks: TmdbSearchResult[]) => setExtraDraftState({ swapId: swap?.id ?? null, picks });
 
   useEffect(() => {
     if (!visible || !swap) {
@@ -89,8 +100,9 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
     }
     setSelected([]);
     setSeenAll(false);
-    setExtraDraft([]);
-    setRespondMode(false);
+    // Already picked their films: open straight on the response step.
+    setRespondMode(needsMyFilmSwapResponse(swap) && swap.mySelectedPicks.length > 0);
+    setRespondTarget(null);
     setFocused(swap.partnerPicks[0] ?? swap.partnerExtraPicks[0] ?? null);
     setHydrated({});
   }, [visible, swap?.id]);
@@ -223,6 +235,8 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
       await respondToFilmSwap(activeSwap.id, response);
       onChanged();
       setRespondMode(false);
+      setRespondTarget(null);
+      showToast("Swap sent", `${handle} will see what you did with ${response.title}.`);
     } catch (error) {
       showError("Could not send your swap", (error as Error).message);
     } finally {
@@ -232,18 +246,33 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
   }
 
   function chooseRespond(item: TmdbSearchResult) {
-    Alert.alert(item.title, "Respond to the swap with this film?", [
-      { text: "Seen it", onPress: () => setRatingTarget(item) },
-      {
-        text: "Save to watch",
-        onPress: () => {
-          void addToWatchlist(userId, item).then(() =>
-            submitResponse(toResponse(item, "saved", null, seenAll))
-          );
-        }
-      },
-      { text: "Cancel", style: "cancel" }
-    ]);
+    setRespondTarget(item);
+  }
+
+  async function saveAsResponse(item: TmdbSearchResult) {
+    setBusy(true);
+    try {
+      await addToWatchlist(userId, item);
+    } catch (error) {
+      setBusy(false);
+      showError("Could not save to watch", (error as Error).message);
+      return;
+    }
+    await submitResponse(toResponse(item, "saved", null, seenAll));
+  }
+
+  async function handleSkip() {
+    setBusy(true);
+    try {
+      await skipFilmSwap(activeSwap.id);
+      showToast("Finding someone new", "Your films stay the same.");
+      onChanged();
+      onClose();
+    } catch (error) {
+      showError("Could not skip", (error as Error).message);
+    } finally {
+      setBusy(false);
+    }
   }
 
   async function handleRate(stars: number, isFavorite: boolean) {
@@ -261,10 +290,13 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
       setExtraDraft(next);
       return;
     }
+    await sendExtraPicks(next);
+  }
 
+  async function sendExtraPicks(picks: TmdbSearchResult[]) {
     setBusy(true);
     try {
-      await addFilmSwapExtraPicks(activeSwap.id, next);
+      await addFilmSwapExtraPicks(activeSwap.id, picks);
       setExtraDraft([]);
       onChanged();
     } catch (error) {
@@ -334,7 +366,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
               </Text>
               <Text numberOfLines={1} style={styles.programList}>
                 {respondMode
-                  ? "Tap a title to rate or save as your response"
+                  ? "Rate one you've seen, or save one to watch"
                   : "Pick what you want in your inbox this week"}
               </Text>
             </View>
@@ -400,22 +432,27 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
 
             {needsResponse ? (
               <View style={styles.tools}>
-                <Pressable
-                  onPress={() => setRespondMode((value) => !value)}
-                  style={({ pressed }) => [styles.modeChip, respondMode && styles.modeChipOn, pressed && styles.pressed]}
-                >
-                  <Text style={[styles.modeChipText, respondMode && styles.modeChipTextOn]}>
-                    {respondMode ? "Back to selecting" : "Respond to swap"}
-                  </Text>
-                </Pressable>
-            <Pressable onPress={() => setSeenAll((value) => !value)} style={styles.check}>
-              <Ionicons
-                name={seenAll ? "checkbox" : "square-outline"}
-                size={16}
-                color={seenAll ? colors.text : colors.muted}
-              />
-              <Text style={styles.checkText}>Seen all</Text>
-            </Pressable>
+                <Text style={styles.toolsNote}>
+                  {respondMode
+                    ? "Tap the film you're responding with. Rating it from your inbox counts too."
+                    : "Then respond: rate one you've seen, or save one to watch."}
+                </Text>
+                <TextAction
+                  label={respondMode ? "Back to picking films" : "Respond to the swap"}
+                  icon={respondMode ? "arrow-back" : "arrow-forward"}
+                  muted={respondMode}
+                  onPress={() => {
+                    setRespondMode((value) => !value);
+                    setRespondTarget(null);
+                  }}
+                />
+              </View>
+            ) : null}
+
+            {canSkipFilmSwap(activeSwap) ? (
+              <View style={styles.tools}>
+                <Text style={styles.toolsNote}>{handle} hasn&apos;t opened the swap yet.</Text>
+                <TextAction label="Find someone else" icon="swap-horizontal" muted onPress={() => void handleSkip()} />
               </View>
             ) : null}
 
@@ -432,11 +469,45 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
                 </Text>
               </Pressable>
             ) : null}
+            {needsExtra && extraDraft.length > 0 ? (
+              <TextAction
+                label={`Send just ${extraDraft[0].title}`}
+                icon="send-outline"
+                muted
+                onPress={() => void sendExtraPicks(extraDraft)}
+              />
+            ) : null}
           </ScrollView>
 
           <View style={styles.footer}>
             {busy ? (
               <ActivityIndicator color={colors.text} />
+            ) : respondTarget ? (
+              <View style={styles.respondChoice}>
+                <Text numberOfLines={1} style={styles.respondTitle}>
+                  Respond with {enrich(respondTarget).title}
+                </Text>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: seenAll }}
+                  onPress={() => setSeenAll((value) => !value)}
+                  style={styles.check}
+                >
+                  <Ionicons
+                    name={seenAll ? "checkbox" : "square-outline"}
+                    size={16}
+                    color={seenAll ? colors.text : colors.muted}
+                  />
+                  <Text style={styles.checkText}>I&apos;ve seen all their picks. Ask for 2 more.</Text>
+                </Pressable>
+                <CommitButton label="Seen it, rate it" ready onPress={() => setRatingTarget(respondTarget)} />
+                <TextAction
+                  label="Save to watch instead"
+                  icon="bookmark-outline"
+                  onPress={() => void saveAsResponse(respondTarget)}
+                />
+                <TextAction label="Pick another" icon="arrow-back" muted onPress={() => setRespondTarget(null)} />
+              </View>
             ) : respondMode ? (
               <Pressable onPress={onClose} style={({ pressed }) => [styles.primaryBtn, pressed && styles.pressed]}>
                 <Text style={styles.primaryBtnText}>Done</Text>
@@ -673,40 +744,33 @@ function createStyles(colors: ColorScheme) {
       borderColor: colors.text
     },
     tools: {
-      alignItems: "center",
-      flexDirection: "row",
-      gap: spacing.sm,
-      justifyContent: "space-between",
+      gap: spacing.xs,
       paddingTop: spacing.md
     },
-    modeChip: {
-      borderColor: colors.border,
-      borderRadius: 0,
-      borderWidth: StyleSheet.hairlineWidth,
-      paddingHorizontal: spacing.sm,
-      paddingVertical: 8
-    },
-    modeChipOn: {
-      backgroundColor: colors.text,
-      borderColor: colors.text
-    },
-    modeChipText: {
-      ...type.uiMedium,
+    toolsNote: {
+      ...type.ui,
       color: colors.muted,
-      fontSize: 11,
+      fontSize: 12,
+      lineHeight: 17
     },
-    modeChipTextOn: {
-      color: colors.background
+    respondChoice: {
+      gap: spacing.xs
+    },
+    respondTitle: {
+      ...type.uiMedium,
+      color: colors.text,
+      fontSize: 14
     },
     check: {
       alignItems: "center",
       flexDirection: "row",
-      gap: 4
+      gap: 6,
+      minHeight: 36
     },
     checkText: {
       ...type.uiMedium,
       color: colors.muted,
-      fontSize: 11
+      fontSize: 12
     },
     secondaryBtn: {
       alignItems: "center",

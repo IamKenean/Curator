@@ -70,9 +70,8 @@ export default function OnboardingScreen() {
   const dealProgress = useRef(new Animated.Value(0)).current;
 
   const [step, setStep] = useState<Step>("picks");
-  const [picks, setPicks] = useState<TmdbSearchResult[]>(() =>
-    mode === "swap" ? [] : profile?.swap_picks?.slice(0, ONBOARDING_PICK_COUNT) ?? []
-  );
+  // Swap mode starts from the current hand so changing one film is one tap.
+  const [picks, setPicks] = useState<TmdbSearchResult[]>(() => profile?.swap_picks?.slice(0, ONBOARDING_PICK_COUNT) ?? []);
   const [grid, setGrid] = useState<TmdbSearchResult[]>([]);
   const [gridLoading, setGridLoading] = useState(true);
   const [query, setQuery] = useState("");

@@ -25,7 +25,12 @@ import { SHOW_LISTS_IN_BETA } from "../../src/lib/betaFeatures";
 import { getListsFeed, hydrateListEntries, type CuratorList } from "../../src/lib/curatorLists";
 import { formatComparison, formatStarRating } from "../../src/lib/ratings";
 import { buildCalibrationAlertMessage } from "../../src/lib/calibrationEvents";
-import { isFilmSwapRecommendation, loadFilmSwap, type FilmSwap } from "../../src/lib/filmSwaps";
+import {
+  isFilmSwapRecommendation,
+  loadFilmSwap,
+  respondToFilmSwapFromInbox,
+  type FilmSwap
+} from "../../src/lib/filmSwaps";
 import { isPmoRequestRecommendation } from "../../src/lib/putMeOnRequests";
 import { loadHomeFeed } from "../../src/lib/homeFeed";
 import { getTmdbTitle } from "../../src/lib/tmdb";
@@ -224,7 +229,10 @@ export default function HomeScreen() {
     }
     if (inboxSwap) {
       setSwapSheetOpen(true);
+      return;
     }
+    // Waiting for a match: let them change the films they're offering.
+    handleJoinSwap();
   }
 
   function openCategory(slug: HomeCategorySlug) {
@@ -281,6 +289,10 @@ export default function HomeScreen() {
     }
 
     await addToWatchlist(user.id, selectedRecommendation.tmdb);
+    if (selectedRecommendation.film_swap_id) {
+      await respondToFilmSwapFromInbox(selectedRecommendation.film_swap_id, selectedRecommendation.tmdb, "saved", null);
+      void load();
+    }
     showToast("Saved to watchlist", `${selectedRecommendation.tmdb.title} is on your watchlist.`);
     closeRecommendationSheet();
   }

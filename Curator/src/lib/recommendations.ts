@@ -1,5 +1,6 @@
 import { averagePredictionAccuracy } from "./ratings";
 import { getTrustScoreSnapshot, insertCalibrationEvents } from "./calibrationEvents";
+import { respondToFilmSwapFromInbox } from "./filmSwaps";
 import { cancelRecommendationReminder } from "./notifications";
 import { getTmdbTitle } from "./tmdb";
 import { upsertTitleRating } from "./titleRatings";
@@ -201,6 +202,10 @@ export async function markRecommendationWatchedAndRate(input: {
     });
   } catch {
     // title_ratings table may not exist yet on older DBs; rec rating still succeeds.
+  }
+
+  if (input.recommendation.film_swap_id) {
+    await respondToFilmSwapFromInbox(input.recommendation.film_swap_id, tmdb, "rated", input.stars);
   }
 
   await recalculateTrustScore(input.currentUserId, input.recommendation.from_user_id);

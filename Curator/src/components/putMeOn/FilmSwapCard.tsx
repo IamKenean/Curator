@@ -11,6 +11,7 @@ import {
   needsInboxSelection,
   needsMyExtraPicks,
   needsMyFilmSwapResponse,
+  newExtraPicks,
   type FilmSwap,
   type FilmSwapState
 } from "../../lib/filmSwaps";
@@ -95,6 +96,9 @@ export function FilmSwapCard({
     cta = "Open";
   } else if (needsMyExtraPicks(swap)) {
     statusLine = "Add 2 more";
+    cta = "Open";
+  } else if (newExtraPicks(swap).length > 0) {
+    statusLine = "New picks for you";
     cta = "Open";
   } else if (swap.status === "complete" && swap.partnerResponse) {
     statusLine = describeFilmSwapResponse(swap.partnerResponse);

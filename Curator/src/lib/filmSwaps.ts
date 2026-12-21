@@ -46,23 +46,14 @@ export type FilmSwap = {
   partnerExtraPicks: TmdbSearchResult[];
   /** Partner picks the user already sent to their inbox. */
   mySelectedPicks: TmdbSearchResult[];
+  /** My picks the partner sent to their inbox; empty means they haven't opened the swap. */
+  partnerSelectedPicks: TmdbSearchResult[];
   myResponse: FilmSwapResponse | null;
   partnerResponse: FilmSwapResponse | null;
+  createdAt: string;
   expiresAt: string;
   completedAt: string | null;
 };
-
-/** Sunday 00:00 local → next Sunday 00:00. Matches SQL next_film_swap_week_end in spirit. */
-export function getFilmSwapWeekBounds(now = new Date()) {
-  const local = new Date(now);
-  local.setHours(0, 0, 0, 0);
-  const day = local.getDay();
-  const weekStart = new Date(local);
-  weekStart.setDate(local.getDate() - day);
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 7);
-  return { weekStart, weekEnd };
-}
 
 export function formatFilmSwapCountdown(expiresAt: string, now = new Date()) {
   const ms = new Date(expiresAt).getTime() - now.getTime();
@@ -190,8 +181,10 @@ async function toFilmSwap(row: DbFilmSwap, userId: string): Promise<FilmSwap | n
     myExtraPicks: (iAmA ? row.a_extra_picks : row.b_extra_picks) ?? [],
     partnerExtraPicks: (iAmA ? row.b_extra_picks : row.a_extra_picks) ?? [],
     mySelectedPicks: (iAmA ? row.a_selected : row.b_selected) ?? [],
+    partnerSelectedPicks: (iAmA ? row.b_selected : row.a_selected) ?? [],
     myResponse: iAmA ? row.a_response : row.b_response,
     partnerResponse: iAmA ? row.b_response : row.a_response,
+    createdAt: row.created_at,
     expiresAt: row.expires_at,
     completedAt: row.completed_at
   };
@@ -270,7 +263,7 @@ export async function loadFilmSwap(userId: string, hasPicks: boolean): Promise<F
     return { backendReady: true, queued: false, swap: null };
   }
 
-  const { data: swapId, error } = await supabase.rpc("join_film_swap");
+  const { data: swapId, error } = await joinFilmSwapRpc();
   if (error) {
     if (isMissingBackend(error)) {
       return { backendReady: false, queued: false, swap: null };
@@ -284,6 +277,24 @@ export async function loadFilmSwap(userId: string, hasPicks: boolean): Promise<F
 
   const row = await fetchSwapById(String(swapId));
   return { backendReady: true, queued: false, swap: row ? await toFilmSwap(row, userId) : null };
+}
+
+function deviceTimeZone() {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** The week ends Sunday 00:00 in this phone's time zone (supabase/film-swap-fixes.sql). */
+async function joinFilmSwapRpc() {
+  const result = await supabase.rpc("join_film_swap", { p_tz: deviceTimeZone() });
+  // Older backend without film-swap-fixes.sql: join_film_swap takes no arguments.
+  if (result.error?.code === "PGRST202") {
+    return supabase.rpc("join_film_swap");
+  }
+  return result;
 }
 
 async function isInFilmSwapQueue(userId: string) {
@@ -312,6 +323,61 @@ export async function respondToFilmSwap(swapId: string, response: FilmSwapRespon
   if (error) {
     throw new Error(error.message);
   }
+}
+
+/**
+ * Rating or saving a swap film from the inbox counts as your response, unless you
+ * already responded. Never throws: the rating itself already went through.
+ */
+export async function respondToFilmSwapFromInbox(
+  swapId: string,
+  item: Pick<TmdbSearchResult, "id" | "media_type" | "title" | "poster_path">,
+  action: FilmSwapResponse["action"],
+  stars: number | null
+) {
+  const response: FilmSwapResponse = {
+    tmdb_id: item.id,
+    media_type: item.media_type,
+    title: item.title,
+    poster_path: item.poster_path,
+    action,
+    stars,
+    seen_all: false
+  };
+  const { error } = await supabase.rpc("respond_film_swap_if_open", { p_swap_id: swapId, p_response: response });
+  if (error && !isMissingBackend(error)) {
+    console.warn("Film swap response skipped:", error.message);
+  }
+}
+
+const SKIP_AFTER_MS = 2 * 24 * 60 * 60 * 1000;
+
+/** Partner hasn't opened the swap in 2 days: offer to find someone else. */
+export function canSkipFilmSwap(swap: FilmSwap, now = Date.now()) {
+  return (
+    swap.status === "active" &&
+    new Date(swap.expiresAt).getTime() > now &&
+    !swap.partnerResponse &&
+    swap.partnerSelectedPicks.length === 0 &&
+    now - new Date(swap.createdAt).getTime() >= SKIP_AFTER_MS
+  );
+}
+
+/** Ends this swap so the next load matches someone new. */
+export async function skipFilmSwap(swapId: string) {
+  const { error } = await supabase.rpc("skip_film_swap", { p_swap_id: swapId });
+  if (error) {
+    throw new Error(isMissingBackend(error) ? "Run supabase/film-swap-fixes.sql first." : error.message);
+  }
+}
+
+/** Extra picks the partner added that the user hasn't put in their inbox yet. */
+export function newExtraPicks(swap: FilmSwap) {
+  if (swap.status === "expired" || new Date(swap.expiresAt).getTime() <= Date.now()) {
+    return [];
+  }
+  const selected = new Set(swap.mySelectedPicks.map(filmKey));
+  return swap.partnerExtraPicks.filter((pick) => !selected.has(filmKey(pick)));
 }
 
 /** Copy chosen partner picks into the caller's inbox as swap-tagged recommendations. */
@@ -378,11 +444,15 @@ export function getFilmSwapAlert(swap: FilmSwap | null): FilmSwapAlert | null {
   }
 
   if (needsMyExtraPicks(swap)) {
-    return { title: `${handle} has seen all your picks`, line: "Add 2 more films for them." };
+    return { title: `${handle} has seen all your picks`, line: "Add up to 2 more films for them." };
+  }
+
+  if (newExtraPicks(swap).length > 0) {
+    return { title: `${handle} added more films`, line: "Pick which ones go in your inbox." };
   }
 
   if (swap.status === "complete") {
-    return { title: `${handle} finished your swap`, line: "Add them, or wait for next Sunday." };
+    return { title: `${handle} finished your swap`, line: "Add them as a friend, or tap Done for a new swap." };
   }
 
   return { title: `Film swap with ${handle}`, line: "Swap films are in your inbox." };
