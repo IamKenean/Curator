@@ -34,7 +34,8 @@ Run in the Supabase SQL editor, in order:
 17. `supabase/instant-friends.sql` (existing DBs — Add is mutual, no request)
 18. `supabase/onboarding-swaps.sql` — first-run favorite picks, app-wide Put Me On, stranger film swaps
 19. `supabase/film-swap-week.sql` — Sun→Sun swap weeks + select partner picks into inbox
-20. `supabase/dev-film-swaps.sql` — **dev databases only**: leave/reset helpers behind the Put Me On "Swap dev" panel
+20. `supabase/starter-friends.sql` — people with no friends get the most active users added for them
+21. `supabase/dev-film-swaps.sql` — **dev databases only**: leave/reset helpers behind the Put Me On "Swap dev" panel
 
 Optional: `rec-of-week.sql`, `rec-of-week-still.sql` (existing Rec of the Week DBs), `notifications-realtime.sql`, and upgrade scripts for existing databases.
 

@@ -39,7 +39,7 @@ import { getTmdbTitle } from "../../src/lib/tmdb";
 import { getIncomingPendingRecommendations, markRecommendationWatchedAndRate } from "../../src/lib/recommendations";
 import { addToWatchlist } from "../../src/lib/watchlist";
 import { syncInboxNotifications } from "../../src/lib/notifications";
-import { getFriendships } from "../../src/lib/social";
+import { addStarterFriendsOnce, getFriendships } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { HOME_HIERARCHY_INBOX_WIDTH } from "../../src/lib/homeHierarchyDemoSettings";
 import { hasSeenUpdateNotes, markUpdateNotesSeen } from "../../src/lib/updateNotes";
@@ -95,7 +95,8 @@ export default function HomeScreen() {
   const [inbox, setInbox] = useState<HydratedRecommendation[]>([]);
   const [feed, setFeed] = useState<HomeFeed>(emptyFeed);
   const [memberLists, setMemberLists] = useState<CuratorList[]>([]);
-  const [friendCount, setFriendCount] = useState(0);
+  // null until we know, so the "find people" banner doesn't flash on launch.
+  const [friendCount, setFriendCount] = useState<number | null>(null);
   const [homeFeedBackendReady, setHomeFeedBackendReady] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<HomeSubTab>("Films");
   const [loading, setLoading] = useState(false);
@@ -183,10 +184,16 @@ export default function HomeScreen() {
         })
         .catch(() => undefined);
 
-      const friendIdsPromise = getFriendships(user.id).then((friendships) => {
-        const ids = friendships
+      const acceptedIds = (friendships: Awaited<ReturnType<typeof getFriendships>>) =>
+        friendships
           .filter((friendship) => friendship.status === "accepted")
           .map((friendship) => (friendship.user_id === user.id ? friendship.friend_id : friendship.user_id));
+      const friendIdsPromise = getFriendships(user.id).then(async (friendships) => {
+        let ids = acceptedIds(friendships);
+        // Brand new and nobody to follow yet: add the most active people so the feed has something in it.
+        if (ids.length === 0 && !mockDataEnabled && (await addStarterFriendsOnce(user.id)) > 0) {
+          ids = acceptedIds(await getFriendships(user.id));
+        }
         setFriendCount(ids.length);
         return ids;
       });
@@ -238,7 +245,7 @@ export default function HomeScreen() {
     } finally {
       setLoading(false);
     }
-  }, [user, revision, hasSwapPicks]);
+  }, [user, revision, hasSwapPicks, mockDataEnabled]);
 
   useFocusEffect(
     useCallback(() => {
@@ -596,7 +603,7 @@ export default function HomeScreen() {
         <View style={styles.tabPanel}>
           <CalibrationJournalPanel
             active={activeSubTab === "Journal"}
-            friendCount={friendCount}
+            friendCount={friendCount ?? 0}
             onInviteFriends={() => router.push("/(tabs)/friends")}
             onGoToInbox={() => setActiveSubTab("Films")}
             onOpenFilm={setFilmDetailTarget}

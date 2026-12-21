@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { getBlockedUserIds } from "./moderation";
 import { supabase } from "./supabase";
 import type { Friendship, UserProfile } from "../types";
@@ -123,4 +124,25 @@ export function getFriendshipState(friendships: Friendship[], currentUserId: str
       (friendship.friend_id === currentUserId && friendship.user_id === targetUserId)
   );
   return connected ? "accepted" : "none";
+}
+
+const STARTER_FRIENDS_KEY = "curator.starterFriends.v1.";
+
+/**
+ * First run with no friends: adds the most active people on Curator, once per account,
+ * so the feed isn't empty. Returns how many were added. Never runs again after that,
+ * so removing everyone later doesn't bring them back.
+ */
+export async function addStarterFriendsOnce(userId: string): Promise<number> {
+  const key = `${STARTER_FRIENDS_KEY}${userId}`;
+  if ((await AsyncStorage.getItem(key).catch(() => null)) === "1") {
+    return 0;
+  }
+  const { data, error } = await supabase.rpc("add_starter_friends", { p_limit: 8 });
+  if (error) {
+    // supabase/starter-friends.sql not run yet: try again next launch.
+    return 0;
+  }
+  await AsyncStorage.setItem(key, "1").catch(() => undefined);
+  return typeof data === "number" ? data : 0;
 }
