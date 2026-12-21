@@ -4,7 +4,7 @@ import { Text } from "../AppText";
 import type { PublishedRanking } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { fonts, posterHeight, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, posterHeight, spacing } from "../../theme";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "./RankingPosterStrip";
 
 type PublishedRankingRowProps = {
@@ -46,7 +46,7 @@ function createStyles(colors: ColorScheme, variant: "compact" | "search") {
       alignItems: "center",
       backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: variant === "search" ? 14 : 12,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       flexDirection: "row",
       gap: spacing.sm,

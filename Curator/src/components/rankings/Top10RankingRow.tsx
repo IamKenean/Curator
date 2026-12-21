@@ -274,7 +274,7 @@ function createStyles(colors: ColorScheme) {
       alignSelf: "center",
       backgroundColor: colors.card,
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       // Clip poster overhang inside the measured cell — overflow:visible was inventing drag holes.
       overflow: "hidden",
@@ -468,7 +468,7 @@ function createEmptyStyles(colors: ColorScheme) {
       alignItems: "center",
       alignSelf: "center",
       borderColor: colors.border,
-      borderRadius: 10,
+      borderRadius: POSTER_RADIUS,
       borderStyle: "dashed",
       borderWidth: 1,
       gap: 4,

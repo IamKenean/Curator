@@ -5,7 +5,7 @@ import { Text } from "../AppText";
 import type { PublishedRankingFilm } from "../../lib/publishedRankings";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
-import { fonts, spacing } from "../../theme";
+import { fonts, POSTER_RADIUS, spacing } from "../../theme";
 import { TextField } from "../TextField";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "./RankingPosterStrip";
 import { showToast } from "../Toast";
@@ -165,7 +165,7 @@ function createStyles(colors: ColorScheme) {
     checkbox: {
       alignItems: "center",
       borderColor: colors.border,
-      borderRadius: 6,
+      borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       height: 22,
       justifyContent: "center",
