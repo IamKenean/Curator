@@ -397,11 +397,6 @@ export function FriendsTheater({
                   selected={isSelected}
                   wash={wash}
                   scale={scale}
-                  preshowPosterUri={
-                    occupant && !occupant.watching && !occupant.canon && reelFilm?.poster_path
-                      ? `${posterBaseUrl}${reelFilm.poster_path}`
-                      : undefined
-                  }
                   colors={colors}
                   styles={styles}
                   onPress={
@@ -440,7 +435,6 @@ function TheaterSeatView({
   selected,
   wash,
   scale,
-  preshowPosterUri,
   colors,
   styles,
   onPress
@@ -449,14 +443,12 @@ function TheaterSeatView({
   selected: boolean;
   wash: boolean;
   scale: number;
-  preshowPosterUri?: string;
   colors: ColorScheme;
   styles: ReturnType<typeof createStyles>;
   onPress?: () => void;
 }) {
   const empty = occupant == null;
-  const litByPreshow = Boolean(preshowPosterUri);
-  const dim = occupant != null && !occupant.watching && !selected && !litByPreshow;
+  const dim = occupant != null && !occupant.watching && !selected;
   const width = SEAT_WIDTH * scale;
   const height = SEAT_HEIGHT * scale;
   const avatarSize = Math.max(14, Math.round(18 * scale));
@@ -493,9 +485,6 @@ function TheaterSeatView({
         }
       ]}
     >
-      {preshowPosterUri ? (
-        <Image pointerEvents="none" source={{ uri: preshowPosterUri }} style={styles.seatPreshow} />
-      ) : null}
       {occupant ? (
         <UserAvatar
           user={{
@@ -610,10 +599,6 @@ function createStyles(colors: ColorScheme) {
     seat: {
       alignItems: "center",
       justifyContent: "center"
-    },
-    seatPreshow: {
-      ...StyleSheet.absoluteFill,
-      opacity: 0.55
     }
   });
 }
