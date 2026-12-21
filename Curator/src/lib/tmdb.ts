@@ -1,3 +1,4 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import { env } from "./env";
 import { backdropBaseUrl, posterBaseUrl } from "../theme";
 import type { MediaType, TmdbSearchResult, TmdbTitleDetail } from "../types";
@@ -118,6 +119,37 @@ export async function searchTmdb(query: string): Promise<TmdbSearchResult[]> {
 // Holds the pending request too, so two callers asking for the same film share one fetch.
 const titleCache = new Map<string, Promise<TmdbSearchResult>>();
 
+// Titles saved across launches so a cold start doesn't refetch every poster on Home.
+const SAVED_TITLES_KEY = "curator.tmdb.titles.v1";
+const SAVED_TITLES_MAX = 600;
+let savedTitles: Promise<Record<string, TmdbSearchResult>> | null = null;
+let saveTimer: ReturnType<typeof setTimeout> | null = null;
+
+function readSavedTitles() {
+  savedTitles ??= AsyncStorage.getItem(SAVED_TITLES_KEY)
+    .then((raw) => (raw ? (JSON.parse(raw) as Record<string, TmdbSearchResult>) : {}))
+    .catch(() => ({}));
+  return savedTitles;
+}
+
+function saveTitle(cacheKey: string, item: TmdbSearchResult) {
+  void readSavedTitles().then((saved) => {
+    delete saved[cacheKey];
+    saved[cacheKey] = item;
+    const keys = Object.keys(saved);
+    for (const old of keys.slice(0, Math.max(0, keys.length - SAVED_TITLES_MAX))) {
+      delete saved[old];
+    }
+    if (saveTimer) {
+      clearTimeout(saveTimer);
+    }
+    // One write after a burst of fetches, not one per title.
+    saveTimer = setTimeout(() => {
+      void AsyncStorage.setItem(SAVED_TITLES_KEY, JSON.stringify(saved)).catch(() => undefined);
+    }, 1500);
+  });
+}
+
 export function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<TmdbSearchResult> {
   const cacheKey = `${mediaType}-${tmdbId}`;
   const cached = titleCache.get(cacheKey);
@@ -125,7 +157,14 @@ export function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<Tmdb
     return cached;
   }
 
-  const request = fetchTmdbTitle(tmdbId, mediaType);
+  const request = readSavedTitles().then(
+    (saved) =>
+      saved[cacheKey] ??
+      fetchTmdbTitle(tmdbId, mediaType).then((item) => {
+        saveTitle(cacheKey, item);
+        return item;
+      })
+  );
   titleCache.set(cacheKey, request);
   request.catch(() => titleCache.delete(cacheKey));
   return request;

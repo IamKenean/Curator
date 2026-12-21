@@ -352,8 +352,15 @@ export async function isHomeFeedBackendReady(): Promise<boolean> {
   return true;
 }
 
+// Once the backend answers ready it stays ready for the session; skip the check after that.
+let homeFeedReadyCache = false;
+
 export async function fetchHomeFeedFromServer(userId: string): Promise<HomeFeedLoadResult> {
-  const backendReady = await isHomeFeedBackendReady();
+  // Ask "ready?" and fetch the bundle at the same time instead of one after the other.
+  const bundlePromise = fetchHomeFeedBundle(userId);
+  bundlePromise.catch(() => undefined); // awaited below; this only silences an early unhandled rejection
+  const backendReady = homeFeedReadyCache || (await isHomeFeedBackendReady());
+  homeFeedReadyCache = backendReady;
   if (!backendReady) {
     const fallback = await applyPopularFallback(emptyHomeFeed());
     const hydrated = await hydrateHomeFeed(fallback);
@@ -364,7 +371,7 @@ export async function fetchHomeFeedFromServer(userId: string): Promise<HomeFeedL
     };
   }
 
-  const bundleResult = await fetchHomeFeedBundle(userId);
+  const bundleResult = await bundlePromise;
   let feed = bundleResult.feed;
   let loadErrors = bundleResult.error ? [bundleResult.error] : [];
 

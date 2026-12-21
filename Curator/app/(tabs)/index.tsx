@@ -1,6 +1,7 @@
 import { useFocusEffect, useRouter, type Href } from "expo-router";
 import * as Haptics from "expo-haptics";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, StyleSheet, View } from "react-native";
 import { AddFriendsBanner, DimmedFeedOverlay } from "../../src/components/AddFriendsBanner";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
@@ -73,6 +74,16 @@ const emptyFeed: HomeFeed = {
   friendsTop10: []
 };
 
+type HomeSnapshot = {
+  inbox: HydratedRecommendation[];
+  feed: HomeFeed;
+  friendCount: number;
+};
+
+function homeSnapshotKey(userId: string) {
+  return `curator.home.snapshot.v1.${userId}`;
+}
+
 export default function HomeScreen() {
   const router = useRouter();
   const { user, profile } = useAuth();
@@ -96,6 +107,32 @@ export default function HomeScreen() {
   const [swapPaused, setSwapPaused] = useState(false);
   const [swapSheetOpen, setSwapSheetOpen] = useState(false);
   const showSwapCard = inboxSwap != null || swapQueued || swapPaused;
+  // True once this session's own load has filled the inbox/feed; the saved snapshot must not overwrite it.
+  const freshRef = useRef(false);
+
+  // Show last session's Home instantly while the fresh load runs.
+  useEffect(() => {
+    if (!user?.id) {
+      return;
+    }
+    let cancelled = false;
+    void AsyncStorage.getItem(homeSnapshotKey(user.id)).then((raw) => {
+      if (cancelled || freshRef.current || !raw) {
+        return;
+      }
+      try {
+        const snapshot = JSON.parse(raw) as HomeSnapshot;
+        setInbox(snapshot.inbox);
+        setFeed(snapshot.feed);
+        setFriendCount(snapshot.friendCount);
+      } catch {
+        // Corrupt snapshot: the live load fills Home anyway.
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user?.id) {
@@ -136,40 +173,57 @@ export default function HomeScreen() {
 
     setLoading(true);
     try {
-      const friendships = await getFriendships(user.id);
-      const friendIds = friendships
-        .filter((friendship) => friendship.status === "accepted")
-        .map((friendship) => (friendship.user_id === user.id ? friendship.friend_id : friendship.user_id));
+      // Everything starts at once; each part shows as soon as it's ready.
+      void loadFilmSwap(user.id, hasSwapPicks)
+        .then((swapState) => {
+          setInboxSwap(swapState.swap ?? null);
+          setSwapQueued(Boolean(swapState.queued));
+          setSwapPaused(Boolean(swapState.paused));
+        })
+        .catch(() => undefined);
 
-      setFriendCount(friendIds.length);
-
-      // Stream swap into the inbox as soon as it resolves — don't wait on feed/TMDB hydration.
-      const swapPromise = loadFilmSwap(user.id, hasSwapPicks).catch(() => null);
-      void swapPromise.then((swapState) => {
-        if (!swapState) {
-          return;
-        }
-        setInboxSwap(swapState.swap ?? null);
-        setSwapQueued(Boolean(swapState.queued));
-        setSwapPaused(Boolean(swapState.paused));
+      const friendIdsPromise = getFriendships(user.id).then((friendships) => {
+        const ids = friendships
+          .filter((friendship) => friendship.status === "accepted")
+          .map((friendship) => (friendship.user_id === user.id ? friendship.friend_id : friendship.user_id));
+        setFriendCount(ids.length);
+        return ids;
       });
 
-      const [recommendations, homeFeedResult, listsFeed] = await Promise.all([
-        getIncomingPendingRecommendations(user.id),
-        loadHomeFeed(user.id),
-        SHOW_LISTS_IN_BETA ? getListsFeed(user.id, friendIds) : Promise.resolve([])
+      const inboxPromise = getIncomingPendingRecommendations(user.id)
+        .then((recommendations) =>
+          Promise.all(
+            recommendations.map(async (recommendation) => ({
+              ...recommendation,
+              tmdb: await getTmdbTitle(recommendation.tmdb_id, recommendation.media_type)
+            }))
+          )
+        )
+        .then((hydrated) => {
+          freshRef.current = true;
+          setInbox(hydrated);
+          return hydrated;
+        });
+
+      const feedPromise = loadHomeFeed(user.id).then((result) => {
+        freshRef.current = true;
+        setFeed(result.feed);
+        setHomeFeedBackendReady(result.backendReady);
+        return result;
+      });
+
+      const [friendIds, hydratedInbox, homeFeedResult] = await Promise.all([
+        friendIdsPromise,
+        inboxPromise,
+        feedPromise
       ]);
 
-      const hydratedInbox = await Promise.all(
-        recommendations.map(async (recommendation) => ({
-          ...recommendation,
-          tmdb: await getTmdbTitle(recommendation.tmdb_id, recommendation.media_type)
-        }))
-      );
+      void AsyncStorage.setItem(
+        homeSnapshotKey(user.id),
+        JSON.stringify({ inbox: hydratedInbox, feed: homeFeedResult.feed, friendCount: friendIds.length } satisfies HomeSnapshot)
+      ).catch(() => undefined);
 
-      setInbox(hydratedInbox);
-      setFeed(homeFeedResult.feed);
-      setHomeFeedBackendReady(homeFeedResult.backendReady);
+      const listsFeed = SHOW_LISTS_IN_BETA ? await getListsFeed(user.id, friendIds) : [];
       setMemberLists(
         await Promise.all(
           listsFeed
@@ -178,7 +232,6 @@ export default function HomeScreen() {
         )
       );
       void syncInboxNotifications(hydratedInbox);
-      await swapPromise;
     } catch (error) {
       showError("Could not load home", (error as Error).message);
     } finally {
