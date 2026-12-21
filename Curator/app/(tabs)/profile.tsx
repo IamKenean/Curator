@@ -504,7 +504,7 @@ export default function ProfileScreen() {
                   onPress={openBioFromTip}
                   style={styles.bioTip}
                 >
-                  <Text style={styles.bioTipText}>*Tap to add a bio</Text>
+                  <Text style={styles.bioTipText}>*Tap to add a bio (it&apos;s in settings)</Text>
                 </Pressable>
               ) : null}
               <ProfileBill
