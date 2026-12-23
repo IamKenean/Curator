@@ -1,0 +1,18 @@
+{
+  "name": "curator-trailer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "render": "remotion render src/index.ts Trailer out/curator-trailer.mp4 --codec=h264 --crf=17 --color-space=bt709 --audio-bitrate=256k"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.547",
+    "@types/react": "19.3.3",
+    "playwright-core": "1.66.1",
+    "react": "19.3.0",
+    "react-dom": "19.3.0",
+    "remotion": "4.0.547",
+    "typescript": "6.0.3"
+  }
+}
