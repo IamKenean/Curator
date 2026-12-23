@@ -439,6 +439,7 @@ export function SendHouse({
                     contentFit="cover"
                     source={{ uri }}
                     style={{ height: SCREEN_HEIGHT, width: screenWidth }}
+                    transition={220}
                   />
                 ))}
               </ScrollView>
@@ -516,7 +517,7 @@ export function SendHouse({
                   style={styles.resultRow}
                 >
                   {uri ? (
-                    <Image source={{ uri }} style={styles.resultPoster} />
+                    <Image source={{ uri }} style={styles.resultPoster} transition={220} />
                   ) : (
                     <View style={[styles.resultPoster, styles.resultPosterFallback]} />
                   )}
@@ -548,7 +549,7 @@ export function SendHouse({
                   return (
                     <Pressable key={`${item.media_type}-${item.id}`} onPress={() => pickTitle(item)}>
                       {uri ? (
-                        <Image source={{ uri }} style={styles.recentPoster} />
+                        <Image source={{ uri }} style={styles.recentPoster} transition={220} />
                       ) : (
                         <View style={[styles.recentPoster, styles.recentPosterFallback]} />
                       )}
@@ -801,11 +802,11 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.sm
     },
     resultPoster: {
-      backgroundColor: colors.border,
       height: Math.round(RESULT_POSTER_WIDTH * 1.45),
       width: RESULT_POSTER_WIDTH
     },
     resultPosterFallback: {
+      backgroundColor: colors.border,
       opacity: 0.5
     },
     resultCopy: {
@@ -835,11 +836,11 @@ function createStyles(colors: ColorScheme) {
       paddingBottom: spacing.xs
     },
     recentPoster: {
-      backgroundColor: colors.border,
       height: Math.round(RECENT_POSTER_WIDTH * 1.45),
       width: RECENT_POSTER_WIDTH
     },
     recentPosterFallback: {
+      backgroundColor: colors.border,
       opacity: 0.5
     },
     seatRow: {

@@ -5,11 +5,14 @@ import { Text } from "../src/components/AppText";
 import { TextAction } from "../src/components/TextAction";
 import { EmptyState } from "../src/components/EmptyState";
 import { PosterCard } from "../src/components/PosterCard";
+import { HouseLights } from "../src/components/HouseLights";
+import { Reveal } from "../src/components/Reveal";
 import { Screen } from "../src/components/Screen";
 import { BackTopBar } from "../src/components/TabTopBar";
 import { SortChip, SortChipRow } from "../src/components/SortChip";
 import { formatComparison, formatStarRating } from "../src/lib/ratings";
 import { getUserRatedFilms } from "../src/lib/recommendations";
+import { useSavedState } from "../src/lib/savedState";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
@@ -64,8 +67,9 @@ export default function RatedScreen() {
   const { user } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [items, setItems] = useState<UserRatedItem[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [items, saveItems, loaded] = useSavedState<UserRatedItem[]>(user ? `rated.${user.id}` : null, []);
+  const [loading, setLoading] = useState(true);
+  const ready = loaded || !loading;
   const [showAll, setShowAll] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [friendFilter, setFriendFilter] = useState("all");
@@ -77,13 +81,13 @@ export default function RatedScreen() {
 
     setLoading(true);
     try {
-      setItems(await getUserRatedFilms(user.id));
+      saveItems(await getUserRatedFilms(user.id));
     } catch (error) {
       showError("Could not load rated films", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [saveItems, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -143,16 +147,16 @@ export default function RatedScreen() {
 
   return (
     <Screen edges={["left", "right", "bottom"]} header={<BackTopBar title="Rated" />}>
-      {loading ? <Text style={styles.muted}>Loading</Text> : null}
+      {ready ? null : <HouseLights />}
 
-      {!loading && items.length === 0 ? (
+      {ready && items.length === 0 ? (
         <EmptyState
           title="Nothing rated yet"
           body="Films you rate from friends, or when you send a recommendation with your own rating, show up here."
         />
       ) : null}
 
-      {!loading && items.length > 0 ? (
+      {ready && items.length > 0 ? (
         <View style={styles.filters}>
           <Text style={styles.filterLabel}>Sort</Text>
           <SortChipRow>
@@ -177,19 +181,21 @@ export default function RatedScreen() {
         </View>
       ) : null}
 
-      {!loading && items.length > 0 && filteredItems.length === 0 ? (
+      {ready && items.length > 0 && filteredItems.length === 0 ? (
         <EmptyState title="No matches" body="Try a different friend filter." />
       ) : null}
 
-      {visibleItems.map((item) => (
-        <RatedRecommendationCard key={`${item.media_type}-${item.tmdb_id}`} item={item} styles={styles} />
+      {visibleItems.map((item, index) => (
+        <Reveal key={`${item.media_type}-${item.tmdb_id}`} index={index}>
+          <RatedRecommendationCard item={item} styles={styles} />
+        </Reveal>
       ))}
 
-      {!loading && hasHiddenItems && !showAll ? (
+      {ready && hasHiddenItems && !showAll ? (
         <TextAction label={`Show all ${filteredItems.length}`} icon="chevron-down" onPress={() => setShowAll(true)} />
       ) : null}
 
-      {!loading && hasHiddenItems && showAll ? (
+      {ready && hasHiddenItems && showAll ? (
         <TextAction label="Show less" icon="chevron-up" muted onPress={() => setShowAll(false)} />
       ) : null}
     </Screen>
@@ -249,9 +255,5 @@ function createStyles(colors: ColorScheme) {
     fontSize: 14,
     lineHeight: 20
   },
-  muted: {
-    ...type.ui,
-    color: colors.muted
-  }
   });
 }

@@ -1,8 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
+import { HouseLights } from "../../src/components/HouseLights";
+import { Reveal } from "../../src/components/Reveal";
 import { Text } from "../../src/components/AppText";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
@@ -30,13 +32,15 @@ import {
   type CreatePutMeOnRequestInput
 } from "../../src/lib/putMeOnRequests";
 import { getRecOfWeekBoard, submitRecOfWeekPick, voteRecOfWeek, type RecOfWeekBoard } from "../../src/lib/recOfWeek";
+import { retryOnce } from "../../src/lib/retry";
+import { useSavedState, useScreenLoad } from "../../src/lib/savedState";
 import { getFriendships, getOtherUser } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { fonts, spacing } from "../../src/theme";
-import type { TmdbSearchResult, UserProfile } from "../../src/types";
+import type { Friendship, TmdbSearchResult, UserProfile } from "../../src/types";
 import { showError } from "../../src/components/Toast";
 
 const REQUEST_TABS = ["Yours", "Open"] as const;
@@ -49,15 +53,24 @@ const SORT_LABELS: Record<PutMeOnSort, string> = {
   ending_soon: "Ending soon"
 };
 
+function friendsOf(friendships: Friendship[], userId: string): UserProfile[] {
+  return friendships
+    .filter((friendship) => friendship.status === "accepted")
+    .map((friendship) => getOtherUser(friendship, userId))
+    .filter((friend): friend is UserProfile => Boolean(friend));
+}
+
 export default function PutMeOnScreen() {
   const router = useRouter();
   const { user, profile } = useAuth();
   const { revision } = useMockData();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [feed, setFeed] = useState<PutMeOnFeed | null>(null);
-  const [recOfWeek, setRecOfWeek] = useState<RecOfWeekBoard | null>(null);
-  const [friends, setFriends] = useState<UserProfile[]>([]);
+  const userId = user?.id ?? null;
+  const [feed, saveFeed] = useSavedState<PutMeOnFeed | null>(userId && `putMeOn.${userId}`, null);
+  const [recOfWeek, saveRecOfWeek] = useSavedState<RecOfWeekBoard | null>(userId && `recOfWeek.${userId}`, null);
+  const [friendships, saveFriendships] = useSavedState<Friendship[]>(userId && `friendships.${userId}`, []);
+  const friends = useMemo(() => (userId ? friendsOf(friendships, userId) : []), [friendships, userId]);
   const [loading, setLoading] = useState(true);
   const [recOfWeekLoading, setRecOfWeekLoading] = useState(true);
   const [votingRecId, setVotingRecId] = useState(false);
@@ -75,7 +88,7 @@ export default function PutMeOnScreen() {
   // One shuffle per visit to the app, so backdrops don't change (and reload) every time you come back.
   const [mosaicSeed] = useState(() => Date.now());
   const [requestTab, setRequestTab] = useState<RequestTab>("Yours");
-  const [swapState, setSwapState] = useState<FilmSwapState | null>(null);
+  const [swapState, saveSwapState] = useSavedState<FilmSwapState | null>(userId && `filmSwap.${userId}`, null);
   const [swapSheetOpen, setSwapSheetOpen] = useState(false);
   const [section, setSection] = useState<Section>("This week");
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
@@ -89,12 +102,11 @@ export default function PutMeOnScreen() {
     }
 
     try {
-      setSwapState(await loadFilmSwap(user.id, hasSwapPicks));
+      saveSwapState(await loadFilmSwap(user.id, hasSwapPicks));
     } catch (error) {
       console.warn("Film swap load failed:", (error as Error).message);
-      setSwapState(null);
     }
-  }, [hasSwapPicks, user]);
+  }, [hasSwapPicks, saveSwapState, user]);
 
   const loadRecOfWeek = useCallback(
     async (friendList: UserProfile[]) => {
@@ -104,15 +116,14 @@ export default function PutMeOnScreen() {
 
       setRecOfWeekLoading(true);
       try {
-        setRecOfWeek(await getRecOfWeekBoard(user.id, friendList.map((friend) => friend.id)));
+        saveRecOfWeek(await getRecOfWeekBoard(user.id, friendList.map((friend) => friend.id)));
       } catch (error) {
         console.warn("Rec of week load failed:", (error as Error).message);
-        setRecOfWeek(null);
       } finally {
         setRecOfWeekLoading(false);
       }
     },
-    [user]
+    [saveRecOfWeek, user]
   );
 
   const load = useCallback(async () => {
@@ -122,25 +133,22 @@ export default function PutMeOnScreen() {
 
     setLoading(true);
     try {
-      const nextFriendships = await getFriendships(user.id);
-      const nextFriends = nextFriendships
-        .filter((friendship) => friendship.status === "accepted")
-        .map((friendship) => getOtherUser(friendship, user.id))
-        .filter((friend): friend is UserProfile => Boolean(friend));
-
-      setFriends(nextFriends);
-      // Each section shows as soon as its own data is in.
+      const friendsPromise = retryOnce(() => getFriendships(user.id)).then((loaded) => {
+        saveFriendships(loaded);
+        return friendsOf(loaded, user.id);
+      });
+      // Everything starts at once; each section shows as soon as its own data is in.
       await Promise.all([
-        getPutMeOnFeed(user.id, nextFriends).then(setFeed),
+        retryOnce(() => getPutMeOnFeed(user.id, friendsPromise)).then(saveFeed),
         loadSwap(),
-        loadRecOfWeek(nextFriends)
+        friendsPromise.then(loadRecOfWeek)
       ]);
     } catch (error) {
       showError("Could not load Put Me On", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [loadRecOfWeek, loadSwap, revision, user]);
+  }, [loadRecOfWeek, loadSwap, revision, saveFeed, saveFriendships, user]);
 
   const loadMosaics = useCallback(async () => {
     if (!user) {
@@ -158,15 +166,12 @@ export default function PutMeOnScreen() {
     }
   }, [user]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useScreenLoad(load);
 
   useFocusEffect(
     useCallback(() => {
-      void load();
       void loadMosaics();
-    }, [load, loadMosaics])
+    }, [loadMosaics])
   );
 
   function putThemOn(ownerId: string, requestId: string) {
@@ -295,7 +300,9 @@ export default function PutMeOnScreen() {
                 friendIds={friendIds}
                 onChanged={() => void loadSwap()}
                 onOpenSwap={(swap: FilmSwap) => {
-                  setSwapState((current) => (current ? { ...current, swap } : current));
+                  if (swapState) {
+                    saveSwapState({ ...swapState, swap });
+                  }
                   setSwapSheetOpen(true);
                 }}
               />
@@ -315,13 +322,11 @@ export default function PutMeOnScreen() {
         ) : null}
 
         {section !== "This week" && loading && !feed ? (
-          <View style={styles.loading}>
-            <ActivityIndicator color={colors.accent} />
-          </View>
+          <HouseLights />
         ) : null}
 
         {feed && section === "Requests" ? (
-          <>
+          <Reveal style={styles.requests}>
             <View style={styles.requestSwitch}>
               <View style={styles.requestTabs}>
                 <ContentSubTabs
@@ -366,12 +371,13 @@ export default function PutMeOnScreen() {
                 onCycleSort={cycleSort}
               />
             )}
-
-          </>
+          </Reveal>
         ) : null}
 
         {feed && section === "This week" && feed.leaderboard.length > 0 ? (
-          <PutMeOnLeaderboard entries={feed.leaderboard} />
+          <Reveal index={2}>
+            <PutMeOnLeaderboard entries={feed.leaderboard} />
+          </Reveal>
         ) : null}
       </Screen>
 
@@ -439,9 +445,8 @@ function createStyles(colors: ColorScheme) {
       paddingHorizontal: spacing.sm,
       paddingTop: 0
     },
-    loading: {
-      alignItems: "center",
-      paddingVertical: spacing.xl
+    requests: {
+      gap: spacing.md
     },
     screenHeader: {
       paddingHorizontal: spacing.sm

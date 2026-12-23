@@ -47,6 +47,8 @@ type FriendsTheaterProps = {
   onOpenFilm: (film: TmdbSearchResult) => void;
   onOpenProfile?: (userId: string) => void;
   onSelectOccupant?: (occupant: TheaterOccupant) => void;
+  /** Change it to rebuild the seats after a reload. */
+  refreshKey?: number;
 };
 
 type ScreenState =
@@ -100,7 +102,8 @@ export function FriendsTheater({
   activity,
   onOpenFilm,
   onOpenProfile,
-  onSelectOccupant
+  onSelectOccupant,
+  refreshKey = 0
 }: FriendsTheaterProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -156,7 +159,7 @@ export function FriendsTheater({
     return () => {
       cancelled = true;
     };
-  }, [activity, activityKey, friendKey, friends, you.id, you.username, you.avatar_url]);
+  }, [activity, activityKey, friendKey, friends, refreshKey, you.id, you.username, you.avatar_url]);
 
   useEffect(() => {
     let cancelled = false;
@@ -338,6 +341,7 @@ export function FriendsTheater({
                     contentFit="cover"
                     source={{ uri: screenUri }}
                     style={styles.banner}
+                    transition={260}
                   />
                 ) : (
                   <View style={[styles.banner, styles.bannerFallback]} />

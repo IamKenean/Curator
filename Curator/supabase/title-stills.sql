@@ -2,10 +2,14 @@ create table if not exists public.user_title_stills (
   user_id uuid not null references public.users(id) on delete cascade,
   tmdb_id integer not null,
   media_type text not null check (media_type in ('movie', 'tv')),
-  backdrop_path text not null,
+  backdrop_path text,
   updated_at timestamptz not null default now(),
   primary key (user_id, tmdb_id, media_type)
 );
+
+-- Rankings: hide the small poster on a card. The row can exist without a chosen still.
+alter table public.user_title_stills alter column backdrop_path drop not null;
+alter table public.user_title_stills add column if not exists hide_poster boolean not null default false;
 
 create index if not exists user_title_stills_user_idx
   on public.user_title_stills (user_id);

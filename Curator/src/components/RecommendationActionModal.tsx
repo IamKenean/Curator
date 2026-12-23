@@ -188,6 +188,7 @@ export function RecommendationActionModal({
                       contentFit="cover"
                       source={{ uri: stillUri }}
                       style={styles.still}
+                      transition={220}
                     />
                   ) : (
                     <View style={[styles.still, styles.stillFallback]} />

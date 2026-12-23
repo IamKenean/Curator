@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Redirect, Tabs } from "expo-router";
-import type { ComponentProps } from "react";
-import { ActivityIndicator, StyleSheet, View, type ColorValue } from "react-native";
+import { useEffect, useState, type ComponentProps } from "react";
+import { StyleSheet, View, type ColorValue } from "react-native";
+import { needsOnboarding } from "../../src/lib/onboarding";
+import { HouseLights } from "../../src/components/HouseLights";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import { fonts } from "../../src/theme";
@@ -66,19 +68,35 @@ function ThemedTabs() {
 }
 
 export default function TabsLayout() {
-  const { loading, session } = useAuth();
+  const { loading, session, profile } = useAuth();
   const { colors } = useTheme();
+  // If the profile never arrives (bad network), stop waiting after a few seconds rather than spin forever.
+  const [gaveUpWaiting, setGaveUpWaiting] = useState(false);
+  const waitingForProfile = Boolean(session) && !profile;
+  useEffect(() => {
+    if (!waitingForProfile) {
+      return;
+    }
+    const timer = setTimeout(() => setGaveUpWaiting(true), 8000);
+    return () => clearTimeout(timer);
+  }, [waitingForProfile]);
 
-  if (loading) {
+  // Hold the tabs (which all load at once) until the profile is in and onboarding is done,
+  // so a brand new account doesn't fire every tab's requests mid sign-up.
+  if (loading || (waitingForProfile && !gaveUpWaiting)) {
     return (
       <View style={[styles.loading, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.accent} />
+        <HouseLights />
       </View>
     );
   }
 
   if (!session) {
     return <Redirect href="/auth/sign-in" />;
+  }
+
+  if (needsOnboarding(profile)) {
+    return <Redirect href="/onboarding" />;
   }
 
   return <ThemedTabs />;

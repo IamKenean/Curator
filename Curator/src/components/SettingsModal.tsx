@@ -19,7 +19,7 @@ import {
   DEFAULT_ROLE_COLORS,
   posterUri
 } from "../lib/posterPalette";
-import { getFeaturedAppThemes, getPremadeAppTheme, swatchesForAppTheme } from "../lib/premadeAppThemes";
+import { DEFAULT_APP_THEME_ID, getFeaturedAppThemes, getPremadeAppTheme, swatchesForAppTheme } from "../lib/premadeAppThemes";
 import { getFeaturedPremadeThemes, premadeAsSearchResult } from "../lib/premadePosterThemes";
 import { requestSplashReplay } from "../lib/splashReplay";
 import { useAuth } from "../providers/AuthProvider";
@@ -324,15 +324,6 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
     Alert.alert("Letterboxd import", "On Letterboxd, export your account data from Settings. Unzip the export, then choose the ratings.csv file here. Curator imports the Rating column and matches titles through TMDB.");
   }
 
-  async function handleAppThemePick(themeId: string | null) {
-    if (themeId === null) {
-      await resetToDefaultTheme();
-      return;
-    }
-
-    await applyAppTheme(themeId);
-  }
-
   const activePalette =
     mode === "poster" && posterTheme
       ? posterTheme.palette
@@ -345,7 +336,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
   const activeAppTheme = featuredAppThemes.find((entry) => entry.id === appThemeId) ?? null;
   const paletteSourceLabel =
     posterTheme?.source === "curated" ? "Curated palette" : "Generated from poster";
-  const customTheme = Boolean(posterTheme || isAppTheme);
+  const customTheme = Boolean(posterTheme || (isAppTheme && appThemeId !== DEFAULT_APP_THEME_ID));
   const themeSwatches =
     isPosterTheme && posterTheme?.swatches.length
       ? posterTheme.swatches.slice(0, 6)
@@ -477,18 +468,13 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
     <View style={styles.section}>
       <Text style={styles.sectionLabel}>Built-in</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.featuredRow}>
-        <Pressable
-          onPress={() => void handleAppThemePick(null)}
-          style={[styles.featuredChip, mode === "default" && styles.featuredChipSelected]}
-        >
-          <Text style={[styles.featuredChipText, mode === "default" && styles.featuredChipTextSelected]}>Default</Text>
-        </Pressable>
         {featuredAppThemes.map((entry) => {
-          const selected = mode === "app" && appThemeId === entry.id;
+          const selected =
+            mode === "app" ? appThemeId === entry.id : mode === "default" && entry.id === DEFAULT_APP_THEME_ID;
           return (
             <Pressable
               key={entry.id}
-              onPress={() => void handleAppThemePick(entry.id)}
+              onPress={() => void applyAppTheme(entry.id)}
               style={[styles.featuredChip, selected && styles.featuredChipSelected]}
             >
               <Text style={[styles.featuredChipText, selected && styles.featuredChipTextSelected]}>{entry.label}</Text>
@@ -576,7 +562,7 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
 
       {customTheme ? (
         <Pressable onPress={() => void resetToDefaultTheme()} style={styles.resetButton}>
-          <Text style={styles.resetButtonText}>Reset to default</Text>
+          <Text style={styles.resetButtonText}>Reset to Midnight</Text>
         </Pressable>
       ) : null}
     </View>

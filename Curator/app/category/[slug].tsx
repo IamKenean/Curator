@@ -6,10 +6,11 @@ import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal, filmTargetFromItem } from "../../src/components/FilmDetailModal";
 import { RecommendationActionModal } from "../../src/components/RecommendationActionModal";
+import { HouseLights } from "../../src/components/HouseLights";
+import { Reveal } from "../../src/components/Reveal";
 import { Screen } from "../../src/components/Screen";
 import { BackTopBar } from "../../src/components/TabTopBar";
 import { SearchField } from "../../src/components/SearchField";
-import { GridSkeleton } from "../../src/components/Skeletons";
 import { SortChip, SortChipRow } from "../../src/components/SortChip";
 import {
   HOME_CATEGORIES,
@@ -22,6 +23,7 @@ import {
 import { formatComparison } from "../../src/lib/ratings";
 import { buildCalibrationAlertMessage } from "../../src/lib/calibrationEvents";
 import { markRecommendationWatchedAndRate } from "../../src/lib/recommendations";
+import { useSavedState } from "../../src/lib/savedState";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
@@ -43,8 +45,6 @@ export default function CategoryScreen() {
   const { revision } = useMockData();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [items, setItems] = useState<BookshelfItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [sortBy, setSortBy] = useState<CategorySortOption | null>(null);
   const [query, setQuery] = useState("");
   const [senderFilterOverride, setSenderFilterOverride] = useState<string | null>(null);
@@ -54,6 +54,12 @@ export default function CategoryScreen() {
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
 
   const categorySlug = slug && isHomeCategorySlug(slug) ? slug : null;
+  const [items, saveItems, loaded] = useSavedState<BookshelfItem[]>(
+    user && categorySlug ? `category.${user.id}.${categorySlug}` : null,
+    []
+  );
+  const [loading, setLoading] = useState(true);
+  const ready = loaded || !loading;
   const config = categorySlug ? HOME_CATEGORIES[categorySlug] : null;
   const isInbox = categorySlug === "inbox";
   const senderParam = typeof senderId === "string" && senderId.length > 0 ? senderId : null;
@@ -66,14 +72,14 @@ export default function CategoryScreen() {
 
     setLoading(true);
     try {
-      const loaded = await loadCategoryItems(user.id, config.slug);
-      setItems(loaded);
+      const next = await loadCategoryItems(user.id, config.slug);
+      saveItems(next);
     } catch (error) {
       showError("Could not load category", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [config, revision, user]);
+  }, [config, revision, saveItems, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -215,7 +221,7 @@ export default function CategoryScreen() {
                 </SortChipRow>
               ) : null}
               <Text style={styles.resultHint}>
-                {sortedItems.length === items.length ? `${items.length} waiting` : `${sortedItems.length} of ${items.length} waiting`}
+                {!ready ? " " : sortedItems.length === items.length ? `${items.length} waiting` : `${sortedItems.length} of ${items.length} waiting`}
               </Text>
             </View>
           ) : null}
@@ -231,13 +237,14 @@ export default function CategoryScreen() {
           </SortChipRow>
         </View>
 
-        {loading ? <GridSkeleton /> : null}
+        {ready ? null : <HouseLights />}
 
-        {!loading && sortedItems.length === 0 ? (
+        {ready && sortedItems.length === 0 ? (
           <EmptyState title="Nothing here yet" body="Check back when there's more activity." />
         ) : null}
 
-        {!loading && sortedItems.length > 0 ? (
+        {sortedItems.length > 0 ? (
+          <Reveal style={styles.list}>
           <FlatList
             style={styles.list}
             data={sortedItems}
@@ -259,6 +266,7 @@ export default function CategoryScreen() {
               </Pressable>
             )}
           />
+          </Reveal>
         ) : null}
       </View>
 

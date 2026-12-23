@@ -69,7 +69,7 @@ export function RankSessionFilmPoster({
   return (
     <View style={[styles.posterFrame, elevated && styles.posterFrameElevated, { width, height }]}>
       {uri ? (
-        <Image source={{ uri }} style={[styles.posterImage, { width, height }]} />
+        <Image source={{ uri }} style={[styles.posterImage, { width, height }]} transition={220} />
       ) : (
         <View style={[styles.posterImage, styles.posterFallback, { width, height }]}>
           <Text style={styles.posterFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -233,10 +233,10 @@ export function createRankSessionStyles(colors: ColorScheme) {
       shadowRadius: 12
     },
     posterImage: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

@@ -54,7 +54,7 @@ export function InboxFilmCard({
     >
       <View>
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={[styles.poster, { width, height }]} />
+          <Image source={{ uri: posterUri }} style={[styles.poster, { width, height }]} transition={220} />
         ) : (
           <View style={[styles.poster, styles.posterFallback, { width, height }]}>
             <Text style={styles.posterFallbackText}>No Poster</Text>
@@ -98,7 +98,6 @@ function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean, 
   return StyleSheet.create({
     card: {},
     poster: {
-      backgroundColor: colors.border,
       borderColor,
       borderBottomLeftRadius: 0,
       borderBottomRightRadius: 0,
@@ -151,6 +150,7 @@ function createStyles(colors: ColorScheme, primary: boolean, fromSwap: boolean, 
       textTransform: "uppercase"
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

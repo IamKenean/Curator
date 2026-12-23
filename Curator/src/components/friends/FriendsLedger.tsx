@@ -227,6 +227,7 @@ function ReviewCard({
             contentFit="cover"
             source={{ uri: stillUri }}
             style={styles.still}
+            transition={220}
           />
         ) : (
           <View style={[styles.still, styles.stillEmpty]} />
@@ -287,7 +288,7 @@ function LovedCard({
       style={styles.lovedCard}
     >
       {posterUri ? (
-        <Image source={{ uri: posterUri }} style={styles.lovedPoster} />
+        <Image source={{ uri: posterUri }} style={styles.lovedPoster} transition={220} />
       ) : (
         <View style={[styles.lovedPoster, styles.stillEmpty]} />
       )}
@@ -386,7 +387,7 @@ function Top10Card({
         style={styles.top10Body}
       >
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={styles.top10Poster} />
+          <Image source={{ uri: posterUri }} style={styles.top10Poster} transition={220} />
         ) : (
           <View style={[styles.top10Poster, styles.stillEmpty]} />
         )}
@@ -513,7 +514,6 @@ function createStyles(colors: ColorScheme) {
       width: POSTER_CARD_WIDTH
     },
     lovedPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(POSTER_CARD_WIDTH),
       width: POSTER_CARD_WIDTH
@@ -597,7 +597,6 @@ function createStyles(colors: ColorScheme) {
       padding: spacing.md
     },
     top10Poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(64),
       width: 64

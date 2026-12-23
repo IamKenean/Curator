@@ -47,7 +47,7 @@ export function TasteMatchArenaCard({ match, onPress }: TasteMatchArenaCardProps
             return (
               <View key={`${film.media_type}-${film.tmdb_id}`} style={styles.stillSlot}>
                 {uri ? (
-                  <Image source={{ uri }} style={[styles.still, { width: STILL_WIDTH, height }]} />
+                  <Image source={{ uri }} style={[styles.still, { width: STILL_WIDTH, height }]} transition={220} />
                 ) : (
                   <View style={[styles.still, styles.stillFallback, { width: STILL_WIDTH, height }]}>
                     <Text style={styles.stillFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -95,10 +95,10 @@ function createStyles(colors: ColorScheme) {
       flexShrink: 0
     },
     still: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     stillFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

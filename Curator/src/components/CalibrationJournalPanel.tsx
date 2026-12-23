@@ -1,16 +1,18 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
-import { Text } from "./AppText";
+import { useCallback, useMemo, useState } from "react";
+import { StyleSheet, View } from "react-native";
 import { getCalibrationFeed } from "../lib/calibrationEvents";
+import { useSavedState } from "../lib/savedState";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
-import { spacing, type } from "../theme";
+import { spacing } from "../theme";
 import type { CalibrationEvent, CalibrationEventType, TmdbSearchResult, UserProfile } from "../types";
 import { CalibrationEventCard } from "./CalibrationEventCard";
 import { EmptyState } from "./EmptyState";
+import { HouseLights } from "./HouseLights";
 import { InviteFriendsCard } from "./InviteFriendsCard";
+import { Reveal } from "./Reveal";
 import { SortChip, SortChipRow } from "./SortChip";
 import { showError } from "./Toast";
 
@@ -26,7 +28,8 @@ type JournalTypeFilter = "all" | CalibrationEventType;
 
 type CalibrationJournalPanelProps = {
   active?: boolean;
-  friendCount: number;
+  /** null until we know. */
+  friendCount: number | null;
   onInviteFriends: () => void;
   onGoToInbox: () => void;
   onOpenFilm: (item: TmdbSearchResult) => void;
@@ -44,8 +47,8 @@ export function CalibrationJournalPanel({
   const { user } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [items, setItems] = useState<CalibrationEvent[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [items, saveItems, loaded] = useSavedState<CalibrationEvent[]>(user ? `journal.${user.id}` : null, []);
+  const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<JournalSort>(DEFAULT_SORT);
   const [typeFilter, setTypeFilter] = useState<JournalTypeFilter>("all");
   const [friendFilter, setFriendFilter] = useState("all");
@@ -57,13 +60,13 @@ export function CalibrationJournalPanel({
 
     setLoading(true);
     try {
-      setItems(await getCalibrationFeed(user.id));
+      saveItems(await getCalibrationFeed(user.id));
     } catch (error) {
       showError("Could not load journal", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [saveItems, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -72,12 +75,6 @@ export function CalibrationJournalPanel({
       }
     }, [active, load])
   );
-
-  useEffect(() => {
-    if (active) {
-      void load();
-    }
-  }, [active, load]);
 
   const friends = useMemo(() => {
     const byId = new Map<string, UserProfile>();
@@ -162,15 +159,15 @@ export function CalibrationJournalPanel({
     );
   }
 
-  if (loading && items.length === 0) {
+  if (!loaded && loading) {
     return (
       <View style={styles.panel}>
-        <ActivityIndicator color={colors.accent} />
+        <HouseLights />
       </View>
     );
   }
 
-  if (!loading && items.length === 0) {
+  if (items.length === 0) {
     return (
       <View style={styles.panel}>
         <EmptyState
@@ -216,12 +213,10 @@ export function CalibrationJournalPanel({
         ))}
       </SortChipRow>
 
-      {loading ? <Text style={styles.muted}>Refreshing</Text> : null}
-
       {filteredItems.length === 0 ? (
         <EmptyState title="No matches" body="Try a different filter." />
       ) : (
-        <View style={styles.list}>
+        <Reveal style={styles.list}>
           {filteredItems.map((event) => (
             <CalibrationEventCard
               key={event.id}
@@ -229,7 +224,7 @@ export function CalibrationJournalPanel({
               onPress={() => openFilmFromEvent(event)}
             />
           ))}
-        </View>
+        </Reveal>
       )}
     </View>
   );
@@ -244,11 +239,6 @@ function createStyles(colors: ColorScheme) {
     list: {
       borderBottomColor: colors.border,
       borderBottomWidth: StyleSheet.hairlineWidth
-    },
-    muted: {
-      ...type.ui,
-      color: colors.muted,
-      fontSize: 12
     }
   });
 }

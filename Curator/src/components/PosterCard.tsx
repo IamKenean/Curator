@@ -29,7 +29,7 @@ export function PosterCard({ item, selected, compact = false, onPress }: PosterC
       style={[styles.card, compact && styles.cardCompact, selected && styles.selected]}
     >
       {posterUri ? (
-        <Image source={{ uri: posterUri }} style={[styles.poster, compact && styles.posterCompact]} />
+        <Image source={{ uri: posterUri }} style={[styles.poster, compact && styles.posterCompact]} transition={220} />
       ) : (
         <View style={[styles.poster, compact && styles.posterCompact, styles.posterFallback]}>
           <Ionicons name="film-outline" size={compact ? 14 : 18} color={colors.muted} />
@@ -68,7 +68,6 @@ function createStyles(colors: ColorScheme) {
       paddingLeft: spacing.sm
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(POSTER_CARD_WIDTH),
       width: POSTER_CARD_WIDTH
@@ -78,6 +77,7 @@ function createStyles(colors: ColorScheme) {
       width: 48
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

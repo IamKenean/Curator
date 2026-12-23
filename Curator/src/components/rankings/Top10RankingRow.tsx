@@ -7,7 +7,13 @@ import { Text } from "../AppText";
 import { isLightSurface } from "../../lib/colorUtils";
 import { getTmdbTitleDetail } from "../../lib/tmdb";
 import { hasSeenRankingBackdropTip, markRankingBackdropTipSeen } from "../../lib/rankingBackdropTip";
-import { getTitleStill, setTitleStill } from "../../lib/titleStills";
+import {
+  getTitleStillSettings,
+  peekTitleStillSettings,
+  setTitlePosterHidden,
+  setTitleStill,
+  type TitleStill
+} from "../../lib/titleStills";
 import { rememberRankingSplashStill, rememberRankingSplashTitles } from "../../lib/rankingSplashIndex";
 import { ensureSplashStillFile } from "../../lib/rankingSplashCard";
 import { useTheme } from "../../providers/ThemeProvider";
@@ -15,6 +21,7 @@ import type { ColorScheme } from "../../theme/colorSchemes";
 import { fonts, backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../theme";
 import type { TmdbTitleDetail, UserRanking } from "../../types";
 import { BackdropStillSheet } from "../BackdropStillSheet";
+import { RankNumber } from "../RankNumber";
 import { showError } from "../Toast";
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
@@ -62,6 +69,7 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
   const lightRoom = isLightSurface(colors.background);
   const [detail, setDetail] = useState<TmdbTitleDetail | null>(null);
   const [chosenStill, setChosenStill] = useState<string | null>(null);
+  const [posterHidden, setPosterHidden] = useState(false);
   const [stillPickerOpen, setStillPickerOpen] = useState(false);
   const [showBackdropTip, setShowBackdropTip] = useState(false);
   const isFirst = rankPosition === 1;
@@ -88,11 +96,17 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
 
   useEffect(() => {
     let cancelled = false;
-    void getTitleStill(item.user_id, item.tmdb_id, item.media_type).then((path) => {
+    const apply = (still: TitleStill) => {
       if (!cancelled) {
-        setChosenStill(path);
+        setChosenStill(still.path);
+        setPosterHidden(still.hidePoster);
       }
-    });
+    };
+    // This device's copy first, so the card doesn't show the wrong still while the server answers.
+    void peekTitleStillSettings(item.user_id, item.tmdb_id, item.media_type)
+      .then(apply)
+      .then(() => getTitleStillSettings(item.user_id, item.tmdb_id, item.media_type))
+      .then(apply);
     return () => {
       cancelled = true;
     };
@@ -159,6 +173,15 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
     }
   }
 
+  async function handlePosterHidden(hidden: boolean) {
+    setPosterHidden(hidden);
+    try {
+      await setTitlePosterHidden(item.user_id, item.tmdb_id, item.media_type, hidden);
+    } catch (error) {
+      showError("Could not save", (error as Error).message);
+    }
+  }
+
   function openStillPicker() {
     setStillPickerOpen(true);
     if (showBackdropTip) {
@@ -189,7 +212,7 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
           </Pressable>
         ) : null}
         <View style={styles.rankTitleGroup}>
-          <Text style={[styles.rankText, isFirst && styles.rankTextFirst]}>#{rankPosition}</Text>
+          <RankNumber rank={rankPosition} />
           <View style={styles.titleGroup}>
             <Text numberOfLines={2} style={[styles.headerTitle, isFirst && styles.headerTitleFirst]}>
               {display?.title ?? "Unknown title"}
@@ -212,9 +235,9 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
       >
         <View style={styles.bannerClip} pointerEvents="none">
           {backdropUri ? (
-            <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} />
+            <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} transition={260} />
           ) : posterUri ? (
-            <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
+            <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} transition={220} />
           ) : (
             <View style={[styles.banner, styles.bannerFallback]} />
           )}
@@ -224,21 +247,21 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
 
         {showBackdropTip ? (
           <View pointerEvents="none" style={styles.backdropTip}>
-            <Text style={styles.backdropTipText}>*Hold to change backdrop</Text>
+            <Text style={styles.backdropTipText}>*Hold to change the still or hide the poster</Text>
           </View>
         ) : null}
 
-        {posterUri ? (
+        {posterUri && !posterHidden ? (
           <View
             pointerEvents="none"
             style={[styles.posterFrame, { width: POSTER_WIDTH, height: POSTER_HEIGHT, bottom: -POSTER_OVERHANG }]}
           >
-            <Image source={{ uri: posterUri }} style={styles.posterImage} />
+            <Image source={{ uri: posterUri }} style={styles.posterImage} transition={220} />
           </View>
         ) : null}
       </Pressable>
 
-      <View style={[styles.body, { paddingTop: POSTER_OVERHANG + spacing.sm }]}>
+      <View style={[styles.body, { paddingTop: posterHidden ? spacing.sm : POSTER_OVERHANG + spacing.sm }]}>
         {detail?.tagline ? (
           <Text numberOfLines={1} style={styles.tagline}>
             {detail.tagline.toUpperCase()}
@@ -261,6 +284,8 @@ function Top10RankingRowComponent({ item, rankPosition, drag, isActive, onRemove
         selectedPath={chosenStill ?? detail?.backdrop_path ?? null}
         onClose={() => setStillPickerOpen(false)}
         onSelect={(path) => void handleChooseStill(path)}
+        posterHidden={posterHidden}
+        onPosterHiddenChange={posterUri ? (hidden) => void handlePosterHidden(hidden) : undefined}
       />
     </View>
   );
@@ -370,16 +395,6 @@ function createStyles(colors: ColorScheme) {
     bannerShade: {
       ...StyleSheet.absoluteFill,
       backgroundColor: "rgba(0,0,0,0.2)"
-    },
-    rankText: {
-      color: colors.text,
-      fontSize: 16,
-      fontFamily: fonts.uiMedium,
-      fontWeight: "400",
-    },
-    rankTextFirst: {
-      color: colors.accent,
-      fontSize: 20
     },
     removeButton: {
       alignItems: "center",

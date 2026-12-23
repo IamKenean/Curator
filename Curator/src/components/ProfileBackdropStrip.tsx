@@ -83,7 +83,7 @@ export function ProfileBackdropStrip({
           onPress={onPressFilled ? () => onPressFilled(index, slot) : undefined}
           style={[styles.cell, style]}
         >
-          <Image contentFit="cover" source={{ uri: `${backdropBaseUrl}${slot.backdropPath}` }} style={styles.still} />
+          <Image contentFit="cover" source={{ uri: `${backdropBaseUrl}${slot.backdropPath}` }} style={styles.still} transition={220} />
           {overlay}
         </Pressable>
       );

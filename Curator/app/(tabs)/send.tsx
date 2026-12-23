@@ -1,4 +1,4 @@
-import { useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../../src/components/AppText";
@@ -7,10 +7,12 @@ import { SendHouse } from "../../src/components/SendHouse";
 import { getRecOfWeekBoard } from "../../src/lib/recOfWeek";
 import { getSentRecommendations, sendRecommendation } from "../../src/lib/recommendations";
 import { addPutMeOnResponse, findPutMeOnRequest, formatPmoInboxReason } from "../../src/lib/putMeOnRequests";
+import { retryOnce } from "../../src/lib/retry";
 import { getFriendships, getOtherUser, getUserProfile } from "../../src/lib/social";
 import { getTmdbTitle } from "../../src/lib/tmdb";
 import { getUserTop10 } from "../../src/lib/userRankings";
 import { hexToRgb } from "../../src/lib/colorUtils";
+import { useSavedState, useScreenLoad } from "../../src/lib/savedState";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme/colorSchemes";
@@ -81,13 +83,16 @@ export default function SendScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createSendStyles(colors), [colors]);
   const estimateStarEmpty = useMemo(() => hexToRgba(colors.star, 0.55), [colors.star]);
-  const [friendships, setFriendships] = useState<Friendship[]>([]);
+  const [friendships, saveFriendships] = useSavedState<Friendship[]>(user ? `friendships.${user.id}` : null, []);
   const [selectedFriend, setSelectedFriend] = useState<UserProfile | null>(null);
   const [selectedTitle, setSelectedTitle] = useState<TmdbSearchResult | null>(null);
   const [estimatedRating, setEstimatedRating] = useState(0);
   const [senderRating, setSenderRating] = useState(0);
   const [sending, setSending] = useState(false);
-  const [recentTitles, setRecentTitles] = useState<TmdbSearchResult[]>([]);
+  const [recentTitles, saveRecentTitles] = useSavedState<TmdbSearchResult[]>(
+    user ? `sendRecents.${user.id}` : null,
+    []
+  );
   const [requestPrompt, setRequestPrompt] = useState<string | null>(null);
   const [requestOwner, setRequestOwner] = useState<UserProfile | null>(null);
   const dismissedSuggestedTitle = useRef(false);
@@ -171,8 +176,8 @@ export default function SendScreen() {
       return;
     }
     try {
-      const nextFriendships = await getFriendships(user.id);
-      setFriendships(nextFriendships);
+      const nextFriendships = await retryOnce(() => getFriendships(user.id));
+      saveFriendships(nextFriendships);
 
       const nextFriends = nextFriendships
         .filter((friendship) => friendship.status === "accepted")
@@ -184,7 +189,7 @@ export default function SendScreen() {
     } catch (error) {
       showError("Could not load friends", (error as Error).message);
     }
-  }, [user, applyFriendFromParams, suggestTitle]);
+  }, [user, applyFriendFromParams, saveFriendships, suggestTitle]);
 
   const loadRecentPutOns = useCallback(async () => {
     if (!user) {
@@ -192,11 +197,11 @@ export default function SendScreen() {
     }
     try {
       const sent = await getSentRecommendations(user.id);
-      setRecentTitles(dedupeRecentTitles(sent));
+      saveRecentTitles(dedupeRecentTitles(sent));
     } catch {
       // Non-blocking filler — search still works if this fails.
     }
-  }, [user]);
+  }, [saveRecentTitles, user]);
 
   useEffect(() => {
     if (!requestId || !requestOwnerId) {
@@ -209,17 +214,8 @@ export default function SendScreen() {
     });
   }, [requestId, requestOwnerId]);
 
-  useEffect(() => {
-    void loadFriends();
-    void loadRecentPutOns();
-  }, [loadFriends, loadRecentPutOns]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void loadFriends();
-      void loadRecentPutOns();
-    }, [loadFriends, loadRecentPutOns])
-  );
+  useScreenLoad(loadFriends);
+  useScreenLoad(loadRecentPutOns);
 
   const handleSelectTitle = useCallback((item: TmdbSearchResult | null) => {
     if (!item) {
@@ -275,6 +271,12 @@ export default function SendScreen() {
     setSending(true);
     try {
       const isPmoPutOn = Boolean(requestId && requestOwnerId);
+      const titleSnapshot = selectedTitle;
+      // Answer first: if it's refused (film already put on, request closed), no rec is sent.
+      if (isPmoPutOn && requestId && requestOwnerId) {
+        await addPutMeOnResponse(requestOwnerId, requestId, user.id, titleSnapshot);
+      }
+
       const result = await sendRecommendation({
         fromUserId: user.id,
         toUserId: selectedFriend.id,
@@ -286,11 +288,6 @@ export default function SendScreen() {
       });
       const sentTitle = selectedTitle.title;
       const sentFriend = selectedFriend.username;
-      const titleSnapshot = selectedTitle;
-
-      if (isPmoPutOn && requestId && requestOwnerId) {
-        await addPutMeOnResponse(requestOwnerId, requestId, user.id, titleSnapshot);
-      }
 
       dismissedSuggestedTitle.current = true;
       setSelectedTitle(null);

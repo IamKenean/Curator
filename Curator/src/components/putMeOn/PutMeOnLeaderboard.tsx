@@ -6,6 +6,7 @@ import type { LeaderboardEntry } from "../../lib/putMeOnFeed";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme";
 import { spacing, type } from "../../theme";
+import { RankNumber } from "../RankNumber";
 import { UserAvatar } from "../UserAvatar";
 
 type LeaderboardTab = "trust" | "responses" | "for_you";
@@ -83,10 +84,11 @@ export function PutMeOnLeaderboard({ entries }: PutMeOnLeaderboardProps) {
       <View style={styles.bill}>
         {visibleEntries.map((entry) => {
           const stats = statValue(entry, activeTab);
-          const first = entry.rank === 1;
           return (
             <View key={entry.user.id} style={styles.row}>
-              <Text style={[styles.rank, first && styles.rankFirst]}>{entry.rank}</Text>
+              <View style={styles.rank}>
+                <RankNumber rank={entry.rank} />
+              </View>
               <UserAvatar profile={entry.user} size={28} />
               <View style={styles.copy}>
                 <Text numberOfLines={1} style={styles.name}>
@@ -144,17 +146,7 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.sm
     },
     rank: {
-      ...type.display,
-      color: colors.muted,
-      fontSize: 18,
-      fontVariant: ["tabular-nums"],
-      lineHeight: 20,
-      width: 28
-    },
-    rankFirst: {
-      color: colors.accent,
-      fontSize: 24,
-      lineHeight: 26
+      width: 32
     },
     copy: {
       flex: 1,

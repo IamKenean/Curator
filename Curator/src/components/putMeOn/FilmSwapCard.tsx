@@ -136,9 +136,9 @@ export function FilmSwapCard({
                 style={[styles.posterWrap, index > 0 && styles.posterOverlap]}
               >
                 {uri ? (
-                  <Image source={{ uri }} style={[styles.miniPoster, { width: MINI_WIDTH, height: miniHeight }]} />
+                  <Image source={{ uri }} style={[styles.miniPoster, { width: MINI_WIDTH, height: miniHeight }]} transition={220} />
                 ) : (
-                  <View style={[styles.miniPoster, { width: MINI_WIDTH, height: miniHeight }]} />
+                  <View style={[styles.miniPoster, styles.miniPosterFallback, { width: MINI_WIDTH, height: miniHeight }]} />
                 )}
               </View>
             );
@@ -222,8 +222,10 @@ function createStyles(colors: ColorScheme) {
       marginLeft: -8
     },
     miniPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
+    },
+    miniPosterFallback: {
+      backgroundColor: colors.border
     },
     btn: {
       borderColor: colors.border,

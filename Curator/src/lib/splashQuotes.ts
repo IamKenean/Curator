@@ -244,20 +244,21 @@ export async function saveSeenSplashQuoteKeys(keys: string[]): Promise<void> {
   await AsyncStorage.setItem(SEEN_QUOTES_STORAGE_KEY, JSON.stringify(keys));
 }
 
-/** Records a quote as seen (idempotent). Returns unique quotes seen count. */
-export async function recordSplashQuoteSeen(quote: SplashQuote): Promise<number> {
+/** Records a quote as seen (idempotent). Returns every seen key. */
+export async function recordSplashQuoteSeen(quote: SplashQuote): Promise<string[]> {
   const key = splashQuoteKey(quote);
   const seen = await loadSeenSplashQuoteKeys();
   if (seen.includes(key)) {
-    return seen.length;
+    return seen;
   }
 
   const next = [...seen, key];
   await saveSeenSplashQuoteKeys(next);
-  return next.length;
+  return next;
 }
 
-export async function getSplashSeenCount(): Promise<number> {
-  const seen = await loadSeenSplashQuoteKeys();
-  return seen.length;
+/** Lines in today's catalog that have been collected. Reworded lines and the house greeting don't count. */
+export function countCollected(quotes: SplashQuote[], seenKeys: string[]): number {
+  const seen = new Set(seenKeys);
+  return quotes.filter((quote) => seen.has(splashQuoteKey(quote))).length;
 }

@@ -7,6 +7,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../src/components/AppText";
 import { FadingQuote } from "../src/components/FadingQuote";
 import { RequestLineSheet } from "../src/components/RequestLineSheet";
+import { HouseLights } from "../src/components/HouseLights";
 import { Screen } from "../src/components/Screen";
 import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../src/components/TabTopBar";
 import { resolveQuoteBannerUri } from "../src/lib/splashQuoteBanner";
@@ -118,6 +119,8 @@ export default function LinesScreen() {
         </View>
         <Text style={styles.hint}>A new line greets you each time Curator opens. Tap one to play it again.</Text>
       </View>
+
+      {loading ? <HouseLights /> : null}
 
       {!loading && collected.length === 0 ? (
         <View style={styles.empty}>

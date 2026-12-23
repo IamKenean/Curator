@@ -334,6 +334,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
                 contentFit="cover"
                 source={{ uri: stillUri }}
                 style={styles.still}
+                transition={220}
               />
             ) : (
               <View style={[styles.still, styles.stillFallback]} />
@@ -397,7 +398,7 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
                 >
                   <Text style={styles.rank}>{String(index + 1).padStart(2, "0")}</Text>
                   {uri ? (
-                    <Image source={{ uri }} style={[styles.poster, { width: POSTER_WIDTH, height }]} />
+                    <Image source={{ uri }} style={[styles.poster, { width: POSTER_WIDTH, height }]} transition={220} />
                   ) : (
                     <View style={[styles.poster, styles.posterFallback, { width: POSTER_WIDTH, height }]} />
                   )}
@@ -699,7 +700,6 @@ function createStyles(colors: ColorScheme) {
       width: 28
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     posterFallback: {

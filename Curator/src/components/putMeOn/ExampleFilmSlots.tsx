@@ -34,7 +34,7 @@ export function ExampleFilmSlots({ films, maxSlots, onAddPress, onRemove }: Exam
             <View key={`${film.media_type}-${film.id}`} style={styles.slotWrap}>
               <View style={styles.filledSlot}>
                 {uri ? (
-                  <Image source={{ uri }} style={styles.poster} />
+                  <Image source={{ uri }} style={styles.poster} transition={220} />
                 ) : (
                   <View style={[styles.poster, styles.posterFallback]}>
                     <Text style={styles.posterFallbackText}>?</Text>
@@ -90,11 +90,11 @@ function createStyles(colors: ColorScheme) {
       overflow: "hidden"
     },
     poster: {
-      backgroundColor: colors.border,
       height: SLOT_HEIGHT,
       width: SLOT_WIDTH
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

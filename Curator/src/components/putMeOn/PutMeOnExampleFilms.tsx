@@ -41,12 +41,13 @@ export function PutMeOnExampleFilms({
         {showExamples ? "In the vein of" : null}
       </Text>
       <View style={styles.row}>
-        {responseFilms.map((film) => {
+        {responseFilms.map((film, index) => {
           const uri = film.poster_path ? `${posterBaseUrl}${film.poster_path}` : undefined;
 
           return (
             <Pressable
-              key={`response-${film.media_type}-${film.id}`}
+              // Index too: two friends can put on the same film.
+              key={`response-${index}-${film.media_type}-${film.id}`}
               disabled={!onOpenFilm}
               onPress={() => onOpenFilm?.(film)}
               style={({ pressed }) => [
@@ -56,7 +57,7 @@ export function PutMeOnExampleFilms({
               ]}
             >
               {uri ? (
-                <Image source={{ uri }} style={[styles.poster, { height }]} />
+                <Image source={{ uri }} style={[styles.poster, { height }]} transition={220} />
               ) : (
                 <View style={[styles.poster, styles.posterFallback, { height }]} />
               )}
@@ -79,7 +80,7 @@ export function PutMeOnExampleFilms({
               style={({ pressed }) => [styles.item, onOpenFilm && pressed && styles.itemPressed]}
             >
               {uri ? (
-                <Image source={{ uri }} style={[styles.poster, { height }]} />
+                <Image source={{ uri }} style={[styles.poster, { height }]} transition={220} />
               ) : (
                 <View style={[styles.poster, styles.posterFallback, { height }]} />
               )}
@@ -129,7 +130,6 @@ function createStyles(colors: ColorScheme) {
       opacity: 0.85
     },
     poster: {
-      backgroundColor: colors.border,
       width: POSTER_WIDTH
     },
     posterFallback: {

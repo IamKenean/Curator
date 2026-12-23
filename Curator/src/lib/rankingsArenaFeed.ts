@@ -125,7 +125,7 @@ export async function loadRankingsArenaFeed(userId: string): Promise<RankingsAre
   const backendReady = rankingsResult.ready && customListsResult.ready && promptsResult.ready;
 
   if (!backendReady) {
-    return { feed: EMPTY_RANKINGS_ARENA_FEED, backendReady: false };
+    return { feed: EMPTY_RANKINGS_ARENA_FEED, backendReady: false, published: publishedResult };
   }
 
   const feed = await buildRankingsArenaFeed({
@@ -138,7 +138,7 @@ export async function loadRankingsArenaFeed(userId: string): Promise<RankingsAre
     hydrateFilm: hydrateArenaFilm
   });
 
-  return { feed, backendReady: true };
+  return { feed, backendReady: true, published: publishedResult };
 }
 
 export type {

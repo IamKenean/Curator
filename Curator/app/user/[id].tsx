@@ -9,6 +9,8 @@ import { EmptyState } from "../../src/components/EmptyState";
 import { FilmDetailModal } from "../../src/components/FilmDetailModal";
 import { ListsPanel } from "../../src/components/lists/ListsPanel";
 import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
+import { HouseLights } from "../../src/components/HouseLights";
+import { Reveal } from "../../src/components/Reveal";
 import { Screen } from "../../src/components/Screen";
 import { TabTopBar, TabTopBarSide } from "../../src/components/TabTopBar";
 import { ProfileBackdropStrip } from "../../src/components/ProfileBackdropStrip";
@@ -35,12 +37,16 @@ import {
 } from "../../src/lib/profileBackdrops";
 import { getFriendships, getOtherUser, getUserProfile } from "../../src/lib/social";
 import { confirmBlockUser, getBlockedUserIds, openReportFlow, unblockUser } from "../../src/lib/moderation";
+import { useSavedState } from "../../src/lib/savedState";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
 import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../../src/theme";
 import type { RatedRecommendation, TmdbSearchResult, UserProfile } from "../../src/types";
 import { showError } from "../../src/components/Toast";
+
+type ProfileStats = Awaited<ReturnType<typeof getRecommendationStats>>;
+const SESSION_ONLY = { disk: false };
 
 type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
 const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
@@ -95,7 +101,7 @@ function RecentPutOnPoster({
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={styles.putOnItem}>
       {posterUri ? (
-        <Image source={{ uri: posterUri }} style={styles.putOnPoster} />
+        <Image source={{ uri: posterUri }} style={styles.putOnPoster} transition={220} />
       ) : (
         <View style={[styles.putOnPoster, styles.putOnPosterFallback]}>
           <Text style={styles.putOnPosterFallbackText}>No still</Text>
@@ -142,6 +148,21 @@ function InsightLine({
   );
 }
 
+async function loadVisibleLists(ownerId: string, viewerId: string) {
+  const [friendships, userLists] = await Promise.all([getFriendships(viewerId), getUserLists(ownerId)]);
+  const acceptedFriendIds = new Set(
+    friendships
+      .filter((friendship) => friendship.status === "accepted")
+      .map((friendship) => getOtherUser(friendship, viewerId)?.id)
+      .filter((friendId): friendId is string => Boolean(friendId))
+  );
+  return Promise.all(
+    userLists
+      .filter((list) => isListVisibleToViewer(list, viewerId, acceptedFriendIds))
+      .map((list) => hydrateListEntries(list))
+  );
+}
+
 export default function FriendProfileScreen() {
   const router = useRouter();
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -149,17 +170,24 @@ export default function FriendProfileScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
-  const [friendProfile, setFriendProfile] = useState<UserProfile | null>(null);
-  const [insight, setInsight] = useState<FriendProfileDetail | null>(null);
-  const [sent, setSent] = useState(0);
-  const [rated, setRated] = useState(0);
-  const [responsesCount, setResponsesCount] = useState(0);
-  const [recentPutOns, setRecentPutOns] = useState<RatedRecommendation[]>([]);
+  // Kept for this session only: reopening someone's page is instant, and nothing about them stays on the phone.
+  const [friendProfile, saveFriendProfile] = useSavedState<UserProfile | null>(`user.${id}`, null, SESSION_ONLY);
+  const [insight, saveInsight] = useSavedState<FriendProfileDetail | null>(`userInsight.${id}`, null, SESSION_ONLY);
+  const [stats, saveStats] = useSavedState<ProfileStats | null>(`userStats.${id}`, null, SESSION_ONLY);
+  const [recentPutOns, saveRecentPutOns, putOnsLoaded] = useSavedState<RatedRecommendation[]>(
+    `userSent.${id}`,
+    [],
+    SESSION_ONLY
+  );
+  const [backdrops, saveBackdrops] = useSavedState<ProfileShowcase>(
+    `userShowcase.${id}`,
+    EMPTY_SHOWCASE,
+    SESSION_ONLY
+  );
   const [lists, setLists] = useState<CuratorList[]>([]);
   const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>("Profile");
   const [loading, setLoading] = useState(true);
   const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
-  const [backdrops, setBackdrops] = useState<ProfileShowcase>(EMPTY_SHOWCASE);
   const [blocked, setBlocked] = useState(false);
   const recentSentGroups = useMemo(
     () => groupRecentSentByTitle(recentPutOns).slice(0, RECENT_PUT_ONS_LIMIT),
@@ -173,53 +201,38 @@ export default function FriendProfileScreen() {
 
     setLoading(true);
     try {
-      const profile = await getUserProfile(id);
+      // Everything starts at once; each part shows as soon as it's ready.
+      const profilePromise = getUserProfile(id);
+      const [profile] = await Promise.all([
+        profilePromise.then((loaded) => {
+          if (loaded) {
+            saveFriendProfile(loaded);
+          }
+          return loaded;
+        }),
+        Promise.all([profilePromise, getTrustScores(user.id)]).then(async ([loaded, trustScores]) => {
+          if (loaded) {
+            const [first] = await getFriendListInsights(user.id, [loaded], trustScores);
+            saveInsight(first ? toFriendProfileDetail(first) : null);
+          }
+        }),
+        getRecommendationStats(id).then(saveStats),
+        getSentRecommendations(id).then(saveRecentPutOns),
+        getProfileShowcase(id).then(saveBackdrops),
+        getBlockedUserIds(user.id).then((blockedIds) => setBlocked(blockedIds.has(id))),
+        SHOW_LISTS_IN_BETA ? loadVisibleLists(id, user.id).then(setLists) : null
+      ]);
       if (!profile) {
         Alert.alert("Profile not found", "This user could not be loaded.", [
           { text: "Go back", onPress: () => router.back() }
         ]);
-        return;
       }
-
-      setFriendProfile(profile);
-
-      const [friendships, trustScores, stats, sentRecs, userLists, nextBackdrops, blockedIds] = await Promise.all([
-        getFriendships(user.id),
-        getTrustScores(user.id),
-        getRecommendationStats(id),
-        getSentRecommendations(id),
-        SHOW_LISTS_IN_BETA ? getUserLists(id) : Promise.resolve([]),
-        getProfileShowcase(id),
-        getBlockedUserIds(user.id)
-      ]);
-      setBlocked(blockedIds.has(id));
-
-      const acceptedFriendIds = new Set(
-        friendships
-          .filter((friendship) => friendship.status === "accepted")
-          .map((friendship) => getOtherUser(friendship, user.id)?.id)
-          .filter((friendId): friendId is string => Boolean(friendId))
-      );
-
-      const visibleLists = userLists.filter((list) =>
-        isListVisibleToViewer(list, user.id, acceptedFriendIds)
-      );
-
-      const friendInsightItems = await getFriendListInsights(user.id, [profile], trustScores);
-      const firstInsight = friendInsightItems.at(0);
-      setInsight(firstInsight ? toFriendProfileDetail(firstInsight) : null);
-      setSent(stats.sent);
-      setRated(stats.rated);
-      setResponsesCount(stats.responses);
-      setRecentPutOns(sentRecs);
-      setLists(await Promise.all(visibleLists.map((list) => hydrateListEntries(list))));
-      setBackdrops(nextBackdrops);
     } catch (error) {
       showError("Could not load profile", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [id, router, user]);
+  }, [id, router, saveBackdrops, saveFriendProfile, saveInsight, saveRecentPutOns, saveStats, user]);
 
   useEffect(() => {
     void load();
@@ -334,7 +347,7 @@ export default function FriendProfileScreen() {
       ) : (
         <View style={styles.mainContent}>
           {loading && !friendProfile ? (
-            <Text style={styles.loading}>Loading profile...</Text>
+            <HouseLights />
           ) : (
             <>
               <View style={styles.identity}>
@@ -350,13 +363,15 @@ export default function FriendProfileScreen() {
               </View>
 
               {hasProfileBackdrops(backdrops) ? (
-                <ProfileBackdropStrip showcase={backdrops} />
+                <Reveal>
+                  <ProfileBackdropStrip showcase={backdrops} />
+                </Reveal>
               ) : null}
 
               {favoriteFilm ? (
                 <Pressable onPress={() => setSelectedFilm(favoriteFilm)} style={styles.picture}>
                   {favoriteFilm.poster_path ? (
-                    <Image source={{ uri: `${posterBaseUrl}${favoriteFilm.poster_path}` }} style={styles.picturePoster} />
+                    <Image source={{ uri: `${posterBaseUrl}${favoriteFilm.poster_path}` }} style={styles.picturePoster} transition={220} />
                   ) : (
                     <View style={[styles.picturePoster, styles.putOnPosterFallback]}>
                       <Ionicons name="film-outline" size={18} color={colors.muted} />
@@ -372,12 +387,19 @@ export default function FriendProfileScreen() {
                 </Pressable>
               ) : null}
 
-              <View style={styles.block}>
-                <FriendBill sent={sent} rated={rated} responsesCount={responsesCount} styles={styles} />
-              </View>
+              {stats ? (
+                <Reveal style={styles.block}>
+                  <FriendBill
+                    sent={stats.sent}
+                    rated={stats.rated}
+                    responsesCount={stats.responses}
+                    styles={styles}
+                  />
+                </Reveal>
+              ) : null}
 
               {insight ? (
-                <View style={styles.block}>
+                <Reveal index={1} style={styles.block}>
                   <Text style={styles.kicker}>Trust</Text>
                   <View style={styles.ledger}>
                     <InsightLine
@@ -416,10 +438,13 @@ export default function FriendProfileScreen() {
                       ))}
                     </View>
                   ) : null}
-                </View>
+                </Reveal>
               ) : null}
 
-              <View style={styles.block}>
+              {loading && !putOnsLoaded ? (
+                <HouseLights />
+              ) : (
+              <Reveal index={2} style={styles.block}>
                 <Text style={styles.kicker}>Recently sent</Text>
                 {recentSentGroups.length === 0 ? (
                   <Text style={styles.emptyPutOns}>Nothing sent yet.</Text>
@@ -442,7 +467,8 @@ export default function FriendProfileScreen() {
                     ))}
                   </ScrollView>
                 )}
-              </View>
+              </Reveal>
+              )}
 
               <Pressable
                 accessibilityRole="button"
@@ -488,12 +514,6 @@ function createStyles(colors: ColorScheme) {
       flex: 1,
       minHeight: 0
     },
-    loading: {
-      ...type.ui,
-      color: colors.muted,
-      fontSize: 13,
-      paddingHorizontal: spacing.sm
-    },
     identity: {
       alignItems: "center",
       flexDirection: "row",
@@ -533,7 +553,6 @@ function createStyles(colors: ColorScheme) {
       padding: spacing.md
     },
     picturePoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(56),
       width: 56
@@ -626,12 +645,12 @@ function createStyles(colors: ColorScheme) {
       width: POSTER_CARD_WIDTH
     },
     putOnPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(POSTER_CARD_WIDTH),
       width: POSTER_CARD_WIDTH
     },
     putOnPosterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

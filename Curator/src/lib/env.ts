@@ -45,7 +45,10 @@ export function getEnvIssues(): EnvIssue[] {
       key: "SUPABASE_URL",
       message: "Missing Supabase URL. Add EXPO_PUBLIC_SUPABASE_URL to your .env file."
     });
-  } else if (!env.supabaseUrl.startsWith("https://") || !env.supabaseUrl.includes(".supabase.co")) {
+  } else if (
+    (!env.supabaseUrl.startsWith("https://") || !env.supabaseUrl.includes(".supabase.co")) &&
+    !/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(env.supabaseUrl) // local stack, npm run dev:local
+  ) {
     issues.push({
       key: "SUPABASE_URL",
       message: "Supabase URL looks wrong. It should look like https://abcdefgh.supabase.co"

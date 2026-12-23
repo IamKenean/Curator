@@ -4,7 +4,7 @@ import { Text } from "./AppText";
 import { SearchField } from "./SearchField";
 import { SplashQuoteBody } from "./SplashQuoteBody";
 import {
-  getSplashSeenCount,
+  countCollected,
   loadSeenSplashQuoteKeys,
   loadSplashQuotes,
   spokenQuoteText,
@@ -27,7 +27,7 @@ import { hydrateRankingSplashIndex, loadRankingSplashOptions, prepareRankingSpla
 const MODE_OPTIONS: { mode: SplashQuoteMode; label: string; hint: string }[] = [
   { mode: "random", label: "Random", hint: "A different line each open." },
   { mode: "quote_of_day", label: "Quote of the day", hint: "One line until tomorrow." },
-  { mode: "favorite", label: "Favorite", hint: "Always the same line." },
+  { mode: "favorite", label: "Favorite", hint: "The same line each time." },
   { mode: "original", label: "House greeting", hint: "The original Curator quote." }
 ];
 
@@ -62,12 +62,12 @@ export function SplashCustomizeSettings({ onPlaySplash, onPlayQuote, hideHeading
 
   useEffect(() => {
     void (async () => {
-      const [allQuotes, keys, count, nextPrefs] = await Promise.all([
+      const [allQuotes, keys, nextPrefs] = await Promise.all([
         loadSplashQuotes(),
         loadSeenSplashQuoteKeys(),
-        getSplashSeenCount(),
         loadSplashPrefs()
       ]);
+      const count = countCollected(allQuotes, keys);
       setQuotes(allQuotes);
       setSeenKeys(keys);
       setSeen(count);
@@ -230,6 +230,11 @@ export function SplashCustomizeSettings({ onPlaySplash, onPlayQuote, hideHeading
     </View>
   );
 
+  const newLinesNote =
+    !allFound && (prefs.rankingsStartup || prefs.mode !== "random") ? (
+      <Text style={styles.rowHint}>About one open in three is still a new line, until you have them all.</Text>
+    ) : null;
+
   if (!unlocked) {
     return (
       <View style={styles.section}>
@@ -238,6 +243,7 @@ export function SplashCustomizeSettings({ onPlaySplash, onPlayQuote, hideHeading
         {rankingsToggle}
         {openersList}
         {playButton}
+        {newLinesNote}
         <Text style={styles.rowHint}>
           Collect 100 quotes to choose how the greeting is picked. {seen}/{total}.
         </Text>
@@ -266,6 +272,8 @@ export function SplashCustomizeSettings({ onPlaySplash, onPlayQuote, hideHeading
       {openersList}
 
       {playButton}
+
+      {newLinesNote}
 
       <View style={styles.modeList}>
         {MODE_OPTIONS.map((option) => {

@@ -210,7 +210,7 @@ export function FeaturedRankingDevSheet({ visible, userId, onClose, onSaved }: F
                       <View key={filmKey(film)} style={styles.filmRow}>
                         <Text style={styles.rankLabel}>#{index + 1}</Text>
                         {uri ? (
-                          <Image source={{ uri }} style={[styles.filmPoster, { width: ROW_POSTER_WIDTH, height }]} />
+                          <Image source={{ uri }} style={[styles.filmPoster, { width: ROW_POSTER_WIDTH, height }]} transition={220} />
                         ) : (
                           <View style={[styles.filmPoster, styles.filmPosterFallback, { width: ROW_POSTER_WIDTH, height }]}>
                             <Text style={styles.filmPosterFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -369,10 +369,10 @@ function createStyles(colors: ColorScheme) {
       width: 24
     },
     filmPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     filmPosterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

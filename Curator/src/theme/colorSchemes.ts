@@ -13,16 +13,17 @@ export type ColorScheme = {
   success: string;
 };
 
+/** Midnight. */
 export const defaultColors: ColorScheme = {
-  background: "#0F0F0F",
-  card: "#1A1A1A",
-  accent: "#E63946",
-  star: "#E50914",
+  background: "#000000",
+  card: "#080808",
+  accent: "#FF3344",
+  star: "#FF4D5A",
   text: "#FFFFFF",
   muted: "#B0B0B0",
   subtle: "#858585",
-  border: "#2A2A2A",
-  success: "#51CF66"
+  border: "#0F0F0F",
+  success: "#3DDC84"
 };
 
 /** Fill missing text roles on stored palettes without rewriting their surfaces. */

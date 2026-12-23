@@ -339,7 +339,13 @@ async function applyMockPadding(feed: HomeFeed, minItems?: number): Promise<Home
   return fillHomeFeedWithMocks(feed, minItems);
 }
 
+// Once the backend answers ready it stays ready for the session; skip the check after that.
+let homeFeedReadyCache = false;
+
 export async function isHomeFeedBackendReady(): Promise<boolean> {
+  if (homeFeedReadyCache) {
+    return true;
+  }
   const { error } = await supabase.rpc("is_home_feed_ready");
   if (error) {
     if (isMissingRpc(error)) {
@@ -349,18 +355,19 @@ export async function isHomeFeedBackendReady(): Promise<boolean> {
     throw new Error(error.message);
   }
 
+  homeFeedReadyCache = true;
   return true;
 }
 
-// Once the backend answers ready it stays ready for the session; skip the check after that.
-let homeFeedReadyCache = false;
+// A category page opens on the feed Home just loaded instead of fetching all of it again.
+const RECENT_FEED_MS = 60_000;
+let recentFeed: { userId: string; result: HomeFeedLoadResult; at: number } | null = null;
 
 export async function fetchHomeFeedFromServer(userId: string): Promise<HomeFeedLoadResult> {
   // Ask "ready?" and fetch the bundle at the same time instead of one after the other.
   const bundlePromise = fetchHomeFeedBundle(userId);
   bundlePromise.catch(() => undefined); // awaited below; this only silences an early unhandled rejection
-  const backendReady = homeFeedReadyCache || (await isHomeFeedBackendReady());
-  homeFeedReadyCache = backendReady;
+  const backendReady = await isHomeFeedBackendReady();
   if (!backendReady) {
     const fallback = await applyPopularFallback(emptyHomeFeed());
     const hydrated = await hydrateHomeFeed(fallback);
@@ -384,15 +391,14 @@ export async function fetchHomeFeedFromServer(userId: string): Promise<HomeFeedL
   const withPopular = await applyPopularFallback(feed);
   const hydrated = await hydrateHomeFeed(withPopular);
 
-  return {
-    feed: hydrated,
-    backendReady: true,
-    loadErrors
-  };
+  const result = { feed: hydrated, backendReady: true, loadErrors };
+  recentFeed = { userId, result, at: Date.now() };
+  return result;
 }
 
 export async function getHomeFeed(userId: string): Promise<HomeFeed> {
-  const { feed } = await fetchHomeFeedFromServer(userId);
+  const recent = recentFeed?.userId === userId && Date.now() - recentFeed.at < RECENT_FEED_MS ? recentFeed.result : null;
+  const { feed } = recent ?? (await fetchHomeFeedFromServer(userId));
   return applyMockPadding(feed);
 }
 
@@ -405,13 +411,12 @@ export async function loadHomeFeed(userId: string): Promise<HomeFeedLoadResult> 
 }
 
 export async function getNewFromFriendsActivity(userId: string): Promise<FriendActivityFeedItem[]> {
-  if (!(await isHomeFeedBackendReady())) {
-    return [];
-  }
-
   const { data, error } = await safeRpc<FriendActivityFeedItem>("get_new_from_friends", { p_user_id: userId });
   if (error) {
-    return [];
+    if (isMissingRpc({ message: error })) {
+      return [];
+    }
+    throw new Error(error);
   }
 
   const hydrated = await hydrateTitles(

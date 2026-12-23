@@ -1,6 +1,5 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert } from "react-native";
 import { CommitButton } from "../../src/components/CommitButton";
 import { TextField } from "../../src/components/TextField";
 import { TheaterAuthFrame, TheaterAuthLink } from "../../src/components/TheaterAuthFrame";
@@ -11,7 +10,7 @@ import {
   getAuthErrorMessage,
   signUpWithUsername
 } from "../../src/lib/auth";
-import { showError } from "../../src/components/Toast";
+import { showError, showToast } from "../../src/components/Toast";
 
 export default function SignUpScreen() {
   const [username, setUsername] = useState("");
@@ -34,9 +33,8 @@ export default function SignUpScreen() {
     }
 
     if (!data.session) {
-      Alert.alert("Check your email", "Confirm your account, then sign in.", [
-        { text: "OK", onPress: () => router.replace("/auth/sign-in") }
-      ]);
+      showToast("Check your email", "Confirm your account, then sign in.");
+      router.replace("/auth/sign-in");
       return;
     }
 
@@ -46,6 +44,7 @@ export default function SignUpScreen() {
   return (
     <TheaterAuthFrame>
       <TextField
+        tone="line"
         label="Username"
         autoCapitalize="none"
         autoComplete="username"
@@ -56,6 +55,7 @@ export default function SignUpScreen() {
         placeholder="yourname"
       />
       <TextField
+        tone="line"
         label="Email"
         autoCapitalize="none"
         autoComplete="email"
@@ -65,6 +65,7 @@ export default function SignUpScreen() {
         onChangeText={setEmail}
       />
       <TextField
+        tone="line"
         label="Password"
         autoComplete="new-password"
         secureTextEntry

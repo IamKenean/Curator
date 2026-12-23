@@ -73,7 +73,7 @@ export function FilmSwapStackPoster({ films, width, height, faded = false }: Fil
         return (
           <View key={key} style={[styles.band, { height: bandHeight }]}>
             {uri ? (
-              <Image contentFit="cover" source={{ uri }} style={styles.still} />
+              <Image contentFit="cover" source={{ uri }} style={styles.still} transition={220} />
             ) : (
               <View style={[styles.still, styles.empty]} />
             )}

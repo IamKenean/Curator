@@ -1,7 +1,9 @@
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { Text } from "./AppText";
+import { HouseLights } from "./HouseLights";
 import { listTmdbBackdrops } from "../lib/tmdb";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
@@ -19,6 +21,9 @@ type BackdropStillSheetProps = {
   /** Optional actions under the frames, for places where the still can be swapped or cleared. */
   onPickAnotherFilm?: () => void;
   onRemove?: () => void;
+  /** Shows a "Hide poster" check at the top, for cards that lay a poster over the still. */
+  posterHidden?: boolean;
+  onPosterHiddenChange?: (hidden: boolean) => void;
 };
 
 export function BackdropStillSheet({
@@ -30,7 +35,9 @@ export function BackdropStillSheet({
   onClose,
   onSelect,
   onPickAnotherFilm,
-  onRemove
+  onRemove,
+  posterHidden = false,
+  onPosterHiddenChange
 }: BackdropStillSheetProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -77,10 +84,26 @@ export function BackdropStillSheet({
               <Text style={styles.close}>Close</Text>
             </Pressable>
           </View>
+          {onPosterHiddenChange ? (
+            <Pressable
+              accessibilityRole="checkbox"
+              accessibilityState={{ checked: posterHidden }}
+              hitSlop={6}
+              onPress={() => onPosterHiddenChange(!posterHidden)}
+              style={styles.check}
+            >
+              <Ionicons
+                name={posterHidden ? "checkbox" : "square-outline"}
+                size={20}
+                color={posterHidden ? colors.accent : colors.muted}
+              />
+              <Text style={styles.actionText}>Hide poster</Text>
+            </Pressable>
+          ) : null}
           <Text style={styles.hint}>Tap a frame to use it on this card.</Text>
 
           {loading ? (
-            <ActivityIndicator color={colors.accent} style={styles.loading} />
+            <HouseLights />
           ) : paths.length === 0 ? (
             <Text style={styles.empty}>No other stills for this title.</Text>
           ) : (
@@ -97,6 +120,7 @@ export function BackdropStillSheet({
                       contentFit="cover"
                       source={{ uri: `${backdropBaseUrl}${path}` }}
                       style={styles.still}
+                      transition={220}
                     />
                     {selected ? <Text style={styles.using}>Using</Text> : null}
                   </Pressable>
@@ -195,8 +219,12 @@ function createStyles(colors: ColorScheme) {
     removeText: {
       color: colors.accent
     },
-    loading: {
-      paddingVertical: spacing.xl
+    check: {
+      alignItems: "center",
+      alignSelf: "flex-start",
+      flexDirection: "row",
+      gap: spacing.sm,
+      minHeight: 32
     },
     empty: {
       ...type.ui,

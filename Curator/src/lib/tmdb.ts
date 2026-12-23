@@ -119,36 +119,42 @@ export async function searchTmdb(query: string): Promise<TmdbSearchResult[]> {
 // Holds the pending request too, so two callers asking for the same film share one fetch.
 const titleCache = new Map<string, Promise<TmdbSearchResult>>();
 
-// Titles saved across launches so a cold start doesn't refetch every poster on Home.
-const SAVED_TITLES_KEY = "curator.tmdb.titles.v1";
-const SAVED_TITLES_MAX = 600;
-let savedTitles: Promise<Record<string, TmdbSearchResult>> | null = null;
-let saveTimer: ReturnType<typeof setTimeout> | null = null;
+/** A map kept across launches, oldest dropped past `max`, so a cold start doesn't refetch every film. */
+function savedMap<T>(storageKey: string, max: number) {
+  let saved: Promise<Record<string, T>> | null = null;
+  let saveTimer: ReturnType<typeof setTimeout> | null = null;
 
-function readSavedTitles() {
-  savedTitles ??= AsyncStorage.getItem(SAVED_TITLES_KEY)
-    .then((raw) => (raw ? (JSON.parse(raw) as Record<string, TmdbSearchResult>) : {}))
-    .catch(() => ({}));
-  return savedTitles;
+  function read() {
+    saved ??= AsyncStorage.getItem(storageKey)
+      .then((raw) => (raw ? (JSON.parse(raw) as Record<string, T>) : {}))
+      .catch(() => ({}));
+    return saved;
+  }
+
+  function put(key: string, item: T) {
+    void read().then((entries) => {
+      delete entries[key];
+      entries[key] = item;
+      const keys = Object.keys(entries);
+      for (const old of keys.slice(0, Math.max(0, keys.length - max))) {
+        delete entries[old];
+      }
+      if (saveTimer) {
+        clearTimeout(saveTimer);
+      }
+      // One write after a burst of fetches, not one per title.
+      saveTimer = setTimeout(() => {
+        void AsyncStorage.setItem(storageKey, JSON.stringify(entries)).catch(() => undefined);
+      }, 1500);
+    });
+  }
+
+  return { read, put };
 }
 
-function saveTitle(cacheKey: string, item: TmdbSearchResult) {
-  void readSavedTitles().then((saved) => {
-    delete saved[cacheKey];
-    saved[cacheKey] = item;
-    const keys = Object.keys(saved);
-    for (const old of keys.slice(0, Math.max(0, keys.length - SAVED_TITLES_MAX))) {
-      delete saved[old];
-    }
-    if (saveTimer) {
-      clearTimeout(saveTimer);
-    }
-    // One write after a burst of fetches, not one per title.
-    saveTimer = setTimeout(() => {
-      void AsyncStorage.setItem(SAVED_TITLES_KEY, JSON.stringify(saved)).catch(() => undefined);
-    }, 1500);
-  });
-}
+const savedTitles = savedMap<TmdbSearchResult>("curator.tmdb.titles.v1", 600);
+const DETAIL_MAX_AGE_MS = 7 * 86_400_000;
+const savedDetails = savedMap<{ at: number; detail: TmdbTitleDetail }>("curator.tmdb.details.v1", 80);
 
 export function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<TmdbSearchResult> {
   const cacheKey = `${mediaType}-${tmdbId}`;
@@ -157,11 +163,11 @@ export function getTmdbTitle(tmdbId: number, mediaType: MediaType): Promise<Tmdb
     return cached;
   }
 
-  const request = readSavedTitles().then(
+  const request = savedTitles.read().then(
     (saved) =>
       saved[cacheKey] ??
       fetchTmdbTitle(tmdbId, mediaType).then((item) => {
-        saveTitle(cacheKey, item);
+        savedTitles.put(cacheKey, item);
         return item;
       })
   );
@@ -318,15 +324,31 @@ export async function getTmdbBackdropStill(tmdbId: number, mediaType: MediaType)
   }
 }
 
-const titleDetailCache = new Map<string, TmdbTitleDetail>();
+const titleDetailCache = new Map<string, Promise<TmdbTitleDetail>>();
 
-export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): Promise<TmdbTitleDetail> {
+export function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): Promise<TmdbTitleDetail> {
   const cacheKey = `${mediaType}-${tmdbId}`;
   const cached = titleDetailCache.get(cacheKey);
   if (cached) {
     return cached;
   }
 
+  const request = savedDetails.read().then((saved) => {
+    const entry = saved[cacheKey];
+    if (entry && Date.now() - entry.at < DETAIL_MAX_AGE_MS) {
+      return entry.detail;
+    }
+    return fetchTmdbTitleDetail(tmdbId, mediaType).then((detail) => {
+      savedDetails.put(cacheKey, { at: Date.now(), detail });
+      return detail;
+    });
+  });
+  titleDetailCache.set(cacheKey, request);
+  request.catch(() => titleDetailCache.delete(cacheKey));
+  return request;
+}
+
+async function fetchTmdbTitleDetail(tmdbId: number, mediaType: MediaType): Promise<TmdbTitleDetail> {
   const item = await tmdbFetch<RawDetailResponse>(`/${mediaType}/${tmdbId}`, {
     append_to_response: "credits,videos,release_dates,content_ratings"
   });
@@ -341,7 +363,7 @@ export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): 
       overview: null
     };
 
-  const detail: TmdbTitleDetail = {
+  return {
     ...base,
     backdrop_path: item.backdrop_path ?? null,
     runtime_minutes: runtimeFromDetail(item, mediaType),
@@ -354,8 +376,6 @@ export async function getTmdbTitleDetail(tmdbId: number, mediaType: MediaType): 
     releaseDate: releaseDateFromDetail(item, mediaType),
     genres: genresFromDetail(item)
   };
-  titleDetailCache.set(cacheKey, detail);
-  return detail;
 }
 
 export async function getTrendingThisWeek(): Promise<TmdbSearchResult[]> {

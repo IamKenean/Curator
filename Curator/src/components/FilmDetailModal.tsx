@@ -5,6 +5,7 @@ import { Image } from "expo-image";
 import { ActivityIndicator, Dimensions, Linking, Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useRouter } from "expo-router";
 import { Text } from "./AppText";
+import { HouseLights } from "./HouseLights";
 import { CommitButton } from "./CommitButton";
 import { FadingQuote } from "./FadingQuote";
 import { UserAvatar } from "./UserAvatar";
@@ -248,9 +249,9 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
           <View style={[styles.hero, { height: heroHeight }]}>
             <View style={styles.bannerClip} pointerEvents="none">
               {backdropUri ? (
-                <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} />
+                <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} transition={220} />
               ) : posterUri ? (
-                <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={10} />
+                <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={10} transition={220} />
               ) : (
                 <View style={[styles.banner, styles.bannerFallback]} />
               )}
@@ -268,7 +269,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
             </Pressable>
             {posterUri ? (
               <View style={styles.posterFrame}>
-                <Image source={{ uri: posterUri }} style={styles.posterThumb} />
+                <Image source={{ uri: posterUri }} style={styles.posterThumb} transition={220} />
               </View>
             ) : null}
 
@@ -420,7 +421,7 @@ export function FilmDetailModal({ visible, title, onClose }: FilmDetailModalProp
       </View>
       ) : (
         <View style={[styles.root, styles.loadingRoot]}>
-          <ActivityIndicator color={colors.accent} size="large" />
+          <HouseLights />
         </View>
       )}
     </Modal>

@@ -33,8 +33,9 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <TheaterAuthFrame>
+    <TheaterAuthFrame kicker="New password">
       <TextField
+        tone="line"
         label="New password"
         autoComplete="new-password"
         secureTextEntry
@@ -43,6 +44,7 @@ export default function ResetPasswordScreen() {
         onChangeText={setPassword}
       />
       <TextField
+        tone="line"
         label="Confirm"
         autoComplete="new-password"
         secureTextEntry

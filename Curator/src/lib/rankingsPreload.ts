@@ -2,8 +2,9 @@ import { DEFAULT_RANKING_LIST_TYPE, type RankingListType } from "./rankingListTy
 import {
   getUserRatingCount,
   isRankingsBackendReady,
-  isRankingsUnlocked
+  RANKINGS_UNLOCK_RATING_COUNT
 } from "./titleRatings";
+import { hasSavedState, saveState } from "./savedState";
 import { getUserCustomRankingLists } from "./userRankingLists";
 import { getUserTop10 } from "./userRankings";
 import type { UserRanking, UserRankingListMeta } from "../types";
@@ -16,16 +17,11 @@ export type UserRankingsSnapshot = {
   unlocked: boolean;
 };
 
-type CacheEntry = {
-  snapshot: UserRankingsSnapshot;
-  loadedAt: number;
-};
-
-const cacheByKey = new Map<string, CacheEntry>();
 const inflightByKey = new Map<string, Promise<UserRankingsSnapshot>>();
 
-function cacheKey(userId: string, listType: RankingListType) {
-  return `${userId}:${listType}`;
+/** Key for useSavedState. */
+export function rankingsKey(userId: string, listType: RankingListType) {
+  return `rankings.${userId}.${listType}`;
 }
 
 export async function fetchUserRankingsSnapshot(
@@ -34,92 +30,51 @@ export async function fetchUserRankingsSnapshot(
   options: { readOnly?: boolean; currentUserId?: string } = {}
 ): Promise<UserRankingsSnapshot> {
   const { readOnly = false, currentUserId } = options;
-  const ready = await isRankingsBackendReady();
-  const [customLists, rankings] = await Promise.all([
+  const ownerId = readOnly ? undefined : currentUserId;
+  const [backendReady, customLists, rankings, ratingCount] = await Promise.all([
+    isRankingsBackendReady(),
     getUserCustomRankingLists(targetUserId),
-    getUserTop10(targetUserId, listType)
-  ]);
-
-  if (readOnly || !currentUserId) {
-    return {
-      backendReady: ready,
-      customLists,
-      rankings,
-      ratingCount: 0,
-      unlocked: true
-    };
-  }
-
-  const [ratingCount, unlocked] = await Promise.all([
-    getUserRatingCount(currentUserId),
-    isRankingsUnlocked(currentUserId)
+    getUserTop10(targetUserId, listType),
+    ownerId ? getUserRatingCount(ownerId) : 0
   ]);
 
   return {
-    backendReady: ready,
+    backendReady,
     customLists,
     rankings,
     ratingCount,
-    unlocked
+    unlocked: !ownerId || ratingCount >= RANKINGS_UNLOCK_RATING_COUNT
   };
 }
 
-export function peekUserRankingsCache(userId: string, listType: RankingListType) {
-  return cacheByKey.get(cacheKey(userId, listType))?.snapshot ?? null;
-}
-
-export function setUserRankingsCache(
-  userId: string,
-  listType: RankingListType,
-  snapshot: UserRankingsSnapshot
-) {
-  cacheByKey.set(cacheKey(userId, listType), {
-    snapshot,
-    loadedAt: Date.now()
-  });
-}
-
-export function invalidateUserRankingsCache(userId?: string) {
-  if (!userId) {
-    cacheByKey.clear();
-    inflightByKey.clear();
-    return;
-  }
-
-  for (const key of cacheByKey.keys()) {
-    if (key.startsWith(`${userId}:`)) {
-      cacheByKey.delete(key);
-      inflightByKey.delete(key);
-    }
-  }
-}
-
+/** Loads your list ahead of the Rankings tab, so it opens ready. Does nothing once it has loaded this session. */
 export async function preloadUserRankings(
   userId: string,
   listType: RankingListType = DEFAULT_RANKING_LIST_TYPE
-) {
-  const key = cacheKey(userId, listType);
-  const cached = cacheByKey.get(key);
-  if (cached) {
-    return cached.snapshot;
+): Promise<void> {
+  if (!hasSavedState(rankingsKey(userId, listType))) {
+    await loadOwnRankings(userId, listType).catch(() => undefined);
   }
+}
 
+/** Your own list. Joins a load that is already running, unless `fresh`: use that after changing the list. */
+export function loadOwnRankings(
+  userId: string,
+  listType: RankingListType,
+  { fresh = false }: { fresh?: boolean } = {}
+): Promise<UserRankingsSnapshot> {
+  const key = rankingsKey(userId, listType);
   const inflight = inflightByKey.get(key);
-  if (inflight) {
+  if (inflight && !fresh) {
     return inflight;
   }
-
-  const promise = fetchUserRankingsSnapshot(userId, listType, { currentUserId: userId })
-    .then((snapshot) => {
-      setUserRankingsCache(userId, listType, snapshot);
-      inflightByKey.delete(key);
-      return snapshot;
-    })
-    .catch((error) => {
-      inflightByKey.delete(key);
-      throw error;
+  const request: Promise<UserRankingsSnapshot> = fetchUserRankingsSnapshot(userId, listType, { currentUserId: userId })
+    .then((snapshot) => (inflightByKey.get(key) === request ? saveState(key, snapshot) : snapshot))
+    .finally(() => {
+      if (inflightByKey.get(key) === request) {
+        inflightByKey.delete(key);
+      }
     });
-
-  inflightByKey.set(key, promise);
-  return promise;
+  inflightByKey.set(key, request);
+  return request;
 }

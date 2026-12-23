@@ -1,7 +1,8 @@
 import { Redirect } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, StyleSheet, View } from "react-native";
+import { StyleSheet, View } from "react-native";
 import { Text } from "../src/components/AppText";
+import { HouseLights } from "../src/components/HouseLights";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme/colorSchemes";
@@ -26,7 +27,7 @@ export default function Index() {
   if (loading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={colors.accent} />
+        <HouseLights />
         {showHelp ? (
           <Text style={styles.help}>
             Still loading? Check your internet connection, then force-quit and reopen the app.

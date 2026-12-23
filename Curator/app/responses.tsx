@@ -5,11 +5,14 @@ import { Text } from "../src/components/AppText";
 import { TextAction } from "../src/components/TextAction";
 import { EmptyState } from "../src/components/EmptyState";
 import { PosterCard } from "../src/components/PosterCard";
+import { HouseLights } from "../src/components/HouseLights";
+import { Reveal } from "../src/components/Reveal";
 import { Screen } from "../src/components/Screen";
 import { BackTopBar } from "../src/components/TabTopBar";
 import { SortChip, SortChipRow } from "../src/components/SortChip";
 import { formatComparison, formatStarRating } from "../src/lib/ratings";
 import { getSentRatedRecommendations } from "../src/lib/recommendations";
+import { useSavedState } from "../src/lib/savedState";
 import { useAuth } from "../src/providers/AuthProvider";
 import { useTheme } from "../src/providers/ThemeProvider";
 import type { ColorScheme } from "../src/theme";
@@ -55,8 +58,9 @@ export default function ResponsesScreen() {
   const { user } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [items, setItems] = useState<RatedRecommendation[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [items, saveItems, loaded] = useSavedState<RatedRecommendation[]>(user ? `responses.${user.id}` : null, []);
+  const [loading, setLoading] = useState(true);
+  const ready = loaded || !loading;
   const [showAll, setShowAll] = useState(false);
   const [sortBy, setSortBy] = useState<SortOption>("newest");
   const [friendFilter, setFriendFilter] = useState("all");
@@ -68,13 +72,13 @@ export default function ResponsesScreen() {
 
     setLoading(true);
     try {
-      setItems(await getSentRatedRecommendations(user.id));
+      saveItems(await getSentRatedRecommendations(user.id));
     } catch (error) {
       showError("Could not load responses", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [saveItems, user]);
 
   useFocusEffect(
     useCallback(() => {
@@ -136,13 +140,13 @@ export default function ResponsesScreen() {
 
   return (
     <Screen edges={["left", "right", "bottom"]} header={<BackTopBar title="Responses" />}>
-      {loading ? <Text style={styles.muted}>Loading</Text> : null}
+      {ready ? null : <HouseLights />}
 
-      {!loading && items.length === 0 ? (
+      {ready && items.length === 0 ? (
         <EmptyState title="No responses yet" body="When friends rate your recommendations, comparisons show up here." />
       ) : null}
 
-      {!loading && items.length > 0 ? (
+      {ready && items.length > 0 ? (
         <View style={styles.filters}>
           <Text style={styles.filterLabel}>Sort</Text>
           <SortChipRow>
@@ -167,19 +171,21 @@ export default function ResponsesScreen() {
         </View>
       ) : null}
 
-      {!loading && items.length > 0 && filteredItems.length === 0 ? (
+      {ready && items.length > 0 && filteredItems.length === 0 ? (
         <EmptyState title="No matches" body="Try a different friend filter." />
       ) : null}
 
-      {visibleItems.map((item) => (
-        <ResponseCard key={item.id} item={item} styles={styles} />
+      {visibleItems.map((item, index) => (
+        <Reveal key={item.id} index={index}>
+          <ResponseCard item={item} styles={styles} />
+        </Reveal>
       ))}
 
-      {!loading && hasHiddenItems && !showAll ? (
+      {ready && hasHiddenItems && !showAll ? (
         <TextAction label={`Show all ${filteredItems.length}`} icon="chevron-down" onPress={() => setShowAll(true)} />
       ) : null}
 
-      {!loading && hasHiddenItems && showAll ? (
+      {ready && hasHiddenItems && showAll ? (
         <TextAction label="Show less" icon="chevron-up" muted onPress={() => setShowAll(false)} />
       ) : null}
     </Screen>
@@ -225,9 +231,5 @@ function createStyles(colors: ColorScheme) {
     fontSize: 14,
     lineHeight: 20
   },
-  muted: {
-    ...type.ui,
-    color: colors.muted
-  }
   });
 }

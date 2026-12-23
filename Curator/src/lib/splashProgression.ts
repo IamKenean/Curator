@@ -9,6 +9,7 @@ import {
   type SplashQuote
 } from "./splashQuotes";
 import { resolveQuoteBannerUri } from "./splashQuoteBanner";
+import { pickNewLineKey } from "./splashPick";
 import { pickRankingSplashLaunch } from "./splashRankingStartup";
 
 const SPLASH_PREFS_KEY = "curator.splashPrefs.v1";
@@ -242,7 +243,20 @@ export async function resolveSplashLaunchQuote(input: {
   prefs: SplashPrefs;
   userId?: string | null;
   waitForStill?: boolean;
+  /** Played from Settings: shows the greeting without handing out a new line. */
+  preview?: boolean;
 }): Promise<SplashLaunch> {
+  if (!input.preview) {
+    const customized = input.prefs.rankingsStartup || input.prefs.mode !== "random";
+    const fresh = quoteByKey(
+      input.quotes,
+      pickNewLineKey(input.quotes.map(splashQuoteKey), input.seenKeys, customized)
+    );
+    if (fresh) {
+      return { quote: fresh, backdropPath: null, stillUri: await resolveQuoteBannerUri(fresh) };
+    }
+  }
+
   if (input.prefs.rankingsStartup && input.userId) {
     const rankingLaunch = await pickRankingSplashLaunch(input.userId, input.quotes, {
       waitForStill: input.waitForStill,
@@ -291,9 +305,11 @@ export async function resolveSplashLaunchQuote(input: {
       break;
     }
     case "random":
-    default:
-      quote = input.quotes[Math.floor(Math.random() * input.quotes.length)]!;
+    default: {
+      const pool = unlocked.length > 0 ? unlocked : input.quotes;
+      quote = pool[Math.floor(Math.random() * pool.length)]!;
       break;
+    }
   }
 
   const stillUri = await resolveQuoteBannerUri(quote);

@@ -1,4 +1,4 @@
-import type { ColorScheme } from "../theme/colorSchemes";
+import { defaultColors, type ColorScheme } from "../theme/colorSchemes";
 
 export type PremadeAppTheme = {
   id: string;
@@ -8,34 +8,41 @@ export type PremadeAppTheme = {
   featured?: boolean;
 };
 
-const MIDNIGHT_BASE = {
-  background: "#000000",
-  card: "#080808",
-  text: "#FFFFFF",
-  muted: "#B0B0B0",
-  subtle: "#858585",
-  border: "#0F0F0F",
-  success: "#3DDC84"
-} as const;
+/** What people see until they pick something else (theme mode "default"). */
+export const DEFAULT_APP_THEME_ID = "midnight";
 
 export const PREMADE_APP_THEMES: PremadeAppTheme[] = [
   {
     id: "midnight",
     label: "Midnight",
     featured: true,
-    palette: {
-      ...MIDNIGHT_BASE,
-      accent: "#FF3344",
-      star: "#FF4D5A"
-    },
+    palette: defaultColors,
     swatches: ["#000000", "#080808", "#FF3344", "#FF4D5A", "#B0B0B0"]
+  },
+  {
+    // The app's default before Midnight.
+    id: "charcoal",
+    label: "Charcoal",
+    featured: true,
+    palette: {
+      background: "#0F0F0F",
+      card: "#1A1A1A",
+      accent: "#E63946",
+      star: "#E50914",
+      text: "#FFFFFF",
+      muted: "#B0B0B0",
+      subtle: "#858585",
+      border: "#2A2A2A",
+      success: "#51CF66"
+    },
+    swatches: ["#0F0F0F", "#1A1A1A", "#E63946", "#E50914", "#B0B0B0"]
   },
   {
     id: "amber",
     label: "Amber",
     featured: true,
     palette: {
-      ...MIDNIGHT_BASE,
+      ...defaultColors,
       accent: "#F5A623",
       star: "#FFC857"
     },
@@ -46,7 +53,7 @@ export const PREMADE_APP_THEMES: PremadeAppTheme[] = [
     label: "Cobalt",
     featured: true,
     palette: {
-      ...MIDNIGHT_BASE,
+      ...defaultColors,
       accent: "#4C8DFF",
       star: "#7AABFF"
     },
@@ -57,7 +64,7 @@ export const PREMADE_APP_THEMES: PremadeAppTheme[] = [
     label: "Violet",
     featured: true,
     palette: {
-      ...MIDNIGHT_BASE,
+      ...defaultColors,
       accent: "#A78BFA",
       star: "#C4B5FD"
     },
@@ -68,7 +75,7 @@ export const PREMADE_APP_THEMES: PremadeAppTheme[] = [
     label: "Jade",
     featured: true,
     palette: {
-      ...MIDNIGHT_BASE,
+      ...defaultColors,
       accent: "#34D399",
       star: "#6EE7B7",
       success: "#2DD4BF"
@@ -80,7 +87,7 @@ export const PREMADE_APP_THEMES: PremadeAppTheme[] = [
     label: "Ice",
     featured: true,
     palette: {
-      ...MIDNIGHT_BASE,
+      ...defaultColors,
       accent: "#5EEAD4",
       star: "#99F6E4"
     },
@@ -91,7 +98,7 @@ export const PREMADE_APP_THEMES: PremadeAppTheme[] = [
     label: "Rose",
     featured: true,
     palette: {
-      ...MIDNIGHT_BASE,
+      ...defaultColors,
       accent: "#FB7185",
       star: "#FDA4AF"
     },

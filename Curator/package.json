@@ -15,7 +15,13 @@
     "eas:submit:ios": "npx eas-cli submit --platform ios --profile production",
     "eas:build:submit": "npx eas-cli build --platform ios --profile production --auto-submit",
     "postinstall": "patch-package",
-    "test:db": "node supabase/tests/db-test.mjs"
+    "test:lines": "node scripts/splash-pick-test.mjs",
+    "test:db": "node supabase/tests/db-test.mjs",
+    "db:local:start": "npx --yes supabase@3.7.0 start",
+    "db:local:stop": "npx --yes supabase@3.7.0 stop",
+    "db:local:reset": "node scripts/local-db.mjs reset",
+    "db:local:seed": "node scripts/local-db.mjs seed",
+    "dev:local": "node scripts/local-db.mjs dev"
   },
   "dependencies": {
     "@expo-google-fonts/archivo": "^0.4.2",

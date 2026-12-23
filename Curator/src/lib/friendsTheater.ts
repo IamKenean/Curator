@@ -182,7 +182,7 @@ async function filmsFromInbox(userId: string): Promise<TheaterFilm[]> {
 }
 
 async function filmsFromPutMeOn(userId: string, friends: UserProfile[]): Promise<TheaterFilm[]> {
-  const feed = await getPutMeOnFeed(userId, friends);
+  const feed = await getPutMeOnFeed(userId, Promise.resolve(friends));
   const tmdb = [
     ...feed.yourRequests.flatMap((request) => [...request.exampleFilms, ...request.hiddenPosters]),
     ...feed.openRequests.flatMap((request) => [...request.exampleFilms, ...request.hiddenPosters]),

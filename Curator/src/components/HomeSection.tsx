@@ -16,6 +16,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { spacing, type } from "../theme";
 import { FEED_CARD_WIDTH } from "./FeedTitleCard";
+import { Reveal } from "./Reveal";
 
 const AnimatedScrollView = Animated.createAnimatedComponent(ScrollView);
 
@@ -32,6 +33,8 @@ type HomeSectionProps<T> = {
   renderItem?: (item: T) => ReactElement | null;
   keyExtractor?: (item: T, index: number) => string;
   tone?: HomeSectionTone;
+  /** Place in the fade-in order down the page. */
+  revealIndex?: number;
 };
 
 export function HomeSection<T>({
@@ -44,7 +47,8 @@ export function HomeSection<T>({
   data,
   renderItem,
   keyExtractor,
-  tone = "archive"
+  tone = "archive",
+  revealIndex = 0
 }: HomeSectionProps<T>) {
   const { colors } = useTheme();
   const hierarchyDemo = useHomeHierarchyDemo();
@@ -65,7 +69,7 @@ export function HomeSection<T>({
   const showSubtitle = Boolean(subtitle) && !(hierarchyDemo && tone === "archive");
 
   return (
-    <View style={styles.section}>
+    <Reveal index={revealIndex} style={styles.section}>
       <Pressable disabled={!canOpen} onPress={onHeaderPress} style={styles.headerPress}>
         <View style={styles.headerRow}>
           <View style={styles.headerText}>
@@ -107,7 +111,7 @@ export function HomeSection<T>({
           ))}
         </AnimatedScrollView>
       ) : null}
-    </View>
+    </Reveal>
   );
 }
 

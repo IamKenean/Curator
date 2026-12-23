@@ -124,21 +124,26 @@ async function fetchPutMeOnLeaderboard(currentUserId: string): Promise<Leaderboa
   });
 }
 
-export async function getPutMeOnFeed(currentUserId: string, friends: UserProfile[]): Promise<PutMeOnFeed> {
-  const pool = await getDiscoveryTitlePool();
-  const backendReady = await isPutMeOnBackendReady();
-
-  const yourStored = await getUserPutMeOnRequests(currentUserId);
+export async function getPutMeOnFeed(
+  currentUserId: string,
+  friendsPromise: Promise<UserProfile[]>
+): Promise<PutMeOnFeed> {
+  const useMockData = isMockDataEnabled();
+  const [backendReady, yourStored, allOpenStored, blockedIds, leaderboard, friends, gauntlet] = await Promise.all([
+    isPutMeOnBackendReady(),
+    getUserPutMeOnRequests(currentUserId),
+    fetchVisibleOpenPutMeOnRequests(currentUserId),
+    getBlockedUserIds(currentUserId),
+    fetchPutMeOnLeaderboard(currentUserId).catch(() => []),
+    friendsPromise,
+    useMockData ? getDiscoveryTitlePool().then(buildMockGauntlet) : null
+  ]);
   const yourRequests = yourStored.map(toActivePutMeOnRequest);
 
   const ownersById = new Map(friends.map((friend) => [friend.id, friend]));
   const openRequests: PutMeOnRequest[] = [];
 
   if (backendReady) {
-    const [allOpenStored, blockedIds] = await Promise.all([
-      fetchVisibleOpenPutMeOnRequests(currentUserId),
-      getBlockedUserIds(currentUserId)
-    ]);
     const friendOpenStored = allOpenStored.filter((request) => !blockedIds.has(request.owner_id));
     const missingOwnerIds = [
       ...new Set(friendOpenStored.map((request) => request.owner_id).filter((ownerId) => !ownersById.has(ownerId)))
@@ -171,22 +176,11 @@ export async function getPutMeOnFeed(currentUserId: string, friends: UserProfile
 
   openRequests.sort((a, b) => b.responseCount - a.responseCount);
 
-  const useMockData = isMockDataEnabled();
-  let leaderboard: LeaderboardEntry[] = [];
-
-  if (backendReady) {
-    try {
-      leaderboard = await fetchPutMeOnLeaderboard(currentUserId);
-    } catch {
-      leaderboard = [];
-    }
-  }
-
   return {
     yourRequests,
     openRequests,
     backendReady,
-    gauntlet: useMockData ? buildMockGauntlet(pool) : null,
+    gauntlet,
     leaderboard
   };
 }

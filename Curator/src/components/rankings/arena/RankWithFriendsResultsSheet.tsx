@@ -91,7 +91,7 @@ function RankingList({
           >
             <Text style={styles.rank}>{film.rank_position}</Text>
             {uri ? (
-              <Image source={{ uri }} style={styles.poster} />
+              <Image source={{ uri }} style={styles.poster} transition={220} />
             ) : (
               <View style={[styles.poster, styles.posterFallback]}>
                 <Text style={styles.posterFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -282,12 +282,12 @@ function createStyles(colors: ColorScheme) {
       width: 22
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(posterWidth),
       width: posterWidth
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

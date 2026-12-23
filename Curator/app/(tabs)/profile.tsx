@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import { useFocusEffect, useRouter } from "expo-router";
+import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { Alert, Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -13,6 +13,8 @@ import { ProfileLayoutSheet, ProfileQuoteSheet } from "../../src/components/Prof
 import { MovieSearchModal } from "../../src/components/MovieSearchModal";
 import { ProfileBackdropStrip } from "../../src/components/ProfileBackdropStrip";
 import { RankingsPanel } from "../../src/components/rankings/RankingsPanel";
+import { HouseLights } from "../../src/components/HouseLights";
+import { Reveal } from "../../src/components/Reveal";
 import { Screen } from "../../src/components/Screen";
 import { SettingsModal } from "../../src/components/SettingsModal";
 import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../../src/components/TabTopBar";
@@ -50,6 +52,7 @@ import {
   type ProfileStillLayout
 } from "../../src/lib/profileBackdrops";
 import { preloadUserRankings } from "../../src/lib/rankingsPreload";
+import { useSavedState, useScreenLoad } from "../../src/lib/savedState";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useTheme } from "../../src/providers/ThemeProvider";
 import type { ColorScheme } from "../../src/theme";
@@ -57,6 +60,7 @@ import { POSTER_CARD_WIDTH, POSTER_RADIUS, posterBaseUrl, posterHeight, spacing,
 import type { RatedRecommendation, TrustScore, TmdbSearchResult } from "../../src/types";
 import { showError } from "../../src/components/Toast";
 
+type ProfileStats = Awaited<ReturnType<typeof getRecommendationStats>>;
 type ProfileSubTab = "Profile" | "Rankings" | "Lists" | "Watchlist";
 const PROFILE_SUB_TABS: ProfileSubTab[] = SHOW_LISTS_IN_BETA
   ? ["Profile", "Rankings", "Lists", "Watchlist"]
@@ -126,7 +130,7 @@ function RecentPutOnPoster({
   return (
     <Pressable disabled={!onPress} onPress={onPress} style={styles.putOnItem}>
       {posterUri ? (
-        <Image source={{ uri: posterUri }} style={styles.putOnPoster} />
+        <Image source={{ uri: posterUri }} style={styles.putOnPoster} transition={220} />
       ) : (
         <View style={[styles.putOnPoster, styles.putOnPosterFallback]}>
           <Text style={styles.putOnPosterFallbackText}>No still</Text>
@@ -161,13 +165,19 @@ export default function ProfileScreen() {
   const { user, profile, signOut } = useAuth();
   const { colors } = useTheme();
   const styles = useMemo(() => createProfileStyles(colors), [colors]);
-  const [sent, setSent] = useState(0);
-  const [rated, setRated] = useState(0);
-  const [responsesCount, setResponsesCount] = useState(0);
-  const [trustScores, setTrustScores] = useState<TrustScore[]>([]);
-  const [recentPutOns, setRecentPutOns] = useState<RatedRecommendation[]>([]);
+  const userId = user?.id ?? null;
+  const [loading, setLoading] = useState(true);
+  const [stats, saveStats] = useSavedState<ProfileStats | null>(userId && `stats.${userId}`, null);
+  const [trustScores, saveTrustScores, trustLoaded] = useSavedState<TrustScore[]>(userId && `trust.${userId}`, []);
+  const [recentPutOns, saveRecentPutOns, putOnsLoaded] = useSavedState<RatedRecommendation[]>(
+    userId && `sent.${userId}`,
+    []
+  );
   const [lists, setLists] = useState<CuratorList[]>([]);
-  const [watchlist, setWatchlist] = useState<WatchlistItem[]>([]);
+  const [watchlist, saveWatchlist, watchlistLoaded] = useSavedState<WatchlistItem[]>(
+    userId && `watchlist.${userId}`,
+    []
+  );
   const [activeSubTab, setActiveSubTab] = useState<ProfileSubTab>("Profile");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [showBioTip, setShowBioTip] = useState(false);
@@ -175,7 +185,10 @@ export default function ProfileScreen() {
   const [editingList, setEditingList] = useState<CuratorList | null>(null);
   const [watchlistSearchOpen, setWatchlistSearchOpen] = useState(false);
   const [selectedFilm, setSelectedFilm] = useState<TmdbSearchResult | null>(null);
-  const [backdrops, setBackdrops] = useState<ProfileShowcase>(EMPTY_SHOWCASE);
+  const [backdrops, setBackdrops, backdropsLoaded] = useSavedState<ProfileShowcase>(
+    userId && `showcase.${userId}`,
+    EMPTY_SHOWCASE
+  );
   const [layoutSheetOpen, setLayoutSheetOpen] = useState(false);
   const [quoteSheetOpen, setQuoteSheetOpen] = useState(false);
   const [backdropSlotIndex, setBackdropSlotIndex] = useState<number | null>(null);
@@ -191,32 +204,30 @@ export default function ProfileScreen() {
       return;
     }
 
+    setLoading(true);
+    void preloadUserRankings(user.id);
     try {
-      const [stats, scores, sentRecs, userLists, watchlistItems, nextBackdrops] = await Promise.all([
-        getRecommendationStats(user.id),
-        getTrustScores(user.id),
-        getSentRecommendations(user.id),
-        SHOW_LISTS_IN_BETA ? getUserLists(user.id) : Promise.resolve([]),
-        getWatchlist(user.id),
-        getProfileShowcase(user.id)
+      // Everything starts at once; each part shows as soon as it's ready.
+      await Promise.all([
+        getRecommendationStats(user.id).then(saveStats),
+        getTrustScores(user.id).then(saveTrustScores),
+        getSentRecommendations(user.id).then(saveRecentPutOns),
+        getWatchlist(user.id).then(saveWatchlist),
+        getProfileShowcase(user.id).then(setBackdrops),
+        SHOW_LISTS_IN_BETA
+          ? getUserLists(user.id)
+              .then((userLists) => Promise.all(userLists.map((list) => hydrateListEntries(list))))
+              .then(setLists)
+          : null
       ]);
-      setSent(stats.sent);
-      setRated(stats.rated);
-      setResponsesCount(stats.responses);
-      setTrustScores(scores);
-      setRecentPutOns(sentRecs);
-      setLists(await Promise.all(userLists.map((list) => hydrateListEntries(list))));
-      setWatchlist(watchlistItems);
-      setBackdrops(nextBackdrops);
-      void preloadUserRankings(user.id);
     } catch (error) {
       showError("Could not load profile", (error as Error).message);
+    } finally {
+      setLoading(false);
     }
-  }, [user]);
+  }, [saveRecentPutOns, saveStats, saveTrustScores, saveWatchlist, setBackdrops, user]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  useScreenLoad(load);
 
   useEffect(() => {
     let cancelled = false;
@@ -235,12 +246,6 @@ export default function ProfileScreen() {
     void markBioTipSeen();
     setSettingsOpen(true);
   }
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load])
-  );
 
   function handleSubTab(tab: ProfileSubTab) {
     setActiveSubTab(tab);
@@ -474,11 +479,17 @@ export default function ProfileScreen() {
           </View>
         ) : activeSubTab === "Watchlist" ? (
           <View style={styles.mainContent}>
-            <WatchlistPanel
-              items={watchlist}
-              onItemPress={setSelectedFilm}
-              onItemLongPress={(item) => void handleRemoveFromWatchlist(item)}
-            />
+            {loading && !watchlistLoaded ? (
+              <HouseLights />
+            ) : (
+              <Reveal>
+                <WatchlistPanel
+                  items={watchlist}
+                  onItemPress={setSelectedFilm}
+                  onItemLongPress={(item) => void handleRemoveFromWatchlist(item)}
+                />
+              </Reveal>
+            )}
           </View>
         ) : activeSubTab === "Rankings" ? (
           <View style={styles.rankingsPanel}>
@@ -507,15 +518,17 @@ export default function ProfileScreen() {
                   <Text style={styles.bioTipText}>*Tap to add a bio (it&apos;s in settings)</Text>
                 </Pressable>
               ) : null}
-              <ProfileBill
-                sent={sent}
-                rated={rated}
-                responsesCount={responsesCount}
-                onSent={() => router.push("/sent")}
-                onRated={() => router.push("/rated")}
-                onResponses={() => router.push("/responses")}
-                styles={styles}
-              />
+              {stats ? (
+                <ProfileBill
+                  sent={stats.sent}
+                  rated={stats.rated}
+                  responsesCount={stats.responses}
+                  onSent={() => router.push("/sent")}
+                  onRated={() => router.push("/rated")}
+                  onResponses={() => router.push("/responses")}
+                  styles={styles}
+                />
+              ) : null}
             </View>
             {favoriteFilm ? (
               <Pressable onPress={() => setSelectedFilm(favoriteFilm)} style={styles.favoriteHit}>
@@ -523,6 +536,7 @@ export default function ProfileScreen() {
                   <Image
                     source={{ uri: `${posterBaseUrl}${favoriteFilm.poster_path}` }}
                     style={styles.favoritePoster}
+                    transition={220}
                   />
                 ) : (
                   <View style={[styles.favoritePoster, styles.putOnPosterFallback]}>
@@ -533,16 +547,21 @@ export default function ProfileScreen() {
             ) : null}
           </View>
 
-          <ProfileBackdropStrip
-            editable
-            showcase={backdrops}
-            onAdd={openBackdropSlot}
-            onPressFilled={openFilledBackdrop}
-            onEditQuote={() => setQuoteSheetOpen(true)}
-            onChangeLayout={() => setLayoutSheetOpen(true)}
-          />
+          {backdropsLoaded || !loading ? (
+            <Reveal>
+              <ProfileBackdropStrip
+                editable
+                showcase={backdrops}
+                onAdd={openBackdropSlot}
+                onPressFilled={openFilledBackdrop}
+                onEditQuote={() => setQuoteSheetOpen(true)}
+                onChangeLayout={() => setLayoutSheetOpen(true)}
+              />
+            </Reveal>
+          ) : null}
 
-          <View style={styles.block}>
+          {trustLoaded || !loading ? (
+          <Reveal index={1} style={styles.block}>
             <Text style={styles.kicker}>Trust</Text>
             {trustScores.length === 0 ? (
               <Text style={styles.emptyHint}>Rate a rec to start a ledger with a friend.</Text>
@@ -565,9 +584,11 @@ export default function ProfileScreen() {
                 ))}
               </View>
             )}
-          </View>
+          </Reveal>
+          ) : null}
 
-          <View style={styles.block}>
+          {putOnsLoaded || !loading ? (
+          <Reveal index={2} style={styles.block}>
             <View style={styles.putOnsHeader}>
               <Text style={styles.kicker}>Recently sent</Text>
               <Pressable onPress={() => router.push("/sent")} hitSlop={6}>
@@ -605,7 +626,10 @@ export default function ProfileScreen() {
                 ))}
               </ScrollView>
             )}
-          </View>
+          </Reveal>
+          ) : (
+            <HouseLights />
+          )}
         </View>
         )}
       </Screen>
@@ -762,7 +786,6 @@ function createProfileStyles(colors: ColorScheme) {
       flexShrink: 0
     },
     favoritePoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(FAVORITE_POSTER_WIDTH),
       width: FAVORITE_POSTER_WIDTH
@@ -868,12 +891,12 @@ function createProfileStyles(colors: ColorScheme) {
       width: POSTER_CARD_WIDTH
     },
     putOnPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(POSTER_CARD_WIDTH),
       width: POSTER_CARD_WIDTH
     },
     putOnPosterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

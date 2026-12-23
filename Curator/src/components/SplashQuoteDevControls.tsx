@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pressable, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "./AppText";
 import { SHOW_DEV_FEATURES } from "../lib/betaFeatures";
-import { getSplashSeenCount, loadSplashQuotes } from "../lib/splashQuotes";
+import { countCollected, loadSeenSplashQuoteKeys, loadSplashQuotes } from "../lib/splashQuotes";
 import { setSeenSplashQuoteCount } from "../lib/splashProgression";
 import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
@@ -18,7 +18,8 @@ export function SplashQuoteDevControls() {
   const [saving, setSaving] = useState(false);
 
   async function refresh() {
-    const [quotes, count] = await Promise.all([loadSplashQuotes(), getSplashSeenCount()]);
+    const [quotes, seenKeys] = await Promise.all([loadSplashQuotes(), loadSeenSplashQuoteKeys()]);
+    const count = countCollected(quotes, seenKeys);
     setTotal(quotes.length);
     setSeen(count);
     setDraft(String(count));

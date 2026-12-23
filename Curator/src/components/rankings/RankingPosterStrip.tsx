@@ -34,7 +34,7 @@ export function RankingPosterStrip({ films, posterWidth, scrollable = false }: R
             style={[styles.slot, { width: posterWidth, height: posterH }]}
           >
             {uri ? (
-              <Image source={{ uri }} style={[styles.poster, { width: posterWidth, height: posterH }]} />
+              <Image source={{ uri }} style={[styles.poster, { width: posterWidth, height: posterH }]} transition={220} />
             ) : (
               <View style={[styles.poster, styles.emptySlot, { width: posterWidth, height: posterH }]} />
             )}
@@ -66,10 +66,10 @@ function createStyles(colors: ColorScheme) {
       overflow: "hidden"
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     emptySlot: {
+      backgroundColor: colors.border,
       borderColor: colors.border,
       borderStyle: "dashed",
       borderWidth: 1,

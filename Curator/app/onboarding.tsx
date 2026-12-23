@@ -4,7 +4,6 @@ import { router, useLocalSearchParams, type Href } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Image } from "expo-image";
 import {
-  ActivityIndicator,
   Animated,
   Easing,
   LayoutAnimation,
@@ -16,6 +15,7 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Text } from "../src/components/AppText";
+import { HouseLights } from "../src/components/HouseLights";
 import { SearchField } from "../src/components/SearchField";
 import { UserAvatar } from "../src/components/UserAvatar";
 import { joinFilmSwapWithPicks } from "../src/lib/filmSwaps";
@@ -220,7 +220,8 @@ export default function OnboardingScreen() {
       if (withReferrer && result.referrerAdded) {
         showToast("You're in", `You and @${withReferrer.username} are now friends.`);
       }
-      router.replace("/(tabs)/search" as Href);
+      // Home, so starter friends are added and the feed fills on first open.
+      router.replace("/(tabs)" as Href);
     } catch (error) {
       showError("Could not finish setup", (error as Error).message);
     } finally {
@@ -560,7 +561,7 @@ export default function OnboardingScreen() {
         {swapMode && !showingSearch ? <Text style={styles.blockLabel}>From your library</Text> : null}
         {swapMode && showingSearch ? <Text style={styles.blockLabel}>Search results</Text> : null}
 
-        {loadingTiles ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : null}
+        {loadingTiles ? <HouseLights /> : null}
         {!loadingTiles && tiles.length === 0 ? (
           <Text style={styles.empty}>
             {showingSearch ? "No matches." : swapMode ? "Search for a film to start." : "Search for a film to start."}
@@ -782,9 +783,6 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: colors.background,
       paddingBottom: spacing.xs,
       paddingTop: spacing.sm
-    },
-    loader: {
-      paddingVertical: spacing.lg
     },
     empty: {
       ...type.ui,

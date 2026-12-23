@@ -60,8 +60,9 @@ export default function SignInScreen() {
   }
 
   return (
-    <TheaterAuthFrame>
+    <TheaterAuthFrame kicker="Sign in">
       <TextField
+        tone="line"
         label="Email"
         autoCapitalize="none"
         autoComplete="email"
@@ -71,6 +72,7 @@ export default function SignInScreen() {
         onChangeText={setEmail}
       />
       <TextField
+        tone="line"
         label="Password"
         autoComplete="password"
         secureTextEntry

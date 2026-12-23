@@ -1,0 +1,17 @@
+{
+  "_note": "Local Supabase test accounts only (npm run db:local:reset). Never create these on the live project.",
+  "password": "curator-local-test",
+  "accounts": [
+    { "username": "ava_test", "email": "ava@curator.test", "onboarded": true },
+    { "username": "ben_test", "email": "ben@curator.test", "onboarded": true },
+    { "username": "cleo_test", "email": "cleo@curator.test", "onboarded": true },
+    { "username": "dev_test", "email": "dev@curator.test", "onboarded": true },
+    { "username": "eli_test", "email": "eli@curator.test", "onboarded": true },
+    { "username": "fern_test", "email": "fern@curator.test", "onboarded": true },
+    { "username": "gus_test", "email": "gus@curator.test", "onboarded": true },
+    { "username": "hana_test", "email": "hana@curator.test", "onboarded": true },
+    { "username": "ivo_test", "email": "ivo@curator.test", "onboarded": true },
+    { "username": "juno_test", "email": "juno@curator.test", "onboarded": true },
+    { "username": "newbie_test", "email": "newbie@curator.test", "onboarded": false }
+  ]
+}

@@ -346,7 +346,12 @@ async function fetchSupabaseRequestsForOwner(ownerId: string): Promise<StoredPut
   return (data ?? []).map((row) => mapDbRequest(row as DbPutMeOnRequest));
 }
 
+let putMeOnReadyCache = false;
+
 export async function isPutMeOnBackendReady(): Promise<boolean> {
+  if (putMeOnReadyCache) {
+    return true;
+  }
   const { error } = await supabase.from("put_me_on_requests").select("id").limit(1);
   if (error) {
     if (isMissingTable(error, "put_me_on_requests")) {
@@ -355,6 +360,7 @@ export async function isPutMeOnBackendReady(): Promise<boolean> {
     throw error;
   }
 
+  putMeOnReadyCache = true;
   return true;
 }
 
@@ -552,6 +558,10 @@ export async function addPutMeOnResponse(
 
   if (!isPutMeOnRequestOpen(request)) {
     throw new Error("This request already has 4 films and is closed.");
+  }
+
+  if (request.responses.some((r) => r.tmdb_id === tmdb.id && r.media_type === tmdb.media_type)) {
+    throw new Error(`Someone already put them on ${tmdb.title}. Pick another film.`);
   }
 
   const { error } = await supabase.from("put_me_on_responses").insert({

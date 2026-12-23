@@ -26,7 +26,7 @@ const ORDER = [
   "title-ratings.sql", "user-rankings.sql", "ranking-list-types.sql", "custom-ranking-lists.sql",
   "published-rankings.sql", "rankings-arena.sql", "home-feed.sql", "friend-reviews-feed.sql",
   "put-me-on-leaderboard.sql", "trust-score-precision.sql", "recalculate-trust.sql",
-  "rec-of-week.sql", "rec-of-week-still.sql", "notifications-realtime.sql",
+  "rec-of-week.sql", "rec-of-week-still.sql", "title-stills.sql", "notifications-realtime.sql",
   "instant-friends.sql", "onboarding-swaps.sql", "film-swap-week.sql",
   "delete-account.sql", "moderation.sql", "push-notifications.sql", "lock-down-rpcs.sql"
 ];
@@ -220,6 +220,11 @@ expect("bob cannot re-add carol",
   await asUser(BOB, `insert into public.friendships (user_id, friend_id, status) values ($1, $2, 'accepted')`, [BOB, CAROL]), false);
 expect("bob cannot answer carol's request", await answer(BOB), false);
 expect("alice can still answer carol's request", await answer(ALICE), true);
+expect("the same film can't be put on twice for one request", await answer(ALICE), false);
+expect("alice hides a poster without picking a still",
+  await asUser(ALICE, `insert into public.user_title_stills (user_id, tmdb_id, media_type, hide_poster) values ($1, 603, 'movie', true)`, [ALICE]), true);
+expect("bob cannot change alice's stills",
+  await asUser(BOB, `insert into public.user_title_stills (user_id, tmdb_id, media_type, hide_poster) values ($1, 604, 'movie', true)`, [ALICE]), false);
 const bobSeesBlocks = await asUser(BOB, "select * from public.user_blocks");
 record(bobSeesBlocks.ok && bobSeesBlocks.rows.length === 0, "blocked person can't see the block", `${bobSeesBlocks.rows?.length ?? "?"} rows`);
 expect("alice reports carol's request",

@@ -106,26 +106,28 @@ export async function getUserTop10(
   }
 
   const rows = (data ?? []) as RankingRow[];
-  const hydrated = await Promise.all(
-    rows.map(async (row) => {
-      const [tmdb, ratingResult] = await Promise.all([
-        getTmdbTitle(row.tmdb_id, row.media_type),
-        supabase
-          .from("title_ratings")
-          .select("rating_value")
-          .eq("user_id", userId)
-          .eq("tmdb_id", row.tmdb_id)
-          .eq("media_type", row.media_type)
-          .maybeSingle()
-      ]);
-
-      return {
-        ...mapRanking(row),
-        rating_value: ratingResult.data?.rating_value != null ? Number(ratingResult.data.rating_value) : undefined,
-        tmdb
-      };
-    })
+  if (rows.length === 0) {
+    return [];
+  }
+  const [titles, ratings] = await Promise.all([
+    Promise.all(rows.map((row) => getTmdbTitle(row.tmdb_id, row.media_type))),
+    supabase
+      .from("title_ratings")
+      .select("tmdb_id, media_type, rating_value")
+      .eq("user_id", userId)
+      .in("tmdb_id", rows.map((row) => row.tmdb_id))
+  ]);
+  const ratingByTitle = new Map(
+    (ratings.data ?? []).map((rating) => [`${rating.media_type}-${rating.tmdb_id}`, rating.rating_value])
   );
+  const hydrated = rows.map((row, index) => {
+    const rating = ratingByTitle.get(`${row.media_type}-${row.tmdb_id}`);
+    return {
+      ...mapRanking(row),
+      rating_value: rating != null ? Number(rating) : undefined,
+      tmdb: titles[index]
+    };
+  });
 
   void rememberRankingSplashTitles(
     userId,

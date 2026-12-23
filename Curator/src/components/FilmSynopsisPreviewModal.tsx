@@ -62,13 +62,14 @@ export function FilmSynopsisPreviewModal({
         <View style={styles.card}>
           <View style={styles.hero}>
             {backdropUri ? (
-              <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.heroBackdrop} />
+              <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.heroBackdrop} transition={220} />
             ) : posterUri ? (
               <Image
                 blurRadius={12}
                 contentFit="cover"
                 source={{ uri: posterUri }}
                 style={styles.heroBackdrop}
+                transition={220}
               />
             ) : (
               <View style={[styles.heroBackdrop, styles.heroFallback]} />
@@ -78,6 +79,7 @@ export function FilmSynopsisPreviewModal({
               <Image
                 source={{ uri: posterUri }}
                 style={[styles.poster, { height: posterHeight(posterWidth), width: posterWidth }]}
+                transition={220}
               />
             ) : (
               <View
@@ -154,13 +156,13 @@ function createStyles(colors: ColorScheme) {
       backgroundColor: "rgba(0,0,0,0.42)"
     },
     poster: {
-      backgroundColor: colors.border,
       borderColor: "rgba(255,255,255,0.18)",
       borderRadius: POSTER_RADIUS,
       borderWidth: 1,
       zIndex: 1
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 import { Text } from "../AppText";
 import { FadingQuote } from "../FadingQuote";
+import { HouseLights } from "../HouseLights";
+import { Reveal } from "../Reveal";
 import { TextAction } from "../TextAction";
 import { UserAvatar } from "../UserAvatar";
 import { formatStarRating } from "../../lib/ratings";
@@ -18,6 +20,7 @@ import {
   type LobbyFilm,
   type TitleStatsLine
 } from "../../lib/titleStats";
+import { useSavedState } from "../../lib/savedState";
 import { searchTmdb } from "../../lib/tmdb";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
@@ -50,8 +53,8 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
   const [results, setResults] = useState<TmdbSearchResult[]>([]);
   const [lines, setLines] = useState<Map<string, TitleStatsLine>>(new Map());
   const [searching, setSearching] = useState(false);
-  const [nowShowing, setNowShowing] = useState<LobbyFilm[]>([]);
-  const [mostTop10, setMostTop10] = useState<LobbyFilm[]>([]);
+  const [nowShowing, saveNowShowing] = useSavedState<LobbyFilm[]>("nowShowing", []);
+  const [mostTop10, saveMostTop10] = useSavedState<LobbyFilm[]>("mostTop10", []);
   const [lobbyLoaded, setLobbyLoaded] = useState(false);
   const [quotes, setQuotes] = useState<SplashQuote[]>([]);
   const [guess, setGuess] = useState<SplashQuote | null>(null);
@@ -65,23 +68,26 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
       return;
     }
     let cancelled = false;
-    void Promise.all([getNowShowing(), getMostTop10(), loadSplashQuotes().catch(() => [])]).then(
-      ([showing, top10, loadedQuotes]) => {
-        if (cancelled) {
-          return;
-        }
+    // Each strip shows as soon as it's ready.
+    void Promise.allSettled([
+      getNowShowing().then(saveNowShowing),
+      getMostTop10().then(saveMostTop10),
+      loadSplashQuotes().then((loadedQuotes) => {
         const filmLines = loadedQuotes.filter(isFilmLine);
-        setNowShowing(showing);
-        setMostTop10(top10);
-        setQuotes(filmLines);
-        setGuess(filmLines[Math.floor(Math.random() * filmLines.length)] ?? null);
+        if (!cancelled) {
+          setQuotes(filmLines);
+          setGuess(filmLines[Math.floor(Math.random() * filmLines.length)] ?? null);
+        }
+      })
+    ]).then(() => {
+      if (!cancelled) {
         setLobbyLoaded(true);
       }
-    );
+    });
     return () => {
       cancelled = true;
     };
-  }, [active, lobbyLoaded]);
+  }, [active, lobbyLoaded, saveMostTop10, saveNowShowing]);
 
   // Search as you type, after a short pause.
   useEffect(() => {
@@ -149,7 +155,7 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
       return null;
     }
     return (
-      <View style={styles.section}>
+      <Reveal style={styles.section}>
         <Text style={styles.kicker}>{label}</Text>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.strip}>
           {films.map((film) => (
@@ -161,7 +167,7 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
               style={({ pressed }) => [styles.stripItem, pressed && styles.pressed]}
             >
               {film.poster_path ? (
-                <Image source={{ uri: `${posterBaseUrl}${film.poster_path}` }} style={styles.stripPoster} />
+                <Image source={{ uri: `${posterBaseUrl}${film.poster_path}` }} style={styles.stripPoster} transition={220} />
               ) : (
                 <View style={[styles.stripPoster, styles.posterFallback]} />
               )}
@@ -174,7 +180,7 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
             </Pressable>
           ))}
         </ScrollView>
-      </View>
+      </Reveal>
     );
   }
 
@@ -213,7 +219,7 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
                 style={({ pressed }) => [styles.row, pressed && styles.pressed]}
               >
                 {item.poster_path ? (
-                  <Image source={{ uri: `${posterBaseUrl}${item.poster_path}` }} style={styles.rowPoster} />
+                  <Image source={{ uri: `${posterBaseUrl}${item.poster_path}` }} style={styles.rowPoster} transition={220} />
                 ) : (
                   <View style={[styles.rowPoster, styles.posterFallback]} />
                 )}
@@ -237,11 +243,7 @@ export function FilmSearchPanel({ active, friendsLately, onOpenFilm }: FilmSearc
         </View>
       ) : (
         <View>
-          {!lobbyLoaded ? (
-            <View style={styles.loading}>
-              <ActivityIndicator color={colors.muted} />
-            </View>
-          ) : null}
+          {!lobbyLoaded && nowShowing.length === 0 && mostTop10.length === 0 ? <HouseLights /> : null}
 
           {renderStrip("Now showing on Curator", nowShowing, (count) => `Put on ${count} this week`)}
           {renderStrip("Most top 10'd", mostTop10, (count) => `In ${count} top 10${count === 1 ? "" : "s"}`)}
@@ -365,7 +367,6 @@ function createStyles(colors: ColorScheme) {
       width: STRIP_POSTER
     },
     stripPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: stripHeight,
       width: STRIP_POSTER
@@ -425,9 +426,6 @@ function createStyles(colors: ColorScheme) {
       ...type.ui,
       color: colors.accent,
       fontSize: 12
-    },
-    loading: {
-      paddingVertical: spacing.xl
     },
     guessCard: {
       borderBottomColor: colors.border,

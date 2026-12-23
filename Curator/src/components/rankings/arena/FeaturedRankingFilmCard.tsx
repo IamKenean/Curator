@@ -101,9 +101,9 @@ export function FeaturedRankingFilmCard({ film, first = false, onPress }: Featur
 
       <View style={[styles.hero, { height: heroHeight }]} pointerEvents="none">
         {backdropUri ? (
-          <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} />
+          <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.banner} transition={220} />
         ) : posterUri ? (
-          <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} />
+          <Image contentFit="cover" source={{ uri: posterUri }} style={styles.banner} blurRadius={12} transition={220} />
         ) : (
           <View style={[styles.banner, styles.bannerFallback]} />
         )}

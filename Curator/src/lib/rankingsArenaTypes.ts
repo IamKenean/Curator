@@ -1,3 +1,4 @@
+import type { PublishedRanking } from "./publishedRankings";
 /** View models + raw row types for the Rankings arena feed. */
 
 export type ArenaFriendRef = {
@@ -158,4 +159,5 @@ export const EMPTY_RANKINGS_ARENA_FEED: RankingsArenaFeed = {
 export type RankingsArenaLoadResult = {
   feed: RankingsArenaFeed;
   backendReady: boolean;
+  published: { rows: PublishedRanking[]; ready: boolean };
 };

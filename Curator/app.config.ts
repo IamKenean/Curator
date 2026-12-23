@@ -4,8 +4,11 @@ import type { ExpoConfig, ConfigContext } from "expo/config";
 
 loadEnv({ path: resolve(process.cwd(), ".env"), override: true });
 
-const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "";
-const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY ?? "";
+// LOCAL_* are set only by `npm run dev:local` (scripts/local-db.mjs): local Supabase instead of live.
+const supabaseUrl =
+  process.env.LOCAL_SUPABASE_URL ?? process.env.EXPO_PUBLIC_SUPABASE_URL ?? process.env.SUPABASE_URL ?? "";
+const supabaseAnonKey =
+  process.env.LOCAL_SUPABASE_ANON_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? process.env.SUPABASE_ANON_KEY ?? "";
 const tmdbApiKey = process.env.EXPO_PUBLIC_TMDB_API_KEY ?? process.env.TMDB_API_KEY ?? "";
 
 /** EAS cloud builds set this; local `expo start` does not. */

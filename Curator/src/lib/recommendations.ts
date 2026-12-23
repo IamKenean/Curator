@@ -339,29 +339,7 @@ export async function getSentRecommendations(
     throw error;
   }
 
-  const recommendations = await hydrateRecommendationUsers((data ?? []) as Recommendation[]);
-  const recIds = recommendations.map((row) => row.id);
-  if (recIds.length === 0) {
-    return recommendations;
-  }
-
-  const { data: ratings, error: ratingsError } = await supabase.from("ratings").select("*").in("recommendation_id", recIds);
-  if (ratingsError) {
-    throw ratingsError;
-  }
-
-  const ratingsByRec = new Map((ratings ?? []).map((row: Rating) => [row.recommendation_id, row]));
-  const withRatings = recommendations.map((row) => ({
-    ...row,
-    rating: ratingsByRec.get(row.id)
-  }));
-
-  return Promise.all(
-    withRatings.map(async (row) => ({
-      ...row,
-      tmdb: await getTmdbTitle(row.tmdb_id, row.media_type)
-    }))
-  );
+  return hydrateRatedRecommendations((data ?? []) as Recommendation[]);
 }
 
 export async function getSentRatedRecommendations(currentUserId: string): Promise<RatedRecommendation[]> {
@@ -420,29 +398,7 @@ export async function getReceivedRecommendations(
     throw error;
   }
 
-  const recommendations = await hydrateRecommendationUsers((data ?? []) as Recommendation[]);
-  const recIds = recommendations.map((row) => row.id);
-  if (recIds.length === 0) {
-    return recommendations;
-  }
-
-  const { data: ratings, error: ratingsError } = await supabase.from("ratings").select("*").in("recommendation_id", recIds);
-  if (ratingsError) {
-    throw ratingsError;
-  }
-
-  const ratingsByRec = new Map((ratings ?? []).map((row: Rating) => [row.recommendation_id, row]));
-  const withRatings = recommendations.map((row) => ({
-    ...row,
-    rating: ratingsByRec.get(row.id)
-  }));
-
-  return Promise.all(
-    withRatings.map(async (row) => ({
-      ...row,
-      tmdb: await getTmdbTitle(row.tmdb_id, row.media_type)
-    }))
-  );
+  return hydrateRatedRecommendations((data ?? []) as Recommendation[]);
 }
 
 export async function getReceivedRatedRecommendations(currentUserId: string): Promise<RatedRecommendation[]> {
@@ -582,6 +538,29 @@ export async function getLatestRecsFromFriends(currentUserId: string): Promise<M
   );
 
   return latestByFriend;
+}
+
+/** People, ratings and film titles for a list of recs, all fetched at once. */
+async function hydrateRatedRecommendations(rows: Recommendation[]): Promise<RatedRecommendation[]> {
+  if (rows.length === 0) {
+    return [];
+  }
+
+  const [recommendations, ratings, titles] = await Promise.all([
+    hydrateRecommendationUsers(rows),
+    supabase.from("ratings").select("*").in("recommendation_id", rows.map((row) => row.id)),
+    Promise.all(rows.map((row) => getTmdbTitle(row.tmdb_id, row.media_type)))
+  ]);
+  if (ratings.error) {
+    throw ratings.error;
+  }
+
+  const ratingsByRec = new Map((ratings.data ?? []).map((row: Rating) => [row.recommendation_id, row]));
+  return recommendations.map((row, index) => ({
+    ...row,
+    rating: ratingsByRec.get(row.id),
+    tmdb: titles[index]
+  }));
 }
 
 async function hydrateRecommendationUsers(recommendations: Recommendation[]): Promise<Recommendation[]> {

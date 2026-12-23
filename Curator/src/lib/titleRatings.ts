@@ -109,7 +109,12 @@ export async function migrateLocalTitleRatings(userId: string): Promise<void> {
   await AsyncStorage.setItem(migrationFlagKey(userId), "1");
 }
 
+let rankingsReadyCache = false;
+
 export async function isRankingsBackendReady(): Promise<boolean> {
+  if (rankingsReadyCache) {
+    return true;
+  }
   const { error } = await supabase.rpc("is_rankings_ready");
   if (error) {
     if (isMissingRpc(error)) {
@@ -117,6 +122,7 @@ export async function isRankingsBackendReady(): Promise<boolean> {
     }
     throw new Error(error.message);
   }
+  rankingsReadyCache = true;
   return true;
 }
 

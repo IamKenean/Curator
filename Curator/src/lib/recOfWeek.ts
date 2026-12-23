@@ -33,7 +33,8 @@ export type RecOfWeekEntry = {
 
 export type RecOfWeekBoard = {
   weekStart: string;
-  endsAt: Date;
+  /** A string when the board comes from saved state. */
+  endsAt: Date | string;
   countdownLabel: string;
   entries: RecOfWeekEntry[];
   totalCandidates: number;
@@ -68,8 +69,8 @@ export function getCurrentWeekBounds(now = new Date()): WeekBounds {
   };
 }
 
-export function formatRecOfWeekCountdown(endsAt: Date, now = new Date()): string {
-  const ms = endsAt.getTime() - now.getTime();
+export function formatRecOfWeekCountdown(endsAt: Date | string, now = new Date()): string {
+  const ms = new Date(endsAt).getTime() - now.getTime();
   if (ms <= 0) {
     return "Ending soon";
   }
@@ -212,6 +213,9 @@ export async function getRecOfWeekBoard(currentUserId: string, friendIds: string
   let userVoteSubmissionId: string | null = null;
   let votingEnabled = submissionsEnabled;
 
+  const usersPromise = hydrateSubmitters(submissions);
+  usersPromise.catch(() => undefined); // awaited below; this only silences an early unhandled rejection
+
   if (submissionIds.length > 0 && submissionsEnabled) {
     const { data: votes, error: votesError } = await supabase
       .from("rec_of_week_votes")
@@ -235,7 +239,7 @@ export async function getRecOfWeekBoard(currentUserId: string, friendIds: string
     }
   }
 
-  const usersById = await hydrateSubmitters(submissions);
+  const usersById = await usersPromise;
 
   const ranked = submissions
     .map((row) => ({

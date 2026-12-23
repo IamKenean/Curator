@@ -107,6 +107,7 @@ export function HotSeatDetailSheet({
                 contentFit="cover"
                 source={{ uri: stillUri }}
                 style={styles.still}
+                transition={220}
               />
             ) : (
               <View style={[styles.still, styles.stillFallback]} />
@@ -178,9 +179,9 @@ export function HotSeatDetailSheet({
                 >
                   <Text style={styles.rank}>No. {film.rank_position}</Text>
                   {uri ? (
-                    <Image source={{ uri }} style={[styles.poster, { width: POSTER_WIDTH, height }]} />
+                    <Image source={{ uri }} style={{ width: POSTER_WIDTH, height }} transition={220} />
                   ) : (
-                    <View style={[styles.poster, styles.posterFallback, { width: POSTER_WIDTH, height }]} />
+                    <View style={[styles.posterFallback, { width: POSTER_WIDTH, height }]} />
                   )}
                   <View style={styles.rowCopy}>
                     <Text numberOfLines={2} style={styles.filmTitle}>
@@ -387,10 +388,9 @@ function createStyles(colors: ColorScheme) {
       fontSize: 11,
       width: 40
     },
-    poster: {
+    posterFallback: {
       backgroundColor: colors.border
     },
-    posterFallback: {},
     rowCopy: {
       flex: 1,
       gap: 2,

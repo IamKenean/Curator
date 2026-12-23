@@ -122,7 +122,7 @@ function PosterThumb({
   const height = posterHeight(width);
 
   return uri ? (
-    <Image source={{ uri }} style={[styles.poster, { width, height }]} />
+    <Image source={{ uri }} style={[styles.poster, { width, height }]} transition={220} />
   ) : (
     <View style={[styles.poster, styles.posterFallback, { width, height }]}>
       <Text style={styles.posterFallbackText}>?</Text>
@@ -528,10 +528,10 @@ function createStyles(colors: ColorScheme) {
       fontWeight: "400"
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

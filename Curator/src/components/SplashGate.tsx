@@ -2,6 +2,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import {
+  countCollected,
   loadSeenSplashQuoteKeys,
   loadSplashQuotes,
   recordSplashQuoteSeen,
@@ -52,7 +53,7 @@ export function SplashGate({ children }: SplashGateProps) {
   const [splashKey, setSplashKey] = useState(0);
   const previousUserIdRef = useRef<string | null | undefined>(undefined);
 
-  const playCurtain = useCallback(async (options: { waitForStill?: boolean; quote?: SplashQuote } = {}) => {
+  const playCurtain = useCallback(async (options: { waitForStill?: boolean; quote?: SplashQuote; preview?: boolean } = {}) => {
     try {
       const [quotes, seenKeys, prefs] = await Promise.all([
         loadSplashQuotes(),
@@ -61,7 +62,7 @@ export function SplashGate({ children }: SplashGateProps) {
       ]);
 
       if (options.quote) {
-        const seen = await recordSplashQuoteSeen(options.quote);
+        const seen = countCollected(quotes, await recordSplashQuoteSeen(options.quote));
         setQuoteProgress({
           seen,
           total: quotes.length,
@@ -81,18 +82,13 @@ export function SplashGate({ children }: SplashGateProps) {
         seenKeys,
         prefs,
         userId,
-        waitForStill: options.waitForStill
+        waitForStill: options.waitForStill,
+        preview: options.preview
       });
-      let seen = await recordSplashQuoteSeen(picked.quote);
+      const seen = countCollected(quotes, await recordSplashQuoteSeen(picked.quote));
       const total = quotes.length;
       const finalQuote = quotes[quotes.length - 1]!;
-      let collectionComplete = shouldPlayCollectionComplete(seen, total, prefs);
-
-      // First full collection: lock the Doctor line and ensure it's marked found.
-      if (collectionComplete || seen >= total) {
-        seen = await recordSplashQuoteSeen(finalQuote);
-        collectionComplete = shouldPlayCollectionComplete(seen, total, prefs);
-      }
+      const collectionComplete = shouldPlayCollectionComplete(seen, total, prefs);
 
       const milestone = collectionComplete ? null : shouldCelebrateMilestone(seen, total, prefs);
 
@@ -149,7 +145,7 @@ export function SplashGate({ children }: SplashGateProps) {
     previousUserIdRef.current = userId;
   }, [authLoading, playCurtain, userId]);
 
-  useEffect(() => onSplashReplayRequest((options) => void playCurtain(options)), [playCurtain]);
+  useEffect(() => onSplashReplayRequest((options) => void playCurtain({ ...options, preview: true })), [playCurtain]);
 
   useEffect(() => {
     if (!userId) {

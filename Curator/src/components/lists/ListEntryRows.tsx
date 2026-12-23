@@ -27,7 +27,7 @@ export function ListEntryRows({ entries, onAddPress, onRemove }: ListEntryRowsPr
         return (
           <View key={`${entry.media_type}-${entry.id}`} style={styles.row}>
             {uri ? (
-              <Image source={{ uri }} style={styles.poster} />
+              <Image source={{ uri }} style={styles.poster} transition={220} />
             ) : (
               <View style={[styles.poster, styles.posterFallback]}>
                 <Text style={styles.posterFallbackText}>?</Text>
@@ -84,12 +84,12 @@ function createStyles(colors: ColorScheme) {
       paddingVertical: spacing.sm
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(LIST_ROW_POSTER_WIDTH),
       width: LIST_ROW_POSTER_WIDTH
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

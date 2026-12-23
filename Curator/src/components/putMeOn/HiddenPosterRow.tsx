@@ -44,7 +44,7 @@ export function HiddenPosterRow({
         const posterContent = (
           <>
             {uri ? (
-              <Image source={{ uri }} style={[styles.poster, hidden && styles.posterHidden]} />
+              <Image source={{ uri }} style={[styles.poster, hidden && styles.posterHidden]} transition={220} />
             ) : (
               <View style={[styles.poster, styles.posterFallback]} />
             )}

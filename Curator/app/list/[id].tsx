@@ -5,6 +5,7 @@ import { Text } from "../../src/components/AppText";
 import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CreateListModal } from "../../src/components/lists/CreateListModal";
+import { HouseLights } from "../../src/components/HouseLights";
 import { Screen } from "../../src/components/Screen";
 import { BackTopBar } from "../../src/components/TabTopBar";
 import { SortChip, SortChipRow } from "../../src/components/SortChip";
@@ -63,7 +64,7 @@ export default function ListDetailScreen() {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
   const [list, setList] = useState<CuratorList | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [sortBy, setSortBy] = useState<ListSortOption>("title_az");
   const [editOpen, setEditOpen] = useState(false);
 
@@ -225,11 +226,13 @@ export default function ListDetailScreen() {
           </SortChipRow>
         </View>
 
+        {loading && !list ? <HouseLights /> : null}
+
         {!loading && sortedEntries.length === 0 ? (
           <EmptyState title="Empty list" body="No titles have been added yet." />
         ) : null}
 
-        {!loading && sortedEntries.length > 0 ? (
+        {sortedEntries.length > 0 ? (
           <FlatList
             style={styles.list}
             data={sortedEntries}

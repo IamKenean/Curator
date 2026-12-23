@@ -7,6 +7,13 @@
       "runtimeArgs": ["Curator/node_modules/expo/bin/cli", "start", "Curator", "--web", "--port", "8090"],
       "port": 8090,
       "autoPort": false
+    },
+    {
+      "name": "curator-web-local",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["Curator/scripts/local-db.mjs", "dev"],
+      "port": 8091,
+      "autoPort": false
     }
   ]
 }

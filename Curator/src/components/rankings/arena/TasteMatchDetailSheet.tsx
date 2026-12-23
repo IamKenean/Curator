@@ -113,6 +113,7 @@ export function TasteMatchDetailSheet({
                 contentFit="cover"
                 source={{ uri: stillUri }}
                 style={styles.still}
+                transition={220}
               />
             ) : (
               <View style={[styles.still, styles.stillFallback]} />
@@ -165,9 +166,9 @@ export function TasteMatchDetailSheet({
                       style={({ pressed }) => [styles.row, pressed && styles.rowPressed]}
                     >
                       {uri ? (
-                        <Image source={{ uri }} style={[styles.poster, { width: POSTER_WIDTH, height }]} />
+                        <Image source={{ uri }} style={{ width: POSTER_WIDTH, height }} transition={220} />
                       ) : (
-                        <View style={[styles.poster, styles.posterFallback, { width: POSTER_WIDTH, height }]} />
+                        <View style={[styles.posterFallback, { width: POSTER_WIDTH, height }]} />
                       )}
                       <View style={styles.rowCopy}>
                         <Text numberOfLines={2} style={styles.filmTitle}>
@@ -314,10 +315,9 @@ function createStyles(colors: ColorScheme) {
     rowPressed: {
       opacity: 0.92
     },
-    poster: {
+    posterFallback: {
       backgroundColor: colors.border
     },
-    posterFallback: {},
     rowCopy: {
       flex: 1,
       gap: 4,

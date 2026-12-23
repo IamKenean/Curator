@@ -75,7 +75,7 @@ export function FriendsSeatProgram({
         style={styles.posterHit}
       >
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={styles.poster} />
+          <Image source={{ uri: posterUri }} style={styles.poster} transition={220} />
         ) : (
           <View style={[styles.poster, styles.posterEmpty]} />
         )}
@@ -125,12 +125,12 @@ function createStyles(colors: ColorScheme) {
       borderWidth: StyleSheet.hairlineWidth
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(POSTER_WIDTH),
       width: POSTER_WIDTH
     },
     posterEmpty: {
+      backgroundColor: colors.border,
       opacity: 0.35
     }
   });

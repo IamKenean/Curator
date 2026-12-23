@@ -59,6 +59,7 @@ export async function addFriend(currentUserId: string, friendId: string) {
     if (error) {
       throw error;
     }
+    friendshipsInFlight = null;
     return;
   }
 
@@ -71,13 +72,30 @@ export async function addFriend(currentUserId: string, friendId: string) {
   if (error) {
     throw error;
   }
+  friendshipsInFlight = null;
 }
 
 export async function sendFriendRequest(currentUserId: string, friendId: string) {
   return addFriend(currentUserId, friendId);
 }
 
-export async function getFriendships(currentUserId: string): Promise<Friendship[]> {
+let friendshipsInFlight: { userId: string; request: Promise<Friendship[]> } | null = null;
+
+/** Every tab asks for this at launch, so calls made at the same moment share one request. */
+export function getFriendships(currentUserId: string): Promise<Friendship[]> {
+  if (friendshipsInFlight?.userId === currentUserId) {
+    return friendshipsInFlight.request;
+  }
+  const request = fetchFriendships(currentUserId).finally(() => {
+    if (friendshipsInFlight?.request === request) {
+      friendshipsInFlight = null;
+    }
+  });
+  friendshipsInFlight = { userId: currentUserId, request };
+  return request;
+}
+
+async function fetchFriendships(currentUserId: string): Promise<Friendship[]> {
   const { data, error } = await supabase
     .from("friendships")
     .select("*")
@@ -143,6 +161,7 @@ export async function addStarterFriendsOnce(userId: string): Promise<number> {
     // supabase/starter-friends.sql not run yet: try again next launch.
     return 0;
   }
+  friendshipsInFlight = null;
   await AsyncStorage.setItem(key, "1").catch(() => undefined);
   return typeof data === "number" ? data : 0;
 }

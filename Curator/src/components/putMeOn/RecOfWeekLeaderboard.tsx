@@ -2,7 +2,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import {
-  ActivityIndicator,
   Dimensions,
   Modal,
   Pressable,
@@ -21,6 +20,9 @@ import { fonts, backdropBaseUrl, POSTER_RADIUS, posterBaseUrl, posterHeight, spa
 import type { TmdbSearchResult, TmdbTitleDetail } from "../../types";
 import { UserAvatar } from "../UserAvatar";
 import { BackdropStillSheet } from "../BackdropStillSheet";
+import { HouseLights } from "../HouseLights";
+import { RankNumber } from "../RankNumber";
+import { Reveal } from "../Reveal";
 import { showError, showToast } from "../Toast";
 
 function isRecOfWeekLeader(entry: RecOfWeekEntry): boolean {
@@ -71,9 +73,7 @@ export function RecOfWeekLeaderboard({
     return (
       <View style={styles.section}>
         <Text style={styles.sectionLabel}>Rec of the week</Text>
-        <View style={styles.loading}>
-          <ActivityIndicator color={colors.accent} size="small" />
-        </View>
+        <HouseLights />
       </View>
     );
   }
@@ -95,7 +95,7 @@ export function RecOfWeekLeaderboard({
 
   return (
     <>
-      <View style={styles.section}>
+      <Reveal index={1} style={styles.section}>
         <View style={styles.header}>
           <View style={styles.headerCopy}>
             <Text style={styles.sectionLabel}>Rec of the week</Text>
@@ -161,7 +161,7 @@ export function RecOfWeekLeaderboard({
             )}
           </View>
         )}
-      </View>
+      </Reveal>
 
       <RecOfWeekViewAllModal
         visible={viewAllOpen}
@@ -287,7 +287,7 @@ function RecOfWeekLeaderCard({
       >
         <View style={styles.leaderHeader}>
           <View style={styles.leaderHeaderMain}>
-            <Text style={styles.leaderRank}>1</Text>
+            <RankNumber rank={1} />
             <View style={styles.leaderTitleGroup}>
               <Text numberOfLines={2} style={styles.leaderTitle}>
                 {display?.title ?? "Unknown title"}
@@ -318,9 +318,9 @@ function RecOfWeekLeaderCard({
         >
           <View style={styles.leaderBannerClip} pointerEvents="none">
             {backdropUri ? (
-              <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.leaderBanner} />
+              <Image contentFit="cover" source={{ uri: backdropUri }} style={styles.leaderBanner} transition={220} />
             ) : posterUri ? (
-              <Image contentFit="cover" source={{ uri: posterUri }} style={styles.leaderBanner} blurRadius={10} />
+              <Image contentFit="cover" source={{ uri: posterUri }} style={styles.leaderBanner} blurRadius={10} transition={220} />
             ) : (
               <View style={[styles.leaderBanner, styles.leaderBannerFallback]} />
             )}
@@ -329,7 +329,7 @@ function RecOfWeekLeaderCard({
 
           {posterUri ? (
             <View style={styles.leaderPosterFrame}>
-              <Image source={{ uri: posterUri }} style={styles.leaderPoster} />
+              <Image source={{ uri: posterUri }} style={styles.leaderPoster} transition={220} />
             </View>
           ) : null}
         </View>
@@ -437,9 +437,11 @@ function RecOfWeekRow({
         onPress={onOpenFilm}
         style={({ pressed }) => [styles.rowMain, pressed && styles.cardPressed]}
       >
-        <Text style={styles.rank}>{entry.rank}</Text>
+        <View style={styles.rank}>
+          <RankNumber rank={entry.rank} />
+        </View>
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={styles.poster} />
+          <Image source={{ uri: posterUri }} style={styles.poster} transition={220} />
         ) : (
           <View style={[styles.poster, styles.posterFallback]}>
             <Ionicons name="film-outline" size={14} color={colors.muted} />
@@ -603,10 +605,6 @@ function createStyles(colors: ColorScheme) {
       fontFamily: fonts.uiMedium,
       fontWeight: "400"
     },
-    loading: {
-      alignItems: "center",
-      paddingVertical: spacing.lg
-    },
     list: {
       gap: 0
     },
@@ -628,13 +626,6 @@ function createStyles(colors: ColorScheme) {
       flexDirection: "row",
       gap: spacing.sm,
       minWidth: 0
-    },
-    leaderRank: {
-      ...type.display,
-      color: colors.accent,
-      fontSize: 24,
-      fontVariant: ["tabular-nums"],
-      lineHeight: 26
     },
     leaderTitleGroup: {
       flex: 1,
@@ -807,20 +798,15 @@ function createStyles(colors: ColorScheme) {
       opacity: 0.88
     },
     rank: {
-      ...type.display,
-      color: colors.muted,
-      fontSize: 18,
-      fontVariant: ["tabular-nums"],
-      lineHeight: 20,
-      width: 24
+      width: 28
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(REC_OF_WEEK_ROW_POSTER_WIDTH),
       width: REC_OF_WEEK_ROW_POSTER_WIDTH
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

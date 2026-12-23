@@ -81,7 +81,7 @@ export function FeaturedPublishedRankingRow({
                 style={styles.posterSlot}
               >
                 {uri ? (
-                  <Image source={{ uri }} style={[styles.poster, { width: posterWidth, height: posterH }]} />
+                  <Image source={{ uri }} style={[styles.poster, { width: posterWidth, height: posterH }]} transition={220} />
                 ) : (
                   <View style={[styles.poster, styles.posterFallback, { width: posterWidth, height: posterH }]}>
                     <Text style={styles.posterFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -136,10 +136,10 @@ function createStyles(colors: ColorScheme) {
       flexShrink: 0
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

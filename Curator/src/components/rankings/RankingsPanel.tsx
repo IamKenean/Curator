@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
 import {
@@ -19,18 +19,18 @@ import {
 } from "../../lib/rankingListTypes";
 import {
   getTitleRating,
-  isRankingsUnlocked,
+  getUserRatingCount,
   RANKINGS_UNLOCK_RATING_COUNT,
   TOP_10_SIZE,
   upsertTitleRating
 } from "../../lib/titleRatings";
 import {
   fetchUserRankingsSnapshot,
-  peekUserRankingsCache,
-  preloadUserRankings,
-  setUserRankingsCache,
+  loadOwnRankings,
+  rankingsKey,
   type UserRankingsSnapshot
 } from "../../lib/rankingsPreload";
+import { useSavedState } from "../../lib/savedState";
 import { useAuth } from "../../providers/AuthProvider";
 import { useTheme } from "../../providers/ThemeProvider";
 import type { ColorScheme } from "../../theme/colorSchemes";
@@ -44,6 +44,8 @@ import {
   userRankingsToPublishedFilms
 } from "../../lib/publishedRankings";
 import { PublishRankingSheet } from "./PublishRankingSheet";
+import { HouseLights } from "../HouseLights";
+import { Reveal } from "../Reveal";
 import { RankingsListTypePicker } from "./RankingsListTypePicker";
 import { RankingsUnlockGate } from "./RankingsUnlockGate";
 import { Top10RankingList } from "./Top10RankingList";
@@ -56,22 +58,13 @@ type RankingsPanelProps = {
   readOnly?: boolean;
 };
 
-function applySnapshot(
-  snapshot: UserRankingsSnapshot,
-  setters: {
-    setBackendReady: (value: boolean) => void;
-    setCustomLists: (value: UserRankingListMeta[]) => void;
-    setRankings: (value: UserRanking[]) => void;
-    setRatingCount: (value: number) => void;
-    setUnlocked: (value: boolean) => void;
-  }
-) {
-  setters.setBackendReady(snapshot.backendReady);
-  setters.setCustomLists(snapshot.customLists);
-  setters.setRankings(snapshot.rankings);
-  setters.setRatingCount(snapshot.ratingCount);
-  setters.setUnlocked(snapshot.unlocked);
-}
+const EMPTY_SNAPSHOT: UserRankingsSnapshot = {
+  backendReady: true,
+  customLists: [],
+  rankings: [],
+  ratingCount: 0,
+  unlocked: false
+};
 
 export function RankingsPanel({
   active = true,
@@ -83,80 +76,52 @@ export function RankingsPanel({
   const targetUserId = viewUserId ?? user?.id;
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const initialCache = targetUserId ? peekUserRankingsCache(targetUserId, DEFAULT_RANKING_LIST_TYPE) : null;
-  const [loading, setLoading] = useState(false);
-  const [backendReady, setBackendReady] = useState(initialCache?.backendReady ?? true);
-  const [ratingCount, setRatingCount] = useState(initialCache?.ratingCount ?? 0);
-  const [unlocked, setUnlocked] = useState(initialCache?.unlocked ?? false);
-  const [rankings, setRankings] = useState<UserRanking[]>(initialCache?.rankings ?? []);
+  const isOwn = !readOnly && user?.id === targetUserId;
+  const [loading, setLoading] = useState(true);
   const [searchOpen, setSearchOpen] = useState(false);
   const [ratingTarget, setRatingTarget] = useState<TmdbSearchResult | null>(null);
   const [pendingAdd, setPendingAdd] = useState<TmdbSearchResult | null>(null);
   const [listType, setListType] = useState<RankingListType>(DEFAULT_RANKING_LIST_TYPE);
-  const [customLists, setCustomLists] = useState<UserRankingListMeta[]>(initialCache?.customLists ?? []);
+  const [snapshot, saveSnapshot, loaded] = useSavedState(
+    targetUserId ? rankingsKey(targetUserId, listType) : null,
+    EMPTY_SNAPSHOT,
+    { disk: isOwn }
+  );
+  const { backendReady, ratingCount, unlocked, rankings } = snapshot;
+  // Shared by every list type, so the picker keeps its names while another list loads.
+  const [customLists, setCustomLists] = useSavedState<UserRankingListMeta[]>(
+    targetUserId ? `rankingLists.${targetUserId}` : null,
+    [],
+    { disk: isOwn }
+  );
   const [publishOpen, setPublishOpen] = useState(false);
 
-  const applyCachedSnapshot = useCallback((snapshot: UserRankingsSnapshot) => {
-    applySnapshot(snapshot, {
-      setBackendReady,
-      setCustomLists,
-      setRankings,
-      setRatingCount,
-      setUnlocked
-    });
-  }, []);
-
-  const load = useCallback(async () => {
+  const loadId = useRef(0);
+  const load = useCallback(async (fresh = false) => {
     if (!targetUserId) {
       return;
     }
 
-    const cached = peekUserRankingsCache(targetUserId, listType);
-    const hasWarmCache = Boolean(cached);
-    if (cached) {
-      applyCachedSnapshot(cached);
-    }
-
-    if (!hasWarmCache) {
-      setLoading(true);
-    }
-
+    const id = ++loadId.current;
+    setLoading(true);
     try {
-      const snapshot = await fetchUserRankingsSnapshot(targetUserId, listType, {
-        readOnly,
-        currentUserId: readOnly ? undefined : user?.id
-      });
-      applyCachedSnapshot(snapshot);
-      if (!readOnly && user?.id === targetUserId) {
-        setUserRankingsCache(targetUserId, listType, snapshot);
+      const next = isOwn
+        ? await loadOwnRankings(targetUserId, listType, { fresh })
+        : await fetchUserRankingsSnapshot(targetUserId, listType, { readOnly });
+      // A newer load (or a reorder) has taken over; this answer is out of date.
+      if (id !== loadId.current) {
+        return;
       }
+      saveSnapshot(next);
+      setCustomLists(next.customLists);
     } catch (error) {
       showError("Could not load rankings", (error as Error).message);
     } finally {
-      setLoading(false);
+      if (id === loadId.current) {
+        setLoading(false);
+      }
     }
-  }, [applyCachedSnapshot, listType, readOnly, targetUserId, user?.id]);
-
-  useEffect(() => {
-    if (!targetUserId) {
-      return;
-    }
-
-    const cached = peekUserRankingsCache(targetUserId, listType);
-    if (cached) {
-      applyCachedSnapshot(cached);
-    }
-  }, [applyCachedSnapshot, listType, targetUserId]);
-
-  useEffect(() => {
-    if (!targetUserId || readOnly) {
-      return;
-    }
-
-    if (user?.id === targetUserId) {
-      void preloadUserRankings(targetUserId, listType);
-    }
-  }, [listType, readOnly, targetUserId, user?.id]);
+  }, [isOwn, listType, readOnly, saveSnapshot, setCustomLists, targetUserId]);
 
   useEffect(() => {
     if (active) {
@@ -174,7 +139,9 @@ export function RankingsPanel({
       const optimistic = next.map((item, index) =>
         item.rank_position === index + 1 ? item : { ...item, rank_position: index + 1 }
       );
-      setRankings(optimistic);
+      loadId.current += 1;
+      setLoading(false);
+      saveSnapshot({ ...snapshot, rankings: optimistic });
 
       try {
         await reorderTop10(
@@ -185,17 +152,12 @@ export function RankingsPanel({
           })),
           listType
         );
-        // Keep the cache in step, or the next visit briefly shows the old order.
-        const cached = peekUserRankingsCache(user.id, listType);
-        if (cached) {
-          setUserRankingsCache(user.id, listType, { ...cached, rankings: optimistic });
-        }
       } catch (error) {
         showError("Could not reorder", (error as Error).message);
-        await load();
+        await load(true);
       }
     },
-    [listType, load, readOnly, user]
+    [listType, load, readOnly, saveSnapshot, snapshot, user]
   );
 
   const handleRemove = useCallback(
@@ -206,7 +168,7 @@ export function RankingsPanel({
 
       try {
         await removeFromTop10(user.id, item.tmdb_id, item.media_type, listType);
-        await load();
+        await load(true);
       } catch (error) {
         showError("Could not remove", (error as Error).message);
       }
@@ -227,7 +189,7 @@ export function RankingsPanel({
     try {
       await addToTop10(user.id, { id: item.id, media_type: item.media_type }, listType);
       setPendingAdd(null);
-      await load();
+      await load(true);
     } catch (error) {
       showError("Could not add to Top 10", (error as Error).message);
     }
@@ -264,8 +226,8 @@ export function RankingsPanel({
     }
 
     await upsertTitleRating(user.id, ratingTarget, input);
-    setRatingCount((count) => Math.max(count, ratingCount + (count >= RANKINGS_UNLOCK_RATING_COUNT ? 0 : 1)));
-    setUnlocked(await isRankingsUnlocked(user.id));
+    const count = await getUserRatingCount(user.id);
+    saveSnapshot({ ...snapshot, ratingCount: count, unlocked: count >= RANKINGS_UNLOCK_RATING_COUNT });
 
     const toAdd = pendingAdd ?? ratingTarget;
     setRatingTarget(null);
@@ -279,7 +241,7 @@ export function RankingsPanel({
 
     try {
       const created = await createUserCustomRankingList(user.id, name);
-      setCustomLists((current) => [...current, created]);
+      setCustomLists([...customLists, created]);
       setListType(created.list_type);
     } catch (error) {
       showError("Could not create list", (error as Error).message);
@@ -299,17 +261,16 @@ export function RankingsPanel({
           return;
         }
         await deleteCustomRankingList(listId);
-        setCustomLists((current) => current.filter((list) => list.id !== listId));
+        setCustomLists(customLists.filter((list) => list.id !== listId));
       } else {
         await clearRankingList(user.id, selectedListType);
       }
 
       if (listType === selectedListType) {
         setListType(DEFAULT_RANKING_LIST_TYPE);
-        setRankings([]);
       }
 
-      await load();
+      await load(true);
     } catch (error) {
       showError("Could not update list", (error as Error).message);
       throw error;
@@ -335,7 +296,7 @@ export function RankingsPanel({
     );
   }
 
-  if (!unlocked && !readOnly) {
+  if (loaded && !unlocked && !readOnly) {
     return (
       <>
         <RankingsUnlockGate
@@ -417,19 +378,21 @@ export function RankingsPanel({
         ) : null}
       </View>
 
-      {loading && rankings.length === 0 ? (
-        <Text style={styles.loading}>Loading rankings...</Text>
+      {loading && !loaded ? (
+        <HouseLights />
       ) : rankings.length === 0 && readOnly ? (
         <Text style={styles.loading}>No rankings in this list yet.</Text>
       ) : (
-        <Top10RankingList
-          items={rankings}
-          emptySlots={emptySlots}
-          readOnly={readOnly}
-          onAddSlot={() => setSearchOpen(true)}
-          onReorder={handleReorder}
-          onRemove={handleRemove}
-        />
+        <Reveal key={listType} style={styles.list}>
+          <Top10RankingList
+            items={rankings}
+            emptySlots={emptySlots}
+            readOnly={readOnly}
+            onAddSlot={() => setSearchOpen(true)}
+            onReorder={handleReorder}
+            onRemove={handleRemove}
+          />
+        </Reveal>
       )}
 
       {!readOnly ? (
@@ -523,6 +486,9 @@ function createStyles(colors: ColorScheme) {
       fontSize: 10,
       fontFamily: fonts.uiMedium,
       fontWeight: "400"
+    },
+    list: {
+      flex: 1
     },
     loading: {
       color: colors.muted,

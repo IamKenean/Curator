@@ -1,5 +1,5 @@
-import { useFocusEffect, useRouter } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useRouter } from "expo-router";
+import { useCallback, useMemo, useState } from "react";
 import { Pressable, StyleSheet } from "react-native";
 import { Text } from "../../src/components/AppText";
 import { AddFriendModal } from "../../src/components/AddFriendModal";
@@ -12,17 +12,20 @@ import { trustScoreToPercent } from "../../src/lib/ratings";
 import { MockDataToggle } from "../../src/components/MockDataToggle";
 import { Screen } from "../../src/components/Screen";
 import {
+  attachComparatorTrust,
   loadFriendsComparatorCandidates,
   selectComparatorPages,
   type ComparatorCandidate,
   type ComparatorTrust
 } from "../../src/lib/friendsComparator";
 import { ContentSubTabs } from "../../src/components/ContentSubTabs";
-import { FeedSkeleton } from "../../src/components/Skeletons";
+import { HouseLights } from "../../src/components/HouseLights";
+import { Reveal } from "../../src/components/Reveal";
 import { TabTopBar, TabTopBarSide, TabTopBarSpacer } from "../../src/components/TabTopBar";
-import { getFriendListInsights } from "../../src/lib/friendInsights";
-import { getHomeFeed } from "../../src/lib/homeFeed";
+import { getNewFromFriendsActivity } from "../../src/lib/homeFeed";
 import { getTrustScores } from "../../src/lib/recommendations";
+import { retryOnce } from "../../src/lib/retry";
+import { useSavedState, useScreenLoad } from "../../src/lib/savedState";
 import { getFriendships, getOtherUser } from "../../src/lib/social";
 import { useAuth } from "../../src/providers/AuthProvider";
 import { useMockData } from "../../src/providers/MockDataProvider";
@@ -32,19 +35,36 @@ import { fonts, spacing } from "../../src/theme";
 import type { FriendActivityFeedItem, Friendship, TmdbSearchResult, UserProfile } from "../../src/types";
 import { showError } from "../../src/components/Toast";
 
+function realFriends(friendships: Friendship[], userId: string): UserProfile[] {
+  const friends = friendships
+    .filter((friendship) => friendship.status === "accepted")
+    .map((friendship) => getOtherUser(friendship, userId))
+    .filter((friend): friend is UserProfile => Boolean(friend?.id && friend.username) && !friend!.id.startsWith("mock-"));
+  return [...new Map(friends.map((friend) => [friend.id, friend])).values()];
+}
+
 export default function FriendsScreen() {
   const router = useRouter();
   const { user, profile } = useAuth();
   const { revision } = useMockData();
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [friendships, setFriendships] = useState<Friendship[]>([]);
+  const userId = user?.id ?? null;
+  const [friendships, saveFriendships] = useSavedState<Friendship[]>(userId && `friendships.${userId}`, []);
+  const [friendActivity, saveFriendActivity] = useSavedState<FriendActivityFeedItem[]>(
+    userId && `friendActivity.${userId}`,
+    []
+  );
+  const [comparatorCandidates, saveComparatorCandidates, journalLoaded] = useSavedState<ComparatorCandidate[]>(
+    userId && `friendsJournal.${userId}`,
+    []
+  );
+  const acceptedFriends = useMemo(() => (userId ? realFriends(friendships, userId) : []), [friendships, userId]);
+  // The theater reads #1s and latest ratings itself; this tells it to look again.
+  const [theaterRefresh, setTheaterRefresh] = useState(0);
   const [addFriendOpen, setAddFriendOpen] = useState(false);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
   const [loading, setLoading] = useState(true);
-  const [acceptedFriends, setAcceptedFriends] = useState<UserProfile[]>([]);
-  const [friendActivity, setFriendActivity] = useState<FriendActivityFeedItem[]>([]);
-  const [comparatorCandidates, setComparatorCandidates] = useState<ComparatorCandidate[]>([]);
   const [seatOccupant, setSeatOccupant] = useState<TheaterOccupant | null>(null);
 
   const onSelectOccupant = useCallback((occupant: TheaterOccupant) => {
@@ -59,58 +79,39 @@ export default function FriendsScreen() {
 
     try {
       setLoading(true);
-      const [loadedFriendships, loadedTrustScores, loadedFeed] = await Promise.all([
-        getFriendships(user.id),
-        getTrustScores(user.id),
-        getHomeFeed(user.id)
+      // Everything starts at once; each part shows as soon as it's ready.
+      const [trustScores, candidates] = await Promise.all([
+        retryOnce(() => getTrustScores(user.id)),
+        retryOnce(() => getFriendships(user.id)).then((loaded) => {
+          saveFriendships(loaded);
+          return loadFriendsComparatorCandidates(user.id, realFriends(loaded, user.id), {});
+        }),
+        retryOnce(() => getNewFromFriendsActivity(user.id)).then((items) =>
+          saveFriendActivity(items.filter((item) => !item.user_id.startsWith("mock-") && !item.is_mock))
+        )
       ]);
-
-      setFriendships(loadedFriendships);
-
-      const friends = loadedFriendships
-        .filter((friendship) => friendship.status === "accepted")
-        .map((friendship) => getOtherUser(friendship, user.id))
-        .filter((friend): friend is NonNullable<typeof friend> => Boolean(friend?.id && friend.username));
-
-      const uniqueFriends = [...new Map(friends.map((friend) => [friend.id, friend])).values()].filter(
-        (friend) => !friend.id.startsWith("mock-")
+      const trustByFriend: Record<string, ComparatorTrust> = Object.fromEntries(
+        trustScores.map((score) => [
+          score.friend_id,
+          { percent: trustScoreToPercent(score.score), totalRecs: score.total_recs ?? 0 }
+        ])
       );
-      setAcceptedFriends(uniqueFriends);
-      setFriendActivity(loadedFeed.newFromFriends.filter((item) => !item.user_id.startsWith("mock-") && !item.is_mock));
-
-      const friendItems = await getFriendListInsights(user.id, uniqueFriends, loadedTrustScores);
-      const nextTrust: Record<string, ComparatorTrust> = {};
-      for (const item of friendItems) {
-        if (!item.friend.id) {
-          continue;
-        }
-        nextTrust[item.friend.id] = {
-          percent: item.trustScore ? trustScoreToPercent(item.trustScore.score) : null,
-          totalRecs: item.trustScore?.total_recs ?? 0
-        };
-      }
-      setComparatorCandidates(await loadFriendsComparatorCandidates(user.id, uniqueFriends, nextTrust));
+      saveComparatorCandidates(attachComparatorTrust(candidates, trustByFriend));
+      setTheaterRefresh((count) => count + 1);
     } catch (error) {
       showError("Could not load friends", (error as Error).message);
     } finally {
       setLoading(false);
     }
-  }, [revision, user]);
+  }, [revision, saveComparatorCandidates, saveFriendActivity, saveFriendships, user]);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
-
-  useFocusEffect(
-    useCallback(() => {
-      void load();
-    }, [load])
-  );
+  useScreenLoad(load);
 
   function openProfile(userId: string) {
     router.push({ pathname: "/user/[id]", params: { id: userId } });
   }
 
+  const ready = journalLoaded || !loading;
   const hasFriends = acceptedFriends.length > 0;
   const journalFriendId = seatOccupant && !seatOccupant.isYou ? seatOccupant.id : null;
   const journalPages = useMemo(
@@ -158,16 +159,17 @@ export default function FriendsScreen() {
             onOpenFilm={setFilmDetailTarget}
             onOpenProfile={openProfile}
             onSelectOccupant={onSelectOccupant}
+            refreshKey={theaterRefresh}
           />
         ) : null}
 
-        {loading && journalPages.length === 0 ? (
-          <FeedSkeleton sections={2} cards={2} />
-        ) : null}
+        {!ready ? <HouseLights /> : null}
 
         {journalPages.length > 0 ? (
-          <FriendsJournal pages={journalPages} onOpenFilm={setFilmDetailTarget} onOpenProfile={openProfile} />
-        ) : !loading && hasFriends ? (
+          <Reveal>
+            <FriendsJournal pages={journalPages} onOpenFilm={setFilmDetailTarget} onOpenProfile={openProfile} />
+          </Reveal>
+        ) : ready && hasFriends ? (
           <EmptyState
             title={journalFriendId ? "Nothing from this seat" : "Nothing tonight"}
             body={
@@ -176,7 +178,7 @@ export default function FriendsScreen() {
                 : "When a friend rates a film 4★ or higher that you haven't seen, it lands here."
             }
           />
-        ) : !loading && !hasFriends ? (
+        ) : ready && !hasFriends ? (
           <EmptyState
             title="No friends yet"
             body="Add people and they take a seat. Films they loved that you haven't seen show up under the room."

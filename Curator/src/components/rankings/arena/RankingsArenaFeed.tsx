@@ -9,7 +9,6 @@ import {
   loadRankingsArenaFeed,
   type ArenaFilmRef,
   type EdgeOutCard,
-  type RankingsArenaFeed,
   type TasteMatchCard
 } from "../../../lib/rankingsArenaFeed";
 import { EMPTY_RANKINGS_ARENA_FEED } from "../../../lib/rankingsArenaTypes";
@@ -42,7 +41,15 @@ import {
   type PublishedRanking
 } from "../../../lib/publishedRankings";
 import { SHOW_DEV_FEATURES } from "../../../lib/betaFeatures";
-import type { ArenaFriendRef, RankWithFriendsPrompt, HotSeatCard } from "../../../lib/rankingsArenaTypes";
+import type {
+  ArenaFriendRef,
+  HotSeatCard,
+  RankingsArenaLoadResult,
+  RankWithFriendsPrompt
+} from "../../../lib/rankingsArenaTypes";
+import { useSavedState } from "../../../lib/savedState";
+import { HouseLights } from "../../HouseLights";
+import { Reveal } from "../../Reveal";
 import { addToTop10, reorderTop10 } from "../../../lib/userRankings";
 import type { RankingListType } from "../../../lib/rankingListTypes";
 import { showError, showToast } from "../../Toast";
@@ -100,6 +107,7 @@ function EdgeBannerCrop({
           contentFit="cover"
           source={{ uri }}
           style={[styles.edgeBannerImage, side === "left" ? styles.edgeBannerImageLeft : styles.edgeBannerImageRight]}
+          transition={220}
         />
       ) : (
         <View style={[styles.edgeBannerImage, styles.edgeBannerFallback]}>
@@ -141,7 +149,7 @@ function EdgeDuelPoster({
       ]}
     >
       {uri ? (
-        <Image source={{ uri }} style={[styles.edgePosterImage, { width, height }]} />
+        <Image source={{ uri }} style={[styles.edgePosterImage, { width, height }]} transition={220} />
       ) : (
         <View
           style={[
@@ -240,13 +248,13 @@ function ArenaSection({
   styles: ReturnType<typeof createStyles>;
 }) {
   return (
-    <View style={styles.section}>
+    <Reveal index={1} style={styles.section}>
       <View style={styles.sectionHeader}>
         <Text style={styles.sectionTitle}>{title}</Text>
         {subtitle ? <Text style={styles.sectionSubtitle}>{subtitle}</Text> : null}
       </View>
       {children}
-    </View>
+    </Reveal>
   );
 }
 
@@ -297,7 +305,7 @@ function PosterThumb({
       style={[styles.thumbWrap, { width }]}
     >
       {uri ? (
-        <Image source={{ uri }} style={[styles.thumb, { width, height }]} />
+        <Image source={{ uri }} style={[styles.thumb, { width, height }]} transition={220} />
       ) : (
         <View style={[styles.thumb, styles.thumbFallback, { width, height }]}>
           <Text style={styles.thumbFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -322,15 +330,15 @@ export function RankingsArenaFeed({
   const { colors } = useTheme();
   const { revision } = useMockData();
   const styles = useMemo(() => createStyles(colors), [colors]);
-  const [feed, setFeed] = useState<RankingsArenaFeed | null>(null);
-  const [backendReady, setBackendReady] = useState(true);
+  const [arena, saveArena] = useSavedState<RankingsArenaLoadResult | null>(user ? `rankingsFeed.${user.id}` : null, null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
   const [selectedMatch, setSelectedMatch] = useState<TasteMatchCard | null>(null);
   const [devFeaturedOpen, setDevFeaturedOpen] = useState(false);
-  const [publishedRankings, setPublishedRankings] = useState<PublishedRanking[]>([]);
   const [publishedSearchResults, setPublishedSearchResults] = useState<PublishedRanking[]>([]);
-  const [publishedReady, setPublishedReady] = useState(true);
+  const feed = arena?.feed ?? (loadError ? EMPTY_RANKINGS_ARENA_FEED : null);
+  const backendReady = arena?.backendReady ?? true;
+  const publishedRankings = arena?.published.rows ?? [];
+  const publishedReady = arena?.published.ready ?? true;
   const [rankingSearch, setRankingSearch] = useState("");
   const [selectedPublished, setSelectedPublished] = useState<PublishedRanking | null>(null);
   const [rankSession, setRankSession] = useState<RankWithFriendsPrompt | null>(null);
@@ -341,33 +349,21 @@ export function RankingsArenaFeed({
   const [promptResults, setPromptResults] = useState<Record<string, RankWithFriendsResult>>({});
   const [selectedPromptResult, setSelectedPromptResult] = useState<RankWithFriendsResult | null>(null);
 
-  const loadPublishedCatalog = useCallback(async () => {
-    const result = await getPublishedRankings();
-    setPublishedRankings(result.rows);
-    setPublishedReady(result.ready);
-  }, []);
-
   const load = useCallback(async () => {
     if (!user) {
       return;
     }
 
-    setLoading(true);
     try {
-      const [result] = await Promise.all([loadRankingsArenaFeed(user.id), loadPublishedCatalog()]);
-      setFeed(result.feed);
-      setBackendReady(result.backendReady);
+      saveArena(await loadRankingsArenaFeed(user.id));
       setLoadError(null);
     } catch (error) {
       // Not a setup problem: the backend answered with an error (or the network failed).
       const message = (error as Error).message;
       console.warn("Rankings arena load failed:", message);
-      setFeed(EMPTY_RANKINGS_ARENA_FEED);
       setLoadError(message);
-    } finally {
-      setLoading(false);
     }
-  }, [loadPublishedCatalog, user]);
+  }, [saveArena, user]);
 
   useEffect(() => {
     if (active) {
@@ -391,7 +387,6 @@ export function RankingsArenaFeed({
       void getPublishedRankings(query).then((result) => {
         if (!cancelled) {
           setPublishedSearchResults(result.rows);
-          setPublishedReady(result.ready);
         }
       });
     }, 300);
@@ -509,12 +504,8 @@ export function RankingsArenaFeed({
     return null;
   }
 
-  if (loading && !feed) {
-    return <Text style={styles.loading}>House lights...</Text>;
-  }
-
   if (!feed) {
-    return null;
+    return <HouseLights />;
   }
 
   const featuredPublished = getDailyFeaturedRankings(publishedRankings, feed.featuredRanking?.id);
@@ -522,7 +513,7 @@ export function RankingsArenaFeed({
 
   return (
     <View style={styles.feedContent}>
-      <View style={styles.pageTop}>
+      <Reveal style={styles.pageTop}>
         <View style={styles.searchRow}>
           <SearchField
             compact
@@ -619,7 +610,7 @@ export function RankingsArenaFeed({
             </View>
           </View>
         ) : null}
-      </View>
+      </Reveal>
 
       <ArenaSection
         title="Same house"
@@ -881,11 +872,6 @@ function createStyles(colors: ColorScheme) {
       fontSize: 14,
       lineHeight: 19
     },
-    loading: {
-      color: colors.muted,
-      fontSize: 13,
-      padding: spacing.lg
-    },
     pageTop: {
       gap: spacing.md
     },
@@ -1126,10 +1112,10 @@ function createStyles(colors: ColorScheme) {
       zIndex: 2
     },
     edgePosterImage: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     edgePosterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },
@@ -1261,10 +1247,10 @@ function createStyles(colors: ColorScheme) {
       position: "relative"
     },
     thumb: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     thumbFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

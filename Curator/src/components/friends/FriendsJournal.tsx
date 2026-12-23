@@ -125,9 +125,9 @@ function Still({
   return (
     <View style={[styles.bannerClip, { height }]}>
       {media.backdropUri ? (
-        <Image contentFit="cover" source={{ uri: media.backdropUri }} style={styles.banner} />
+        <Image contentFit="cover" source={{ uri: media.backdropUri }} style={styles.banner} transition={220} />
       ) : media.posterUri ? (
-        <Image blurRadius={12} contentFit="cover" source={{ uri: media.posterUri }} style={styles.banner} />
+        <Image blurRadius={12} contentFit="cover" source={{ uri: media.posterUri }} style={styles.banner} transition={220} />
       ) : (
         <View style={[styles.banner, styles.bannerFallback]} />
       )}
@@ -183,7 +183,7 @@ function OpeningSpread({
         <Still media={media} height={OPENING_HERO} fadeTo={media.lightRoom ? null : colors.background} styles={styles} />
         {media.posterUri ? (
           <View pointerEvents="none" style={styles.openingPoster}>
-            <Image source={{ uri: media.posterUri }} style={styles.posterImage} />
+            <Image source={{ uri: media.posterUri }} style={styles.posterImage} transition={220} />
           </View>
         ) : null}
       </Pressable>
@@ -247,7 +247,7 @@ function LetterEntry({
 
         <Pressable disabled={!media.film} onPress={() => media.film && onOpenFilm(media.film)}>
           {media.posterUri ? (
-            <Image source={{ uri: media.posterUri }} style={styles.letterSeal} />
+            <Image source={{ uri: media.posterUri }} style={styles.letterSeal} transition={220} />
           ) : (
             <View style={[styles.letterSeal, styles.bannerFallback]} />
           )}
@@ -276,7 +276,7 @@ function ClippingEntry({
     <View style={styles.clipping}>
       <Pressable disabled={!media.film} onPress={() => media.film && onOpenFilm(media.film)}>
         {media.posterUri ? (
-          <Image source={{ uri: media.posterUri }} style={styles.clipPoster} />
+          <Image source={{ uri: media.posterUri }} style={styles.clipPoster} transition={220} />
         ) : (
           <View style={[styles.clipPoster, styles.bannerFallback]} />
         )}
@@ -352,7 +352,7 @@ function StubEntry({
     <View style={styles.stub}>
       <Pressable disabled={!media.film} onPress={() => media.film && onOpenFilm(media.film)}>
         {media.posterUri ? (
-          <Image source={{ uri: media.posterUri }} style={styles.stubPoster} />
+          <Image source={{ uri: media.posterUri }} style={styles.stubPoster} transition={220} />
         ) : (
           <View style={[styles.stubPoster, styles.bannerFallback]} />
         )}

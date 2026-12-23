@@ -77,7 +77,7 @@ export function FeedTitleCard({
     >
       <Animated.View style={[styles.card, animatedStyle]}>
         {posterUri ? (
-          <Image source={{ uri: posterUri }} style={[styles.poster, { height }]} />
+          <Image source={{ uri: posterUri }} style={[styles.poster, { height }]} transition={220} />
         ) : (
           <View style={[styles.poster, styles.posterFallback, { height }]}>
             <Text style={styles.fallbackText}>No Poster</Text>
@@ -142,11 +142,11 @@ function createStyles(colors: ColorScheme, cardWidth: number) {
       width: cardWidth
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: FEED_POSTER_RADIUS,
       width: cardWidth
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

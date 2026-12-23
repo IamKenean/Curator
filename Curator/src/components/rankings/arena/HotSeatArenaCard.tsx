@@ -42,7 +42,7 @@ function ProgramPoster({
       style={styles.stripItem}
     >
       {uri ? (
-        <Image source={{ uri }} style={[styles.stripPoster, { width, height }]} />
+        <Image source={{ uri }} style={[styles.stripPoster, { width, height }]} transition={220} />
       ) : (
         <View style={[styles.stripPoster, styles.stripFallback, { width, height }]}>
           <Text style={styles.stripFallbackText}>{film.title.slice(0, 1)}</Text>
@@ -109,6 +109,7 @@ export function HotSeatArenaCard({ hotSeat, onPress, onOpenProfile, onOpenFilm }
             contentFit="cover"
             source={{ uri: stillUri }}
             style={styles.still}
+            transition={220}
           />
         ) : (
           <View style={[styles.still, styles.stillFallback]} />
@@ -256,10 +257,10 @@ function createStyles(colors: ColorScheme) {
       width: STRIP_POSTER_WIDTH
     },
     stripPoster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     stripFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

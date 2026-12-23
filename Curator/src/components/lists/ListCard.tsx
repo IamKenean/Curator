@@ -65,7 +65,7 @@ export function ListCard({ list, showOwner = false, onPress, onLongPress }: List
             return (
               <View key={`${entry.media_type}-${entry.id}`} style={styles.previewSlot}>
                 {uri ? (
-                  <Image source={{ uri }} style={styles.previewPoster} />
+                  <Image source={{ uri }} style={styles.previewPoster} transition={220} />
                 ) : (
                   <View style={[styles.previewPoster, styles.previewFallback]}>
                     <Text style={styles.previewFallbackText}>?</Text>
@@ -167,11 +167,11 @@ function createStyles(colors: ColorScheme) {
       overflow: "hidden"
     },
     previewPoster: {
-      backgroundColor: colors.border,
       height: posterHeight(PREVIEW_WIDTH),
       width: PREVIEW_WIDTH
     },
     previewFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

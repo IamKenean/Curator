@@ -3,7 +3,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { supabase } from "../lib/supabase";
 import { deleteMyAccount } from "../lib/account";
 import { clearNotificationStateForSignOut } from "../lib/notifications";
-import { invalidateUserRankingsCache, preloadUserRankings } from "../lib/rankingsPreload";
+import { preloadUserRankings } from "../lib/rankingsPreload";
+import { clearSavedState } from "../lib/savedState";
 import { clearPutMeOnNotificationStateForSignOut } from "../lib/putMeOnNotifications";
 import { unregisterPushToken } from "../lib/pushTokens";
 import type { UserProfile } from "../types";
@@ -28,7 +29,7 @@ async function clearLocalUserState(userId: string | undefined) {
   if (userId) {
     await clearPutMeOnNotificationStateForSignOut(userId);
   }
-  invalidateUserRankingsCache();
+  await clearSavedState();
 }
 
 export function AuthProvider({ children }: PropsWithChildren) {
@@ -98,7 +99,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
         void preloadUserRankings(nextSession.user.id);
       } else {
         setProfile(null);
-        invalidateUserRankingsCache();
+        void clearSavedState();
       }
     });
 

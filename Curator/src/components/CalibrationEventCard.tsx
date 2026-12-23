@@ -64,7 +64,7 @@ export function CalibrationEventCard({ event, onPress }: CalibrationEventCardPro
       style={({ pressed }) => [styles.entry, pressed && onPress && styles.entryPressed]}
     >
       {posterUri ? (
-        <Image source={{ uri: posterUri }} style={styles.poster} />
+        <Image source={{ uri: posterUri }} style={styles.poster} transition={220} />
       ) : (
         <View style={[styles.poster, styles.posterFallback]}>
           <Ionicons name="film-outline" size={16} color={colors.muted} />
@@ -114,12 +114,12 @@ function createStyles(colors: ColorScheme) {
       opacity: 0.7
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS,
       height: posterHeight(POSTER_WIDTH),
       width: POSTER_WIDTH
     },
     posterFallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },

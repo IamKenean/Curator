@@ -35,7 +35,8 @@ Run in the Supabase SQL editor, in order:
 18. `supabase/onboarding-swaps.sql` — first-run favorite picks, app-wide Put Me On, stranger film swaps
 19. `supabase/film-swap-week.sql` — Sun→Sun swap weeks + select partner picks into inbox
 20. `supabase/starter-friends.sql` — people with no friends get the most active users added for them
-21. `supabase/dev-film-swaps.sql` — **dev databases only**: leave/reset helpers behind the Put Me On "Swap dev" panel
+21. `supabase/daily-features.sql` — server-wide Top 3 titles, used when Rec of the Week has no submissions yet
+22. `supabase/dev-film-swaps.sql` — **dev databases only**: leave/reset helpers behind the Put Me On "Swap dev" panel
 
 Optional: `rec-of-week.sql`, `rec-of-week-still.sql` (existing Rec of the Week DBs), `notifications-realtime.sql`, and upgrade scripts for existing databases.
 

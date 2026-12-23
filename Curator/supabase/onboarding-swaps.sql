@@ -14,10 +14,13 @@ alter table public.put_me_on_requests drop constraint if exists put_me_on_reques
 alter table public.put_me_on_requests add constraint put_me_on_requests_audience_check
   check (audience in ('all_friends', 'selected', 'public'));
 
+-- security definer: the response count must skip RLS, because the responses read policy calls this
+-- function again (stack depth limit exceeded once a request has an answer).
 create or replace function public.can_view_put_me_on_request(viewer uuid, request public.put_me_on_requests)
 returns boolean
 language sql
 stable
+security definer set search_path = public
 as $$
   select
     viewer = request.owner_id
@@ -56,6 +59,29 @@ create policy "Users can respond to visible put me on requests"
         and public.can_view_put_me_on_request(auth.uid(), r)
     )
   );
+
+-- One answer per film per request. A trigger, because a policy that reads this table recurses.
+create or replace function public.refuse_duplicate_put_me_on_film()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if exists (
+    select 1 from public.put_me_on_responses
+    where request_id = new.request_id and tmdb_id = new.tmdb_id and media_type = new.media_type
+  ) then
+    raise exception 'Someone already put them on that film' using errcode = '23505';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists refuse_duplicate_put_me_on_film on public.put_me_on_responses;
+create trigger refuse_duplicate_put_me_on_film
+before insert on public.put_me_on_responses
+for each row execute function public.refuse_duplicate_put_me_on_film();
 
 -- Film Swaps --------------------------------------------------------------
 -- Two strangers are paired at random for a Sun→Sun week. Each selects partner

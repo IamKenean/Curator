@@ -22,7 +22,7 @@ import { SplashQuoteDevControls } from "../../src/components/SplashQuoteDevContr
 import { RankingsArenaFeed } from "../../src/components/rankings/arena/RankingsArenaFeed";
 import { RecommendationActionModal } from "../../src/components/RecommendationActionModal";
 import { Screen } from "../../src/components/Screen";
-import { FeedSkeleton } from "../../src/components/Skeletons";
+import { HouseLights } from "../../src/components/HouseLights";
 import { SHOW_LISTS_IN_BETA } from "../../src/lib/betaFeatures";
 import { getListsFeed, hydrateListEntries, type CuratorList } from "../../src/lib/curatorLists";
 import { formatComparison, formatStarRating } from "../../src/lib/ratings";
@@ -99,7 +99,9 @@ export default function HomeScreen() {
   const [friendCount, setFriendCount] = useState<number | null>(null);
   const [homeFeedBackendReady, setHomeFeedBackendReady] = useState(true);
   const [activeSubTab, setActiveSubTab] = useState<HomeSubTab>("Films");
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  // Until the feed is in, its sections would all claim to be empty.
+  const [feedLoaded, setFeedLoaded] = useState(false);
   const [selectedRecommendation, setSelectedRecommendation] = useState<HydratedRecommendation | null>(null);
   const [filmDetailTarget, setFilmDetailTarget] = useState<TmdbSearchResult | null>(null);
   const [synopsisTarget, setSynopsisTarget] = useState<TmdbSearchResult | null>(null);
@@ -126,6 +128,7 @@ export default function HomeScreen() {
         const snapshot = JSON.parse(raw) as HomeSnapshot;
         setInbox(snapshot.inbox);
         setFeed(snapshot.feed);
+        setFeedLoaded(true);
         setFriendCount(snapshot.friendCount);
       } catch {
         // Corrupt snapshot: the live load fills Home anyway.
@@ -157,6 +160,7 @@ export default function HomeScreen() {
   const inboxCardWidth = HOME_HIERARCHY_INBOX_WIDTH;
 
   const shouldDimFeed = friendCount === 0 && !mockDataEnabled && !loading;
+  const feedReady = feedLoaded || !loading;
   const hasFilmsContent =
     showUpdateNote ||
     showSwapCard ||
@@ -193,6 +197,10 @@ export default function HomeScreen() {
         // Brand new and nobody to follow yet: add the most active people so the feed has something in it.
         if (ids.length === 0 && !mockDataEnabled && (await addStarterFriendsOnce(user.id)) > 0) {
           ids = acceptedIds(await getFriendships(user.id));
+          // The feed below started loading before these friends existed.
+          void loadHomeFeed(user.id)
+            .then((result) => setFeed(result.feed))
+            .catch(() => undefined);
         }
         setFriendCount(ids.length);
         return ids;
@@ -216,6 +224,7 @@ export default function HomeScreen() {
       const feedPromise = loadHomeFeed(user.id).then((result) => {
         freshRef.current = true;
         setFeed(result.feed);
+        setFeedLoaded(true);
         setHomeFeedBackendReady(result.backendReady);
         return result;
       });
@@ -368,8 +377,8 @@ export default function HomeScreen() {
 
       {!homeFeedBackendReady ? <HomeFeedSetupBanner /> : null}
 
-      {loading && !hasFilmsContent ? (
-        <FeedSkeleton />
+      {!feedReady && !hasFilmsContent ? (
+        <HouseLights />
       ) : (
       <HomeHierarchyDemoProvider enabled>
       <View style={styles.feedSections}>
@@ -433,11 +442,15 @@ export default function HomeScreen() {
         ) : null}
       </HomeSection>
 
+      {!feedReady ? (
+        <HouseLights />
+      ) : (
       <DimmedFeedOverlay dimmed={shouldDimFeed}>
       <View style={styles.feedSections}>
 
       <HomeSection
         tone="archive"
+        revealIndex={0}
         title="In Friends' Top 10"
         subtitle="Films your friends hold in their personal canon."
         emptyMessage="No friends have ranked films yet."
@@ -456,6 +469,7 @@ export default function HomeScreen() {
 
       <HomeSection
         tone="archive"
+        revealIndex={1}
         title="Friends Rated Highly"
         subtitle="Loved in your network — not sent to you yet."
         emptyMessage="No high ratings from friends yet."
@@ -480,6 +494,7 @@ export default function HomeScreen() {
 
       <HomeSection
         tone="archive"
+        revealIndex={2}
         title="Popular This Week"
         subtitle="Trending on Curator."
         emptyMessage="Nothing trending yet."
@@ -498,6 +513,7 @@ export default function HomeScreen() {
 
       <HomeSection
         tone="archive"
+        revealIndex={3}
         title="New From Friends"
         subtitle="Recently watched or rated in your network."
         emptyMessage="No recent friend activity yet."
@@ -518,6 +534,7 @@ export default function HomeScreen() {
 
       <HomeSection
         tone="archive"
+        revealIndex={4}
         title="Friends With High Trust Scores"
         subtitle="Your best taste matches and their latest picks."
         emptyMessage="Rate more recommendations to build trust scores."
@@ -539,6 +556,7 @@ export default function HomeScreen() {
 
       <HomeSection
         tone="archive"
+        revealIndex={5}
         title="From People With High Trust Scores"
         subtitle="Platform-wide picks from trusted recommenders."
         emptyMessage="Not enough trust data yet."
@@ -557,6 +575,7 @@ export default function HomeScreen() {
 
       <HomeSection
         tone="archive"
+        revealIndex={6}
         title="From People With Your Taste"
         subtitle="Titles from users whose ratings match yours."
         emptyMessage="Rate a few titles to unlock taste matches."
@@ -581,6 +600,7 @@ export default function HomeScreen() {
 
       </View>
       </DimmedFeedOverlay>
+      )}
       </View>
       </HomeHierarchyDemoProvider>
       )}
@@ -603,7 +623,7 @@ export default function HomeScreen() {
         <View style={styles.tabPanel}>
           <CalibrationJournalPanel
             active={activeSubTab === "Journal"}
-            friendCount={friendCount ?? 0}
+            friendCount={friendCount}
             onInviteFriends={() => router.push("/(tabs)/friends")}
             onGoToInbox={() => setActiveSubTab("Films")}
             onOpenFilm={setFilmDetailTarget}

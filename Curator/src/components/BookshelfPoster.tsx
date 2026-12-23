@@ -23,7 +23,7 @@ export function BookshelfPoster({ tmdb, subtitle, meta, width }: BookshelfPoster
   return (
     <View style={[styles.card, { width }]}>
       {posterUri ? (
-        <Image source={{ uri: posterUri }} style={[styles.poster, { width, height }]} />
+        <Image source={{ uri: posterUri }} style={[styles.poster, { width, height }]} transition={220} />
       ) : (
         <View style={[styles.poster, styles.fallback, { width, height }]}>
           <Text style={styles.fallbackText}>No Poster</Text>
@@ -54,10 +54,10 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs
     },
     poster: {
-      backgroundColor: colors.border,
       borderRadius: POSTER_RADIUS
     },
     fallback: {
+      backgroundColor: colors.border,
       alignItems: "center",
       justifyContent: "center"
     },
