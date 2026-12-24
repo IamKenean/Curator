@@ -54,7 +54,7 @@ export default function ResetPasswordScreen() {
   }
 
   return (
-    <TheaterAuthFrame kicker="New password">
+    <TheaterAuthFrame>
       <TextField
         tone="line"
         label="New password"

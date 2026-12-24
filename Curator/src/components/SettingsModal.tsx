@@ -35,7 +35,7 @@ import { ContentSubTabs } from "./ContentSubTabs";
 import { showError, showToast } from "./Toast";
 
 /** Public. Also in docs/privacy.html and on the App Store support page. */
-const SUPPORT_EMAIL = "curator.support@gmail.com";
+const SUPPORT_EMAIL = "curatorapp.support@gmail.com";
 
 type SettingsModalProps = {
   visible: boolean;
@@ -450,6 +450,24 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
       <View style={styles.rowCopy}>
         <Text style={styles.rowTitle}>Who can see you</Text>
         <Text style={styles.rowHint}>{WHO_CAN_SEE_YOU} To stop someone, block them from their profile.</Text>
+      </View>
+
+      <View style={styles.row}>
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Blocked people</Text>
+          <Text style={styles.rowHint}>See who you blocked, and unblock them.</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open blocked people"
+          onPress={() => {
+            onClose();
+            router.push("/blocked" as Href);
+          }}
+          style={styles.smallButton}
+        >
+          <Text style={styles.smallButtonText}>Open</Text>
+        </Pressable>
       </View>
 
       <Pressable onPress={onSignOut} style={styles.signOutRow}>

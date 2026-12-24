@@ -1,6 +1,7 @@
 import { ActionSheetIOS, Alert } from "react-native";
 import { supabase } from "./supabase";
 import { showError } from "../components/Toast";
+import type { UserProfile } from "../types";
 
 export type ReportContentType =
   | "user"
@@ -43,6 +44,20 @@ export async function getBlockedUserIds(currentUserId: string): Promise<Set<stri
     return new Set();
   }
   return new Set((data ?? []).map((row) => row.blocked_id as string));
+}
+
+/** The people the current user has blocked, newest first. */
+export async function getBlockedPeople(currentUserId: string): Promise<UserProfile[]> {
+  const { data, error } = await supabase
+    .from("user_blocks")
+    .select("person:users!user_blocks_blocked_id_fkey(id, username, avatar_url, created_at)")
+    .eq("blocker_id", currentUserId)
+    .order("created_at", { ascending: false })
+    .returns<{ person: UserProfile | null }[]>();
+  if (error) {
+    throw new Error(error.message);
+  }
+  return data.flatMap((row) => row.person ?? []);
 }
 
 export async function reportContent(input: {

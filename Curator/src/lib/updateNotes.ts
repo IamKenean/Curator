@@ -1,7 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 
 /** Bump this when the next Curator drop should land in inbox again. */
-export const UPDATE_NOTES_VERSION = "2026-12-21-search-and-swaps";
+export const UPDATE_NOTES_VERSION = "2026-12-24-coming-soon";
 
 export type UpdateNote = {
   title: string;
@@ -9,35 +9,32 @@ export type UpdateNote = {
 };
 
 export const UPDATE_NOTES: UpdateNote[] = [
+  // TestFlight only: take this one out of the build that goes to App Review.
   {
-    title: "Search",
-    body: "Home has a Search tab now. Look up any film and see how many people were put on to it and how many top 10s it sits in."
+    title: "Coming soon to a phone near you",
+    body: "Curator is almost ready for its premiere on the App Store. You got in for the preview screening, so save your friends a seat."
   },
   {
-    title: "Put Me On",
-    body: "A quieter tab, split into This week and Requests. Requests read like lines from a script, and asking is calmer to write."
+    title: "Forgot your password?",
+    body: "Reset links work now. Ask for one on the sign-in screen and open it on your phone."
   },
   {
-    title: "Film swaps",
-    body: "Swaps end on your own Sunday, a quiet partner can be skipped after two days, and new picks show up where you expect them."
+    title: "Keeping it friendly",
+    body: "Tap the three dots to report a post. Settings has a list of people you blocked, in case you change your mind."
   },
   {
-    title: "Your profile",
-    body: "Pin stills from films you love and hold to change the layout. Collect lines from the splash screen, or request one."
+    title: "Your stills, uncovered",
+    body: "Hold a film in your Top 10 to hide its poster and let the still have the whole card."
   },
   {
-    title: "Notifications",
-    body: "Get a push when a friend puts you on or you're matched for a film swap."
-  },
-  {
-    title: "Faster all round",
-    body: "Home opens on what you saw last, Rankings loads quicker and posters stay cached."
+    title: "House lights",
+    body: "Pages open faster, with a small line to read while the reel loads."
   }
 ];
 
 export const UPDATE_NOTE_HOOK = "What's new";
 export const UPDATE_NOTE_LINE =
-  "Search on Home, a calmer Put Me On, smoother film swaps, profile stills and lines, and push notifications.";
+  "Curator is coming soon. Places, everyone.";
 
 function storageKey(userId: string) {
   return `curator.update_notes.seen.${userId}`;
