@@ -41,9 +41,28 @@ const appConfig: ExpoConfig = {
     infoPlist: {
       NSPhotoLibraryUsageDescription:
         "Curator uses your photo library so you can set a profile picture.",
-      NSUserNotificationUsageDescription:
-        "Curator sends alerts when friends recommend titles and when picks are still waiting in your inbox.",
       ITSAppUsesNonExemptEncryption: false
+    },
+    // Copied from the installed packages: Apple doesn't always read theirs.
+    privacyManifests: {
+      NSPrivacyAccessedAPITypes: [
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryFileTimestamp",
+          NSPrivacyAccessedAPITypeReasons: ["0A2A.1", "3B52.1", "C617.1"]
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryUserDefaults",
+          NSPrivacyAccessedAPITypeReasons: ["CA92.1"]
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategorySystemBootTime",
+          NSPrivacyAccessedAPITypeReasons: ["35F9.1"]
+        },
+        {
+          NSPrivacyAccessedAPIType: "NSPrivacyAccessedAPICategoryDiskSpace",
+          NSPrivacyAccessedAPITypeReasons: ["85F4.1", "E174.1"]
+        }
+      ]
     }
   },
   plugins: [
@@ -71,7 +90,9 @@ const appConfig: ExpoConfig = {
     [
       "expo-image-picker",
       {
-        photosPermission: "Allow Curator to access your photos to set a profile picture."
+        photosPermission: "Allow Curator to access your photos to set a profile picture.",
+        cameraPermission: false,
+        microphonePermission: false
       }
     ],
     [

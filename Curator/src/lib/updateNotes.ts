@@ -9,11 +9,6 @@ export type UpdateNote = {
 };
 
 export const UPDATE_NOTES: UpdateNote[] = [
-  // TestFlight only: take this one out of the build that goes to App Review.
-  {
-    title: "Coming soon to a phone near you",
-    body: "Curator is almost ready for its premiere on the App Store. You got in for the preview screening, so save your friends a seat."
-  },
   {
     title: "Forgot your password?",
     body: "Reset links work now. Ask for one on the sign-in screen and open it on your phone."
@@ -34,7 +29,7 @@ export const UPDATE_NOTES: UpdateNote[] = [
 
 export const UPDATE_NOTE_HOOK = "What's new";
 export const UPDATE_NOTE_LINE =
-  "Curator is coming soon. Places, everyone.";
+  "Password resets, reporting and blocking, and faster pages.";
 
 function storageKey(userId: string) {
   return `curator.update_notes.seen.${userId}`;
