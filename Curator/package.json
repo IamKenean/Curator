@@ -16,6 +16,7 @@
     "eas:build:submit": "npx eas-cli build --platform ios --profile production --auto-submit",
     "postinstall": "patch-package",
     "test:lines": "node scripts/splash-pick-test.mjs",
+    "test:password": "node scripts/weak-password-test.mjs",
     "test:db": "node supabase/tests/db-test.mjs",
     "db:local:start": "npx --yes supabase@3.7.0 start",
     "db:local:stop": "npx --yes supabase@3.7.0 stop",

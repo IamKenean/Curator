@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
 import { env } from "./env";
 import { supabase } from "./supabase";
+import { weakPasswordMessage } from "./weakPassword";
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MIN_USERNAME_LENGTH = 2;
@@ -130,6 +131,11 @@ export function getAuthErrorMessage(message: string, flow: "signin" | "signup" |
     return "Can't reach the server. Check your internet and try again.";
   }
 
+  const weak = flow === "signin" ? null : weakPasswordMessage(message);
+  if (weak) {
+    return weak;
+  }
+
   if (flow === "signup") {
     return "Couldn't create that account. Try a different username, or sign in if you already have one.";
   }
@@ -141,5 +147,9 @@ export function getAuthErrorMessage(message: string, flow: "signin" | "signup" |
     return "Couldn't update the password. Request a new reset link and try again.";
   }
 
-  return "Can't sign in with those details. If you just created an account, check your email.";
+  if (lower.includes("email not confirmed")) {
+    return "Confirm your account first. Check your email for the link.";
+  }
+
+  return "That email and password don't match an account. Try again, or tap Forgot password.";
 }
