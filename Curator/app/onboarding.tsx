@@ -10,6 +10,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   useWindowDimensions,
   View
 } from "react-native";
@@ -80,6 +81,7 @@ export default function OnboardingScreen() {
   const [referrerQuery, setReferrerQuery] = useState("");
   const [referrerResults, setReferrerResults] = useState<UserProfile[]>([]);
   const [referrer, setReferrer] = useState<UserProfile | null>(null);
+  const [introduce, setIntroduce] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dealing, setDealing] = useState(false);
 
@@ -208,19 +210,19 @@ export default function OnboardingScreen() {
     setPicks((current) => current.filter((pick) => filmKey(pick) !== filmKey(item)));
   }
 
-  async function finish(withReferrer: UserProfile | null) {
+  async function finish() {
     if (!user || saving) {
       return;
     }
 
     setSaving(true);
     try {
-      const result = await completeOnboarding({ userId: user.id, picks, referrer: withReferrer });
+      const result = await completeOnboarding({ userId: user.id, picks, referrer, introduce });
       await refreshProfile();
-      if (withReferrer && result.referrerAdded) {
-        showToast("You're in", `You and @${withReferrer.username} are now friends.`);
+      if (referrer && result.referrerAdded) {
+        showToast("You're in", `You and @${referrer.username} are now friends.`);
       }
-      // Home, so starter friends are added and the feed fills on first open.
+      // Home, so the feed fills on first open (with starter friends if they said yes).
       router.replace("/(tabs)" as Href);
     } catch (error) {
       showError("Could not finish setup", (error as Error).message);
@@ -486,10 +488,28 @@ export default function OnboardingScreen() {
         </ScrollView>
 
         <View style={styles.footer}>
+          <View style={styles.introduce}>
+            <View style={styles.introduceCopy}>
+              <Text style={styles.introduceTitle}>Introduce me</Text>
+              <Text style={styles.introduceBody}>
+                {introduce
+                  ? "Everyone on Curator sees your username and three films in a request for picks. You swap films with a stranger, and get a few active people as friends if you have none."
+                  : "No public request, no film swap, no added friends. You can do each one later."}
+              </Text>
+            </View>
+            <Switch
+              accessibilityLabel="Introduce me to people on Curator"
+              value={introduce}
+              disabled={saving}
+              onValueChange={setIntroduce}
+              trackColor={{ false: colors.border, true: colors.accent }}
+              thumbColor={colors.text}
+            />
+          </View>
           <Pressable
             accessibilityRole="button"
             disabled={saving}
-            onPress={() => void finish(referrer)}
+            onPress={() => void finish()}
             style={({ pressed }) => [
               styles.bwBtn,
               styles.bwBtnPrimary,
@@ -501,11 +521,6 @@ export default function OnboardingScreen() {
               {saving ? "Setting up..." : referrer ? "Add & finish" : "Finish"}
             </Text>
           </Pressable>
-          {!referrer ? (
-            <Pressable disabled={saving} hitSlop={8} onPress={() => void finish(null)} style={styles.secondary}>
-              <Text style={styles.secondaryText}>Skip</Text>
-            </Pressable>
-          ) : null}
         </View>
       </SafeAreaView>
     );
@@ -882,14 +897,25 @@ function createStyles(colors: ColorScheme) {
       color: colors.muted,
       fontSize: 15
     },
-    secondary: {
+    introduce: {
       alignItems: "center",
-      paddingVertical: spacing.sm
+      flexDirection: "row",
+      gap: spacing.md,
+      paddingBottom: spacing.md
     },
-    secondaryText: {
+    introduceCopy: {
+      flex: 1,
+      gap: spacing.xs
+    },
+    introduceTitle: {
       ...type.uiMedium,
+      color: colors.text,
+      fontSize: 16
+    },
+    introduceBody: {
       color: colors.muted,
-      fontSize: 14
+      fontSize: 13,
+      lineHeight: 18
     },
     referrerContent: {
       gap: spacing.lg,

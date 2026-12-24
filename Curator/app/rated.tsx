@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../src/components/AppText";
 import { TextAction } from "../src/components/TextAction";
 import { EmptyState } from "../src/components/EmptyState";
+import { ReportButton } from "../src/components/ReportButton";
 import { PosterCard } from "../src/components/PosterCard";
 import { HouseLights } from "../src/components/HouseLights";
 import { Reveal } from "../src/components/Reveal";
@@ -39,7 +40,21 @@ function RatedRecommendationCard({ item, styles }: { item: UserRatedItem; styles
         ) : (
           <Text style={styles.sender}>From @{item.from_user?.username ?? "Unknown"}</Text>
         )}
-        {item.reason ? <Text style={styles.reason}>“{item.reason}”</Text> : null}
+        {item.reason ? (
+          <View style={styles.noteRow}>
+            <Text style={[styles.reason, styles.noteText]}>“{item.reason}”</Text>
+            {item.from_user ? (
+              <ReportButton
+                userId={item.from_user.id}
+                username={item.from_user.username}
+                contentType="recommendation"
+                contentId={item.id}
+                excerpt={item.reason}
+                noun="note"
+              />
+            ) : null}
+          </View>
+        ) : null}
         {!isSelf && item.estimated_rating ? (
           <Text style={styles.estimate}>Their estimate: {formatStarRating(item.estimated_rating)} ★</Text>
         ) : null}
@@ -227,6 +242,14 @@ function createStyles(colors: ColorScheme) {
     ...type.uiMedium,
     color: colors.text,
     fontSize: 16
+  },
+  noteRow: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    gap: spacing.sm
+  },
+  noteText: {
+    flex: 1
   },
   reason: {
     ...type.quote,

@@ -2,7 +2,15 @@ import { ActionSheetIOS, Alert } from "react-native";
 import { supabase } from "./supabase";
 import { showError } from "../components/Toast";
 
-export type ReportContentType = "user" | "put_me_on_request" | "review" | "recommendation" | "list" | "ranking";
+export type ReportContentType =
+  | "user"
+  | "put_me_on_request"
+  | "review"
+  | "recommendation"
+  | "list"
+  | "ranking"
+  | "weekly_pick"
+  | "swap";
 export type ReportReason = "spam" | "harassment" | "hate" | "sexual" | "violence" | "other";
 
 const REASONS: { reason: ReportReason; label: string }[] = [

@@ -41,6 +41,7 @@ function ThemedStack() {
       <Stack.Screen name="sent" options={{ headerShown: false }} />
       <Stack.Screen name="rated" options={{ headerShown: false }} />
       <Stack.Screen name="lines" options={{ headerShown: false }} />
+      <Stack.Screen name="credits" options={{ headerShown: false }} />
       <Stack.Screen name="responses" options={{ headerShown: false }} />
       <Stack.Screen name="category/[slug]" options={{ headerShown: false }} />
       <Stack.Screen name="list/[id]" options={{ headerShown: false }} />

@@ -27,7 +27,7 @@ const ORDER = [
   "instant-friends.sql", "onboarding-swaps.sql", "film-swap-week.sql",
   "delete-account.sql", "moderation.sql", "push-notifications.sql", "film-swap-fixes.sql", "profile-backdrops.sql",
   "quote-requests.sql", "title-search.sql", "starter-friends.sql", "daily-features.sql", "lock-down-rpcs.sql",
-  "dev-film-swaps.sql"
+  "release-hardening.sql", "report-alerts.sql", "dev-film-swaps.sql"
 ];
 
 function supabaseCli(args, opts = {}) {

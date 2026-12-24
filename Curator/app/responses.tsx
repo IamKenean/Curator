@@ -4,6 +4,7 @@ import { StyleSheet, View } from "react-native";
 import { Text } from "../src/components/AppText";
 import { TextAction } from "../src/components/TextAction";
 import { EmptyState } from "../src/components/EmptyState";
+import { ReportButton } from "../src/components/ReportButton";
 import { PosterCard } from "../src/components/PosterCard";
 import { HouseLights } from "../src/components/HouseLights";
 import { Reveal } from "../src/components/Reveal";
@@ -47,7 +48,19 @@ function ResponseCard({ item, styles }: { item: RatedRecommendation; styles: Res
           Their rating: {formatStarRating(actual)} ★ {item.rating?.is_favorite ? "♥" : ""}
         </Text>
       )}
-      {item.rating?.notes ? <Text style={styles.notes}>“{item.rating.notes}”</Text> : null}
+      {item.rating?.notes ? (
+        <View style={styles.noteRow}>
+          <Text style={[styles.notes, styles.noteText]}>“{item.rating.notes}”</Text>
+          <ReportButton
+            userId={item.to_user_id}
+            username={item.to_user?.username ?? "unknown"}
+            contentType="review"
+            contentId={item.id}
+            excerpt={item.rating.notes}
+            noun="note"
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -209,6 +222,14 @@ function createStyles(colors: ColorScheme) {
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: spacing.sm,
     paddingVertical: spacing.md
+  },
+  noteRow: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    gap: spacing.sm
+  },
+  noteText: {
+    flex: 1
   },
   friend: {
     ...type.uiMedium,

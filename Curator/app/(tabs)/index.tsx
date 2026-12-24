@@ -110,7 +110,9 @@ export default function HomeScreen() {
   const [swapQueued, setSwapQueued] = useState(false);
   const [swapPaused, setSwapPaused] = useState(false);
   const [swapSheetOpen, setSwapSheetOpen] = useState(false);
-  const showSwapCard = inboxSwap != null || swapQueued || swapPaused;
+  // Finished setup without saved picks: they said no to a swap then, but can join from here.
+  const canJoinSwap = swapPaused || Boolean(profile?.onboarded_at && !hasSwapPicks);
+  const showSwapCard = inboxSwap != null || swapQueued || canJoinSwap;
   // True once this session's own load has filled the inbox/feed; the saved snapshot must not overwrite it.
   const freshRef = useRef(false);
 
@@ -194,8 +196,8 @@ export default function HomeScreen() {
           .map((friendship) => (friendship.user_id === user.id ? friendship.friend_id : friendship.user_id));
       const friendIdsPromise = getFriendships(user.id).then(async (friendships) => {
         let ids = acceptedIds(friendships);
-        // Brand new and nobody to follow yet: add the most active people so the feed has something in it.
-        if (ids.length === 0 && !mockDataEnabled && (await addStarterFriendsOnce(user.id)) > 0) {
+        // Brand new, said yes to being introduced (that saves swap picks), and nobody to follow yet: add the most active people so the feed has something in it.
+        if (ids.length === 0 && hasSwapPicks && !mockDataEnabled && (await addStarterFriendsOnce(user.id)) > 0) {
           ids = acceptedIds(await getFriendships(user.id));
           // The feed below started loading before these friends existed.
           void loadHomeFeed(user.id)
@@ -293,7 +295,7 @@ export default function HomeScreen() {
   }
 
   function handleSwapCardPress() {
-    if (swapPaused) {
+    if (canJoinSwap) {
       handleJoinSwap();
       return;
     }
@@ -416,7 +418,7 @@ export default function HomeScreen() {
                   <View style={styles.inboxItem}>
                     <FilmSwapInboxCard
                       swap={inboxSwap}
-                      joinable={swapPaused}
+                      joinable={canJoinSwap}
                       myPicks={profile?.swap_picks ?? []}
                       width={inboxCardWidth}
                       onPress={handleSwapCardPress}
@@ -660,6 +662,10 @@ export default function HomeScreen() {
           onChanged={() => {
             void load();
           }}
+          onBlocked={() => {
+            setSwapSheetOpen(false);
+            void load();
+          }}
         />
       ) : null}
 
@@ -668,6 +674,10 @@ export default function HomeScreen() {
         recommendation={selectedRecommendation}
         tmdb={selectedRecommendation?.tmdb}
         onClose={closeRecommendationSheet}
+        onBlocked={() => {
+          closeRecommendationSheet();
+          void load();
+        }}
         onWatchLater={() => {
           void handleWatchLater();
         }}

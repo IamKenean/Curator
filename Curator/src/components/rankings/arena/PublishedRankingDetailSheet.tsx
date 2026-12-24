@@ -5,15 +5,17 @@ import type { PublishedRanking } from "../../../lib/publishedRankings";
 import { useTheme } from "../../../providers/ThemeProvider";
 import type { ColorScheme } from "../../../theme/colorSchemes";
 import { spacing, type } from "../../../theme";
+import { ReportButton } from "../../ReportButton";
 import { PUBLISHED_POSTER, RankingPosterStrip } from "../RankingPosterStrip";
 
 type PublishedRankingDetailSheetProps = {
   ranking: PublishedRanking | null;
   visible: boolean;
   onClose: () => void;
+  onBlocked: () => void;
 };
 
-export function PublishedRankingDetailSheet({ ranking, visible, onClose }: PublishedRankingDetailSheetProps) {
+export function PublishedRankingDetailSheet({ ranking, visible, onClose, onBlocked }: PublishedRankingDetailSheetProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
 
@@ -33,6 +35,15 @@ export function PublishedRankingDetailSheet({ ranking, visible, onClose }: Publi
               </Text>
               <Text style={styles.meta}>@{ranking.username}</Text>
             </View>
+            <ReportButton
+              userId={ranking.user_id}
+              username={ranking.username}
+              contentType="ranking"
+              contentId={ranking.id}
+              excerpt={ranking.title}
+              noun="ranking"
+              onBlocked={onBlocked}
+            />
             <Pressable hitSlop={8} onPress={onClose}>
               <Text style={styles.close}>Close</Text>
             </Pressable>
@@ -69,7 +80,7 @@ function createStyles(colors: ColorScheme) {
       borderBottomColor: colors.border,
       borderBottomWidth: StyleSheet.hairlineWidth,
       flexDirection: "row",
-      gap: spacing.sm,
+      gap: spacing.md,
       justifyContent: "space-between",
       paddingHorizontal: spacing.lg,
       paddingVertical: spacing.md

@@ -1,6 +1,7 @@
 import { averagePredictionAccuracy } from "./ratings";
 import { getTrustScoreSnapshot, insertCalibrationEvents } from "./calibrationEvents";
 import { respondToFilmSwapFromInbox } from "./filmSwaps";
+import { getBlockedUserIds } from "./moderation";
 import { cancelRecommendationReminder } from "./notifications";
 import { getTmdbTitle } from "./tmdb";
 import { upsertTitleRating } from "./titleRatings";
@@ -108,21 +109,33 @@ export async function sendRecommendation(input: {
 }
 
 export async function getIncomingPendingRecommendations(currentUserId: string): Promise<Recommendation[]> {
-  const { data, error } = await supabase
-    .from("recommendations")
-    .select("*")
-    .eq("to_user_id", currentUserId)
-    .eq("status", "pending")
-    .order("created_at", { ascending: false });
+  const [{ data, error }, blockedIds] = await Promise.all([
+    supabase
+      .from("recommendations")
+      .select("*")
+      .eq("to_user_id", currentUserId)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false }),
+    getBlockedUserIds(currentUserId)
+  ]);
 
   if (error) {
     throw error;
   }
 
-  return hydrateRecommendationUsers((data ?? []) as Recommendation[]);
+  return hydrateRecommendationUsers(
+    ((data ?? []) as Recommendation[]).filter((recommendation) => !blockedIds.has(recommendation.from_user_id))
+  );
 }
 
 export async function getRecommendationStats(currentUserId: string) {
+  // Counted on the server: read from here, someone else's profile only shows recs between you two.
+  const { data: totals, error } = await supabase.rpc("get_profile_stats", { p_user_id: currentUserId });
+  if (!error && totals?.[0]) {
+    return totals[0] as { sent: number; rated: number; responses: number };
+  }
+
+  // Servers without release-hardening.sql.
   const [sent, responses, rated] = await Promise.all([
     supabase.from("recommendations").select("id", { count: "exact", head: true }).eq("from_user_id", currentUserId),
     supabase
@@ -155,7 +168,9 @@ export async function markRecommendationWatchedAndRate(input: {
   isFavorite?: boolean;
 }): Promise<CalibrationRatingSummary | null> {
   const trimmedNotes = input.notes?.trim();
-  const notes = trimmedNotes ? trimmedNotes.slice(0, 500) : null;
+  let notes = trimmedNotes ? trimmedNotes.slice(0, 500) : null;
+  let stars = input.stars;
+  let isFavorite = Boolean(input.isFavorite);
 
   const trustBeforeSnapshot = await getTrustScoreSnapshot(
     input.currentUserId,
@@ -165,13 +180,27 @@ export async function markRecommendationWatchedAndRate(input: {
   const { error: ratingError } = await supabase.from("ratings").insert({
     recommendation_id: input.recommendation.id,
     user_id: input.currentUserId,
-    rating_value: input.stars,
+    rating_value: stars,
     notes,
-    is_favorite: Boolean(input.isFavorite)
+    is_favorite: isFavorite
   });
 
   if (ratingError) {
-    throw ratingError;
+    // Saved on an earlier try whose reply never arrived: finish with what was saved.
+    const { data: saved } =
+      ratingError.code === "23505"
+        ? await supabase
+            .from("ratings")
+            .select("rating_value, notes, is_favorite")
+            .eq("recommendation_id", input.recommendation.id)
+            .maybeSingle()
+        : { data: null };
+    if (!saved) {
+      throw ratingError;
+    }
+    stars = Number(saved.rating_value);
+    notes = saved.notes;
+    isFavorite = saved.is_favorite;
   }
 
   const { error: updateError } = await supabase
@@ -196,8 +225,8 @@ export async function markRecommendationWatchedAndRate(input: {
 
   try {
     await upsertTitleRating(input.currentUserId, tmdb, {
-      stars: input.stars,
-      isFavorite: input.isFavorite,
+      stars,
+      isFavorite,
       source: "rec"
     });
   } catch {
@@ -205,7 +234,7 @@ export async function markRecommendationWatchedAndRate(input: {
   }
 
   if (input.recommendation.film_swap_id) {
-    await respondToFilmSwapFromInbox(input.recommendation.film_swap_id, tmdb, "rated", input.stars);
+    await respondToFilmSwapFromInbox(input.recommendation.film_swap_id, tmdb, "rated", stars);
   }
 
   await recalculateTrustScore(input.currentUserId, input.recommendation.from_user_id);
@@ -218,9 +247,9 @@ export async function markRecommendationWatchedAndRate(input: {
 
   return insertCalibrationEvents({
     recommendation: input.recommendation,
-    actualRating: input.stars,
+    actualRating: stars,
     notes,
-    isFavorite: Boolean(input.isFavorite),
+    isFavorite,
     recipientId: input.currentUserId,
     senderId: input.recommendation.from_user_id,
     trustBefore: trustBeforeSnapshot?.score ?? null,

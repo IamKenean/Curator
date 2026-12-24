@@ -275,6 +275,10 @@ export default function CategoryScreen() {
         recommendation={selectedRecommendation}
         tmdb={selectedRecommendation?.tmdb}
         onClose={closeRecommendationSheet}
+        onBlocked={() => {
+          closeRecommendationSheet();
+          void load();
+        }}
         onWatchLater={closeRecommendationSheet}
         onSubmitRating={async (input) => {
           if (selectedRecommendation) {

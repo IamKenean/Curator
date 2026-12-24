@@ -3,6 +3,13 @@ import { getBlockedUserIds } from "./moderation";
 import { supabase } from "./supabase";
 import type { Friendship, UserProfile } from "../types";
 
+/** docs/privacy.html, published as index.html on the gh-pages branch. */
+export const PRIVACY_URL = "https://iamkenean.github.io/Curator/";
+
+/** Shown at sign-up and in Settings. Keep it true: it describes the read policies and instant-friends.sql. */
+export const WHO_CAN_SEE_YOU =
+  "Everyone on Curator can see your profile. Anyone can add you as a friend without asking, and friends see your ratings, notes and rankings.";
+
 export async function getUserProfile(userId: string): Promise<UserProfile | null> {
   const { data, error } = await supabase.from("users").select("*").eq("id", userId).maybeSingle();
 
@@ -145,6 +152,11 @@ export function getFriendshipState(friendships: Friendship[], currentUserId: str
 }
 
 const STARTER_FRIENDS_KEY = "curator.starterFriends.v1.";
+
+/** They said no to being introduced at setup: never add starter friends for them. */
+export async function skipStarterFriends(userId: string) {
+  await AsyncStorage.setItem(`${STARTER_FRIENDS_KEY}${userId}`, "1").catch(() => undefined);
+}
 
 /**
  * First run with no friends: adds the most active people on Curator, once per account,

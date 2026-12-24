@@ -5,7 +5,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, type Href } from "expo-router";
 import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
-import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Linking, Modal, Pressable, ScrollView, StyleSheet, Switch, TextInput, View } from "react-native";
 import { Text } from "./AppText";
 import { updateUserProfile, uploadProfileAvatar } from "../lib/profile";
 import { importLetterboxdRatings, type LetterboxdImportSummary } from "../lib/letterboxdImport";
@@ -21,6 +21,7 @@ import {
 } from "../lib/posterPalette";
 import { DEFAULT_APP_THEME_ID, getFeaturedAppThemes, getPremadeAppTheme, swatchesForAppTheme } from "../lib/premadeAppThemes";
 import { getFeaturedPremadeThemes, premadeAsSearchResult } from "../lib/premadePosterThemes";
+import { PRIVACY_URL, WHO_CAN_SEE_YOU } from "../lib/social";
 import { requestSplashReplay } from "../lib/splashReplay";
 import { useAuth } from "../providers/AuthProvider";
 import { useTheme } from "../providers/ThemeProvider";
@@ -32,6 +33,9 @@ import { RequestLineSheet } from "./RequestLineSheet";
 import { SplashCustomizeSettings } from "./SplashCustomizeSettings";
 import { ContentSubTabs } from "./ContentSubTabs";
 import { showError, showToast } from "./Toast";
+
+/** Public. Also in docs/privacy.html and on the App Store support page. */
+const SUPPORT_EMAIL = "curator.support@gmail.com";
 
 type SettingsModalProps = {
   visible: boolean;
@@ -443,6 +447,11 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
         </Pressable>
       ) : null}
 
+      <View style={styles.rowCopy}>
+        <Text style={styles.rowTitle}>Who can see you</Text>
+        <Text style={styles.rowHint}>{WHO_CAN_SEE_YOU} To stop someone, block them from their profile.</Text>
+      </View>
+
       <Pressable onPress={onSignOut} style={styles.signOutRow}>
         <Ionicons name="log-out-outline" size={18} color={colors.accent} />
         <Text style={styles.signOutText}>Sign out</Text>
@@ -461,6 +470,60 @@ export function SettingsModal({ visible, onClose, onSignOut }: SettingsModalProp
         )}
         <Text style={styles.deleteAccountText}>{deletingAccount ? "Deleting account" : "Delete account"}</Text>
       </Pressable>
+
+      <View style={styles.row}>
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Contact us</Text>
+          <Text selectable style={styles.rowHint}>
+            {SUPPORT_EMAIL}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Email ${SUPPORT_EMAIL}`}
+          onPress={() =>
+            void Linking.openURL(`mailto:${SUPPORT_EMAIL}`).catch(() =>
+              showError("No email app found", `Write to ${SUPPORT_EMAIL} from any email account.`)
+            )
+          }
+          style={styles.smallButton}
+        >
+          <Text style={styles.smallButtonText}>Email</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.row}>
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Privacy policy</Text>
+          <Text style={styles.rowHint}>What we collect, who sees it, and how to delete it.</Text>
+        </View>
+        <Pressable
+          accessibilityRole="link"
+          accessibilityLabel="Open the privacy policy"
+          onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => undefined)}
+          style={styles.smallButton}
+        >
+          <Text style={styles.smallButtonText}>Open</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.row}>
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>Credits</Text>
+          <Text style={styles.rowHint}>Where the film data and images come from.</Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Open credits"
+          onPress={() => {
+            onClose();
+            router.push("/credits" as Href);
+          }}
+          style={styles.smallButton}
+        >
+          <Text style={styles.smallButtonText}>Open</Text>
+        </Pressable>
+      </View>
     </View>
   );
 

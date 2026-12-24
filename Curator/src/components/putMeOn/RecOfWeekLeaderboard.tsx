@@ -23,6 +23,7 @@ import { BackdropStillSheet } from "../BackdropStillSheet";
 import { HouseLights } from "../HouseLights";
 import { RankNumber } from "../RankNumber";
 import { Reveal } from "../Reveal";
+import { ReportButton } from "../ReportButton";
 import { showError, showToast } from "../Toast";
 
 function isRecOfWeekLeader(entry: RecOfWeekEntry): boolean {
@@ -43,6 +44,8 @@ type RecOfWeekLeaderboardProps = {
   onVote: (submissionId: string) => Promise<void>;
   onPostPick: () => void;
   onOpenFilm: (tmdb: TmdbSearchResult) => void;
+  /** Called after the viewer blocks someone from a report. */
+  onBlocked: () => void;
 };
 
 export function RecOfWeekLeaderboard({
@@ -51,7 +54,8 @@ export function RecOfWeekLeaderboard({
   voting,
   onVote,
   onPostPick,
-  onOpenFilm
+  onOpenFilm,
+  onBlocked
 }: RecOfWeekLeaderboardProps) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -142,6 +146,7 @@ export function RecOfWeekLeaderboard({
                   votingEnabled={board.votingEnabled}
                   onVote={() => void onVote(entry.submissionId)}
                   onOpenFilm={() => onOpenFilm(entry.tmdb)}
+                  onBlocked={onBlocked}
                   styles={styles}
                   colors={colors}
                 />
@@ -154,6 +159,7 @@ export function RecOfWeekLeaderboard({
                   votingEnabled={board.votingEnabled}
                   onVote={() => void onVote(entry.submissionId)}
                   onOpenFilm={() => onOpenFilm(entry.tmdb)}
+                  onBlocked={onBlocked}
                   styles={styles}
                   colors={colors}
                 />
@@ -171,6 +177,7 @@ export function RecOfWeekLeaderboard({
         onClose={() => setViewAllOpen(false)}
         onVote={onVote}
         onOpenFilm={onOpenFilm}
+        onBlocked={onBlocked}
       />
     </>
   );
@@ -183,6 +190,7 @@ function RecOfWeekLeaderCard({
   votingEnabled,
   onVote,
   onOpenFilm,
+  onBlocked,
   styles,
   colors
 }: {
@@ -192,6 +200,7 @@ function RecOfWeekLeaderCard({
   votingEnabled: boolean;
   onVote: () => void;
   onOpenFilm: () => void;
+  onBlocked: () => void;
   styles: ReturnType<typeof createStyles>;
   colors: ColorScheme;
 }) {
@@ -356,6 +365,17 @@ function RecOfWeekLeaderCard({
           <Text numberOfLines={1} style={styles.leaderSenderMeta}>
             {entry.isOwnSubmission ? "Your pick" : `@${entry.user.username}`}
           </Text>
+          {entry.isDailyDefault ? null : (
+            <ReportButton
+              userId={entry.user.id}
+              username={entry.user.username}
+              contentType="weekly_pick"
+              contentId={entry.submissionId}
+              excerpt={[entry.tmdb.title, entry.pitch].filter(Boolean).join(": ")}
+              noun="pick"
+              onBlocked={onBlocked}
+            />
+          )}
         </View>
         {entry.pitch ? (
           <Text numberOfLines={2} style={styles.leaderPitch}>
@@ -404,6 +424,7 @@ function RecOfWeekRow({
   votingEnabled,
   onVote,
   onOpenFilm,
+  onBlocked,
   styles,
   colors
 }: {
@@ -413,6 +434,7 @@ function RecOfWeekRow({
   votingEnabled: boolean;
   onVote: () => void;
   onOpenFilm: () => void;
+  onBlocked: () => void;
   styles: ReturnType<typeof createStyles>;
   colors: ColorScheme;
 }) {
@@ -464,6 +486,17 @@ function RecOfWeekRow({
           ) : null}
         </View>
       </Pressable>
+      {entry.isDailyDefault ? null : (
+        <ReportButton
+          userId={entry.user.id}
+          username={entry.user.username}
+          contentType="weekly_pick"
+          contentId={entry.submissionId}
+          excerpt={[entry.tmdb.title, entry.pitch].filter(Boolean).join(": ")}
+          noun="pick"
+          onBlocked={onBlocked}
+        />
+      )}
       <View style={styles.voteBlock}>
         {entry.voteCount === 0 || entry.isDailyDefault ? null : (
           <Text style={styles.voteCount}>{entry.voteCount}</Text>
@@ -493,7 +526,8 @@ function RecOfWeekViewAllModal({
   voting,
   onClose,
   onVote,
-  onOpenFilm
+  onOpenFilm,
+  onBlocked
 }: {
   visible: boolean;
   board: RecOfWeekBoard;
@@ -502,6 +536,7 @@ function RecOfWeekViewAllModal({
   onClose: () => void;
   onVote: (submissionId: string) => Promise<void>;
   onOpenFilm: (tmdb: TmdbSearchResult) => void;
+  onBlocked: () => void;
 }) {
   const { colors } = useTheme();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -533,6 +568,7 @@ function RecOfWeekViewAllModal({
                   votingEnabled={board.votingEnabled}
                   onVote={() => void onVote(entry.submissionId)}
                   onOpenFilm={() => onOpenFilm(entry.tmdb)}
+                  onBlocked={onBlocked}
                   styles={styles}
                   colors={colors}
                 />
@@ -545,6 +581,7 @@ function RecOfWeekViewAllModal({
                   votingEnabled={board.votingEnabled}
                   onVote={() => void onVote(entry.submissionId)}
                   onOpenFilm={() => onOpenFilm(entry.tmdb)}
+                  onBlocked={onBlocked}
                   styles={styles}
                   colors={colors}
                 />

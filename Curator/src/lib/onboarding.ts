@@ -1,7 +1,7 @@
 import type { TmdbSearchResult, UserProfile } from "../types";
 import { loadFilmSwap } from "./filmSwaps";
 import { createPutMeOnRequest } from "./putMeOnRequests";
-import { addFriend } from "./social";
+import { addFriend, skipStarterFriends } from "./social";
 import { supabase } from "./supabase";
 import { upsertTitleRating } from "./titleRatings";
 import { getMostWatchedMovies, getTrendingThisWeek } from "./tmdb";
@@ -60,12 +60,15 @@ export async function completeOnboarding(input: {
   userId: string;
   picks: TmdbSearchResult[];
   referrer: UserProfile | null;
+  /** The setup switch. False: no public request, no film swap, no starter friends. */
+  introduce: boolean;
 }): Promise<OnboardingResult> {
   const picks = input.picks.slice(0, ONBOARDING_PICK_COUNT).map(slimPick);
 
   const { error } = await supabase
     .from("users")
-    .update({ swap_picks: picks, onboarded_at: new Date().toISOString() })
+    // Home joins a swap and adds starter friends for anyone with saved picks, so a "no" saves none.
+    .update({ swap_picks: input.introduce ? picks : [], onboarded_at: new Date().toISOString() })
     .eq("id", input.userId);
 
   if (error) {
@@ -89,6 +92,11 @@ export async function completeOnboarding(input: {
     } catch (friendError) {
       referrerAdded = (friendError as Error).message.includes("already friends");
     }
+  }
+
+  if (!input.introduce) {
+    await skipStarterFriends(input.userId);
+    return { referrerAdded, requestPosted: false, swapStarted: false };
   }
 
   let requestPosted = false;

@@ -6,6 +6,7 @@ import { BookshelfPoster } from "../../src/components/BookshelfPoster";
 import { EmptyState } from "../../src/components/EmptyState";
 import { CreateListModal } from "../../src/components/lists/CreateListModal";
 import { HouseLights } from "../../src/components/HouseLights";
+import { ReportButton } from "../../src/components/ReportButton";
 import { Screen } from "../../src/components/Screen";
 import { BackTopBar } from "../../src/components/TabTopBar";
 import { SortChip, SortChipRow } from "../../src/components/SortChip";
@@ -182,6 +183,16 @@ export default function ListDetailScreen() {
               <Pressable accessibilityRole="button" hitSlop={10} onPress={openOwnerActions}>
                 <Text style={styles.headerAction}>Edit</Text>
               </Pressable>
+            ) : list ? (
+              <ReportButton
+                userId={list.owner_id}
+                username={list.owner?.username ?? "unknown"}
+                contentType="list"
+                contentId={list.id}
+                excerpt={[list.name, list.description].filter(Boolean).join(": ")}
+                noun="list"
+                onBlocked={() => router.back()}
+              />
             ) : undefined
           }
         />

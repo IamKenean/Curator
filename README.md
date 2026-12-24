@@ -102,7 +102,9 @@ Curator/                 # repo root (npm scripts live here)
    | 26 | `push-notifications.sql` | Push notifications for recs, Put Me On requests and answers, and new friends (Expo push via pg_net) |
    | 27 | `profile-backdrops.sql` | **Required.** Saves profile stills, layout and line to your account so friends see them (without it they stay on the phone) |
    | 28 | `quote-requests.sql` | Line requests from Settings › Splash; review them in the table editor |
-   | 29 | `lock-down-rpcs.sql` | **Required.** Feed RPCs refuse other users' ids; logged-out clients can't call security-definer functions. Run last, and again after re-running any file above |
+   | 29 | `lock-down-rpcs.sql` | **Required.** Feed RPCs refuse other users' ids; logged-out clients can't call security-definer functions. Run after every file above, and again after re-running any of them |
+   | 30 | `release-hardening.sql` | **Required.** Closes the gaps from the release audit: forged friendships, journal entries, trust scores and swap answers; blocks everywhere; daily limits; text filter; size limits. Run last, and again after re-running any file above. Ends with a checklist that should be all true |
+   | 31 | `report-alerts.sql` | **Required.** Pushes an alert to the moderators' phones when someone files a report. Name the moderator once with the insert at the top of the file, which also explains how to handle a report |
 
    **Minimum for local dev:** run at least `schema.sql`, `home-feed.sql`, `lists.sql`, `put-me-on.sql`, `calibration-events.sql`, `title-ratings.sql`, `user-rankings.sql`, `ranking-list-types.sql`, `friend-reviews-feed.sql`, and `trust-score-precision.sql` (if upgrading an existing DB).
 

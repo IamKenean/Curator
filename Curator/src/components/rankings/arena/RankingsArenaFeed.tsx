@@ -811,6 +811,10 @@ export function RankingsArenaFeed({
         ranking={selectedPublished}
         visible={Boolean(selectedPublished)}
         onClose={() => setSelectedPublished(null)}
+        onBlocked={() => {
+          setSelectedPublished(null);
+          void load();
+        }}
       />
       <HotSeatDetailSheet
         counterRanking={selectedHotSeat ? hotSeatCounters[selectedHotSeat.id] : undefined}

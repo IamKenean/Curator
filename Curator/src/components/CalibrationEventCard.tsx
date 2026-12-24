@@ -13,6 +13,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme/colorSchemes";
 import { POSTER_RADIUS, posterBaseUrl, posterHeight, spacing, type } from "../theme";
 import type { CalibrationEvent } from "../types";
+import { ReportButton } from "./ReportButton";
 
 type CalibrationEventCardProps = {
   event: CalibrationEvent;
@@ -45,6 +46,7 @@ export function CalibrationEventCard({ event, onPress }: CalibrationEventCardPro
           : colors.muted;
 
   const received = event.event_type === "received";
+  const friendWrote = received ? event.reason : event.notes;
   const kicker = `${received ? `From @${friendUsername}` : `To @${friendUsername}`} · ${formatRelativeRatedAt(event.rated_at)}`;
 
   const ratingLine = comparison
@@ -72,9 +74,21 @@ export function CalibrationEventCard({ event, onPress }: CalibrationEventCardPro
       )}
 
       <View style={styles.copy}>
-        <Text numberOfLines={1} style={styles.kicker}>
-          {kicker}
-        </Text>
+        <View style={styles.kickerRow}>
+          <Text numberOfLines={1} style={styles.kicker}>
+            {kicker}
+          </Text>
+          {friendWrote ? (
+            <ReportButton
+              userId={event.friend_user_id}
+              username={friendUsername}
+              contentType={received ? "recommendation" : "review"}
+              contentId={event.recommendation_id}
+              excerpt={friendWrote}
+              noun="note"
+            />
+          ) : null}
+        </View>
         <Text numberOfLines={2} style={styles.title}>
           {title}
           {year ? <Text style={styles.year}>  {year}</Text> : null}
@@ -128,9 +142,15 @@ function createStyles(colors: ColorScheme) {
       gap: spacing.xs,
       minWidth: 0
     },
+    kickerRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.sm
+    },
     kicker: {
       ...type.display,
       color: colors.muted,
+      flex: 1,
       fontSize: 10,
       letterSpacing: 1.6,
       textTransform: "uppercase"

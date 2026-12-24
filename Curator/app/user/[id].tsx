@@ -497,6 +497,7 @@ function createStyles(colors: ColorScheme) {
   return StyleSheet.create({
     screenHeader: {
       gap: spacing.md,
+      paddingBottom: spacing.md,
       paddingHorizontal: spacing.sm
     },
     screenContent: {

@@ -25,20 +25,26 @@ const LINES = [
   "Please silence your phones..."
 ];
 
-const HOLD_MS = 2400;
+const HOLD_MS = 10_000;
 
-function nextLine(current?: string) {
-  const pool = LINES.filter((line) => line !== current);
-  return pool[Math.floor(Math.random() * pool.length)];
+/** Shared by every page, so opening another one doesn't bring a new line. */
+let shown = { line: "", at: 0 };
+
+function currentLine() {
+  if (Date.now() - shown.at >= HOLD_MS) {
+    const pool = LINES.filter((line) => line !== shown.line);
+    shown = { line: pool[Math.floor(Math.random() * pool.length)], at: Date.now() };
+  }
+  return shown.line;
 }
 
-/** What a page shows while it loads: one line at a time, fading into the next. */
+/** What a page shows while it loads: one small line, changing only on a long load. */
 export function HouseLights({ style }: { style?: StyleProp<ViewStyle> }) {
   const { colors } = useTheme();
-  const [line, setLine] = useState(() => nextLine());
+  const [line, setLine] = useState(currentLine);
 
   useEffect(() => {
-    const timer = setInterval(() => setLine(nextLine), HOLD_MS);
+    const timer = setInterval(() => setLine(currentLine()), 1000);
     return () => clearInterval(timer);
   }, []);
 
@@ -67,8 +73,8 @@ const styles = StyleSheet.create({
   },
   line: {
     ...type.quote,
-    fontSize: 17,
-    lineHeight: 24,
+    fontSize: 13,
+    lineHeight: 18,
     position: "absolute",
     textAlign: "center"
   }

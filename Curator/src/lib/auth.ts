@@ -1,5 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { createClient } from "@supabase/supabase-js";
 import * as Linking from "expo-linking";
+import { env } from "./env";
 import { supabase } from "./supabase";
 
 export const MIN_PASSWORD_LENGTH = 8;
@@ -82,7 +84,8 @@ export async function signInWithEmail(email: string, password: string) {
 export async function requestPasswordReset(email: string) {
   const trimmed = email.trim();
   const { error } = await supabase.auth.resetPasswordForEmail(trimmed, {
-    redirectTo: Linking.createURL("/auth/reset")
+    // No leading slash: "/auth/reset" becomes curator:///auth/reset, which the redirect list doesn't match.
+    redirectTo: Linking.createURL("auth/reset")
   });
 
   if (error && error.message.toLowerCase().includes("network")) {
@@ -92,8 +95,32 @@ export async function requestPasswordReset(email: string) {
   return { error: null };
 }
 
-export async function updatePassword(password: string) {
-  return supabase.auth.updateUser({ password });
+export type ResetTokens = { access_token: string; refresh_token: string };
+
+/** The tokens in an emailed reset link, or null if it expired, was already used, or isn't a reset link. */
+export function readResetLink(url: string | null): ResetTokens | null {
+  const params = new URLSearchParams(url?.split("#")[1] ?? "");
+  const access_token = params.get("access_token");
+  const refresh_token = params.get("refresh_token");
+  return params.get("type") === "recovery" && access_token && refresh_token ? { access_token, refresh_token } : null;
+}
+
+/** Uses its own client, so opening a link never changes who is signed in on this phone. */
+export async function resetPassword(tokens: ResetTokens, password: string) {
+  const client = createClient(env.supabaseUrl.replace(/\/$/, ""), env.supabaseAnonKey, {
+    auth: { storageKey: "curator-reset", persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+  });
+  const { error: linkError } = await client.auth.setSession(tokens);
+  if (linkError) {
+    return { error: linkError };
+  }
+
+  const { error } = await client.auth.updateUser({ password });
+  if (!error) {
+    await clearAuthFailures();
+    await client.auth.signOut({ scope: "local" });
+  }
+  return { error };
 }
 
 export function getAuthErrorMessage(message: string, flow: "signin" | "signup" | "reset" = "signin") {
@@ -108,6 +135,9 @@ export function getAuthErrorMessage(message: string, flow: "signin" | "signup" |
   }
 
   if (flow === "reset") {
+    if (lower.includes("different from the old")) {
+      return "That's already your password. Sign in with it, or choose a different one.";
+    }
     return "Couldn't update the password. Request a new reset link and try again.";
   }
 

@@ -26,13 +26,19 @@ create table if not exists public.content_reports (
   reporter_id uuid references public.users(id) on delete set null default auth.uid(),
   reported_user_id uuid references public.users(id) on delete set null,
   content_type text not null check (
-    content_type in ('user', 'put_me_on_request', 'review', 'recommendation', 'list', 'ranking')
+    content_type in ('user', 'put_me_on_request', 'review', 'recommendation', 'list', 'ranking', 'weekly_pick', 'swap')
   ),
   content_id text,
   content_excerpt text check (char_length(content_excerpt) <= 500),
   reason text not null check (reason in ('spam', 'harassment', 'hate', 'sexual', 'violence', 'other')),
   status text not null default 'open' check (status in ('open', 'actioned', 'dismissed')),
   created_at timestamptz not null default now()
+);
+
+-- For databases made before weekly picks and swaps could be reported.
+alter table public.content_reports drop constraint if exists content_reports_content_type_check;
+alter table public.content_reports add constraint content_reports_content_type_check check (
+  content_type in ('user', 'put_me_on_request', 'review', 'recommendation', 'list', 'ranking', 'weekly_pick', 'swap')
 );
 
 create index if not exists content_reports_open_idx on public.content_reports (created_at) where status = 'open';

@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Image } from "expo-image";
 import { Dimensions, Pressable, StyleSheet, View } from "react-native";
 import { Text } from "../AppText";
+import { ReportButton } from "../ReportButton";
 import { isLightSurface } from "../../lib/colorUtils";
 import type { FriendsComparatorPage } from "../../lib/friendsComparator";
 import { formatStarRating } from "../../lib/ratings";
@@ -137,6 +138,33 @@ function Still({
   );
 }
 
+function JournalNote({ media, quoteStyle }: { media: PageMedia; quoteStyle: object }) {
+  return (
+    <View style={noteStyles.row}>
+      <Text style={[quoteStyle, noteStyles.quote]}>“{media.note}”</Text>
+      <ReportButton
+        userId={media.page.friend.id}
+        username={media.page.friend.username}
+        contentType="review"
+        contentId={media.page.key}
+        excerpt={media.note}
+        noun="note"
+      />
+    </View>
+  );
+}
+
+const noteStyles = StyleSheet.create({
+  row: {
+    alignItems: "flex-start",
+    flexDirection: "row",
+    gap: spacing.sm
+  },
+  quote: {
+    flex: 1
+  }
+});
+
 function JournalCopy({
   media,
   quoteStyle,
@@ -149,7 +177,7 @@ function JournalCopy({
   taglineStyle?: object;
 }) {
   if (media.note) {
-    return <Text style={quoteStyle}>“{media.note}”</Text>;
+    return <JournalNote media={media} quoteStyle={quoteStyle} />;
   }
 
   return (
@@ -225,7 +253,7 @@ function LetterEntry({
       <View style={styles.letterRow}>
         <View style={styles.letterInk}>
           {media.note ? (
-            <Text style={styles.letterQuote}>“{media.note}”</Text>
+            <JournalNote media={media} quoteStyle={styles.letterQuote} />
           ) : media.overview ? (
             <Text numberOfLines={4} style={styles.letterBody}>
               {media.overview}

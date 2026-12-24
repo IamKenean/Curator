@@ -15,6 +15,7 @@ import { CommitButton } from "./CommitButton";
 import { TextAction } from "./TextAction";
 import { MovieSearchModal } from "./MovieSearchModal";
 import { QuickRatingModal } from "./QuickRatingModal";
+import { ReportButton } from "./ReportButton";
 import { UserAvatar } from "./UserAvatar";
 import { isLightSurface } from "../lib/colorUtils";
 import {
@@ -49,6 +50,7 @@ type FilmSwapSelectSheetProps = {
   userId: string;
   onClose: () => void;
   onChanged: () => void;
+  onBlocked: () => void;
 };
 
 function toResponse(
@@ -68,7 +70,7 @@ function toResponse(
   };
 }
 
-export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged }: FilmSwapSelectSheetProps) {
+export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged, onBlocked }: FilmSwapSelectSheetProps) {
   const { colors } = useTheme();
   const insets = useSafeAreaInsets();
   const styles = useMemo(() => createStyles(colors), [colors]);
@@ -371,6 +373,15 @@ export function FilmSwapSelectSheet({ visible, swap, userId, onClose, onChanged 
                   : "Pick what you want in your inbox this week"}
               </Text>
             </View>
+            <ReportButton
+              userId={activeSwap.partner.id}
+              username={activeSwap.partner.username}
+              contentType="swap"
+              contentId={activeSwap.id}
+              excerpt={partnerFilms.map((film) => film.title).join(", ")}
+              noun="swap"
+              onBlocked={onBlocked}
+            />
           </View>
 
           <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>

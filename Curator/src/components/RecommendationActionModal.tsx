@@ -19,6 +19,7 @@ import { useTheme } from "../providers/ThemeProvider";
 import type { ColorScheme } from "../theme";
 import { backdropBaseUrl, posterBaseUrl, spacing, type } from "../theme";
 import type { Recommendation, TmdbSearchResult, TmdbTitleDetail } from "../types";
+import { ReportButton } from "./ReportButton";
 import { StarRatingPicker } from "./StarRatingPicker";
 import { TextField } from "./TextField";
 import { UserAvatar } from "./UserAvatar";
@@ -37,6 +38,7 @@ type RecommendationActionModalProps = {
   recommendation: Recommendation | null;
   tmdb?: TmdbSearchResult;
   onClose: () => void;
+  onBlocked: () => void;
   onWatchLater: () => void;
   onSubmitRating: (input: RatingDraft) => Promise<void>;
   onPosterPress?: () => void;
@@ -47,6 +49,7 @@ export function RecommendationActionModal({
   recommendation,
   tmdb,
   onClose,
+  onBlocked,
   onWatchLater,
   onSubmitRating,
   onPosterPress
@@ -153,9 +156,22 @@ export function RecommendationActionModal({
           <View style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, spacing.md) }]}>
             <View style={styles.header}>
               <Text style={[styles.kicker, fromPmo && !rating ? styles.kickerPmo : null]}>{kicker}</Text>
-              <Pressable hitSlop={8} onPress={onClose}>
-                <Text style={styles.close}>Close</Text>
-              </Pressable>
+              <View style={styles.headerActions}>
+                {recommendation ? (
+                  <ReportButton
+                    userId={recommendation.from_user_id}
+                    username={senderName}
+                    contentType="recommendation"
+                    contentId={recommendation.id}
+                    excerpt={[tmdb?.title, reason].filter(Boolean).join(": ")}
+                    noun="pick"
+                    onBlocked={onBlocked}
+                  />
+                ) : null}
+                <Pressable hitSlop={8} onPress={onClose}>
+                  <Text style={styles.close}>Close</Text>
+                </Pressable>
+              </View>
             </View>
 
             <ScrollView
@@ -350,6 +366,11 @@ function createStyles(colors: ColorScheme) {
       flexDirection: "row",
       justifyContent: "space-between",
       paddingBottom: spacing.sm
+    },
+    headerActions: {
+      alignItems: "center",
+      flexDirection: "row",
+      gap: spacing.md
     },
     kicker: {
       ...type.display,

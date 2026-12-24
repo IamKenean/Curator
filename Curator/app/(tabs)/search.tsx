@@ -317,6 +317,7 @@ export default function PutMeOnScreen() {
               onVote={handleVoteRecOfWeek}
               onPostPick={() => setRecOfWeekPostOpen(true)}
               onOpenFilm={setFilmDetailTarget}
+              onBlocked={() => void load()}
             />
           </>
         ) : null}
@@ -431,6 +432,10 @@ export default function PutMeOnScreen() {
           userId={user.id}
           onClose={() => setSwapSheetOpen(false)}
           onChanged={() => void loadSwap()}
+          onBlocked={() => {
+            setSwapSheetOpen(false);
+            void load();
+          }}
         />
       ) : null}
     </>

@@ -220,7 +220,8 @@ export async function insertCalibrationEvents(input: {
 
   const { error } = await supabase.from("calibration_events").insert(rows);
 
-  if (error) {
+  // 23505: already logged by an earlier try.
+  if (error && error.code !== "23505") {
     if (isMissingTable(error)) {
       return null;
     }

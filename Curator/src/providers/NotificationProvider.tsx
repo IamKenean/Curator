@@ -56,7 +56,7 @@ export function NotificationProvider({ children }: PropsWithChildren) {
         return;
       }
 
-      if (type === "new_friend" && data?.fromUserId) {
+      if ((type === "new_friend" || type === "report") && data?.fromUserId) {
         router.push({ pathname: "/user/[id]", params: { id: data.fromUserId } });
         return;
       }
